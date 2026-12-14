@@ -12,9 +12,9 @@ axiom audit covers every headline theorem with only `propext`, `Classical.choice
 | P3 agreement | proved; holds by construction from T2. Round-1 aborts agree (`round1_abort_agreement`); Round-2 aborts can differ, and `Succeeded` is the protocol-level outcome |
 | P4 unique committed secret | proved (`committed_secret`, `honest_shares_reconstruct`). Statement changed: the planned "corrupted parties' accepted shares lie on F" is replaced by "every `Yⱼ = A(pt j) • g`", because a corrupted party's own share is adversarial |
 | P5 no false blame | proved, for honest parties' blames. Accusations by corrupted parties are outside the model |
-| P6 PoK | completeness, special soundness and HVZK proved. Replay: single-shot bound only. Extraction: fixed statement only |
+| P6 PoK | completeness, special soundness and HVZK proved. Replay: single-shot bound only. Extraction of one proof by forking, for a fixed (`pok_knowledgeExtraction`) or adaptively chosen (`adaptiveExtract_success_of_acceptance`) statement, for a standalone Fiat–Shamir prover only (not connected to the KeyGen model) |
 | P7 secrecy | proved, perfect, against any static adversary with `|T| < t`, for any `n`, with the explicit simulator (`keyGen_secrecy`, `keyGenSimulator`). The oracle is a whole random function given to the adversary. That model is information-theoretic, not the planned query-based one: it has no `q_H/q` term only because no "queried before" event exists in it, it has no efficiency, and it cannot express forking. The planned `simKeyGen_tv_le` is replaced by this exact equality |
-| P8 embedding and extraction | embedding, honest contributions and Eq. 2 proved for any `n` (`simGameC_support`, `reduction_success`). **Joint adaptive extraction of the corrupted `aₗ₀` is open (gap 2) and is an explicit success event of `reduction_success`.** Closing it needs a query-based oracle model. Rogue-key resistance is therefore not proved; the attack (`rogueKey_fixes_groupKey`) and why extraction defeats it (`rogueKey_witness_reveals`) are |
+| P8 embedding and extraction | embedding, honest contributions and Eq. 2 proved for any `n` (`simGameC_support`, `reduction_success`). **In this whole-table model, joint extraction of all corrupted `aₗ₀` stays an explicit success event of `reduction_success` (gap 2); single adaptive extraction is proved for a standalone prover only.** Closing it needed a query-based oracle model: Phase 3 and the PedPoP parts of Phases 4–6 prove joint extraction there by rerunning KeyGen round 1 (`kgExtract_fail_le`, `prEvent_extFail_le`), so rogue-key resistance holds within those theorems. In this model, the attack (`rogueKey_fixes_groupKey`) and why extraction defeats it (`rogueKey_witness_reveals`) are |
 
 Departures from the plan:
 
@@ -24,11 +24,15 @@ Departures from the plan:
   `Secrecy`, `Reduction` and `Interface`, not the layout in §4.
 - **Probability.** VCVio's `ProbComp` with `=ᵈ` (equality in distribution) is used throughout;
   Mathlib's `PMF` uniform API is deprecated in this Mathlib version.
-- **Random oracle.** It is a uniformly random function on a finite domain, given to the
-  adversary, rather than a lazily sampled, query-based `roSpec`. See P7 for what this costs.
+- **Random oracle.** In `Execution`/`Secrecy` it is a uniformly random function on a finite
+  domain, given to the adversary, rather than a lazily sampled, query-based `roSpec`; see P7
+  for what this costs. The PoK modules (`pok_knowledgeExtraction`, `Adaptive.lean`) use VCVio's
+  query-based model instead. The two models are not composed in Phase 1; the query-based model
+  of Phase 3 (`Frost/ROM/`) redoes KeyGen there (`gameComp`, `keyGen_extraction`, `theorem1`).
 - **M8 bundle.** `KeyGenGuarantee` holds only the deterministic facts. The simulator and the
   extractor are separate theorems (`keyGen_secrecy`, `reduction_success`), not fields of the
-  bundle.
+  bundle. Phase 2 uses `committed_secret`, `sum_lagrange_verificationShares` and
+  `verificationShare_self` directly, not the bundle.
 - **Tooling.** CI is a GitHub Actions workflow (`.github/workflows/ci.yml`; not yet run, as
   the repository has no remote). Mathlib's standard linters run on every build and the code
   is warning-free, except two things. The copyright-header linter is disabled, because the
@@ -41,7 +45,7 @@ Departures from the plan:
 |---|---|---|
 | **[KG20]** | Komlo, Goldberg. *FROST: Flexible Round-Optimized Schnorr Threshold Signatures*. SAC 2020, final version ([PDF](https://www.cs.uwaterloo.ca/~iang/pubs/frost-sac20.pdf); also ePrint 2020/852 rev. 2020-12-22) | **The normative source.** Fig. 1 (KeyGen), §4 (Security Assumptions), §5.1 (Key Generation), §6.2 + Thm 1, App. A.1 (KeyGen simulation) |
 | [KG20-ext] | Earlier extended abstract ([PDF](https://crysp.uwaterloo.ca/software/frost/frost-extabs.pdf)) | Do **not** follow: its Fig. 1 is plain Pedersen DKG with no proof of knowledge. Used here only to confirm that the PoK was added later |
-| [RFC9591] | IETF RFC 9591, FROST | Signing phase later. It covers trusted-dealer keygen only and leaves the DKG out of scope |
+| [RFC9591] | IETF RFC 9591, FROST | Not used for Phase 1. It covers trusted-dealer keygen only and leaves the DKG out of scope |
 | [ZF] | Zcash Foundation `frost` book, DKG chapter (frost.zfnd.org) | Engineering cross-check. It follows Fig. 1 **without the context string Φ** and spells out what "broadcast" requires |
 | [btc-verified] | github.com/ProofOfKeags/btc-verified | Engineering template: proof leaves, axiom audit, crypto assumptions given as *hypotheses* rather than axioms, claim-stating READMEs |
 | [VCVio] | github.com/Verified-zkEVM/VCVio (Lean `v4.36.0`) | Probabilistic and oracle foundations: `OracleComp`/`ProbComp`, `evalDist`, random oracles, Σ-protocols (`Schnorr.sigma` with completeness, special soundness, HVZK), Fiat–Shamir, forking lemma, DLog hardness, Schnorr in the algebraic group model (AGM) |
@@ -111,7 +115,7 @@ These are where a proof assistant earns its keep. Each becomes a tracked issue.
 
 ## 4. Lean architecture
 
-**Toolchain and dependencies.** Pin Lean to VCVio's toolchain (`v4.36.0`, currently not installed locally; only `v4.33.1` is). Require **VCVio** pinned to a commit or tag, which brings Mathlib. VCVio warns that names move between tags, so bump the pin deliberately. Phases M1–M2 need only Mathlib, but taking VCVio from the start avoids a toolchain migration later.
+**Toolchain and dependencies.** Pin Lean to VCVio's toolchain (`v4.36.0`). Require **VCVio** pinned to a commit or tag, which brings Mathlib. VCVio warns that names move between tags, so bump the pin deliberately. Phases M1–M2 need only Mathlib, but taking VCVio from the start avoids a toolchain migration later.
 
 **Algebraic setting** (matches VCVio's `Schnorr.sigma`, additive notation):
 `F` = `ZMod q` with `[Fact q.Prime]`; `[AddCommGroup G] [Module F G]`; generator `g : G` with `hg : Function.Bijective (· • g : F → G)`, which is the prime-order assumption and gives a noncomputable `dlog`. Participants are `ι` with `[Fintype ι] [DecidableEq ι]` and evaluation points `pt : ι ↪ F` with `∀ i, pt i ≠ 0` (the paper's `i` is `pt i`; RFC-style identifiers fit too).
@@ -139,7 +143,7 @@ Frost/DKG/Consistency.lean       -- P4
 Frost/DKG/Blame.lean             -- P5
 Frost/DKG/SimKeyGen.lean         -- P7 (App. A.1 simulator)
 Frost/DKG/Extraction.lean        -- P6 extraction + P8 ExtractDLog
-Frost/DKG/Interface.lean         -- KeyGenGuarantee bundle consumed by the signing phase
+Frost/DKG/Interface.lean         -- KeyGenGuarantee bundle (Phase 2 ended up using the underlying theorems directly)
 Tests/AxiomAudit.lean            -- #assert_axioms on every headline theorem (fails on sorryAx)
 Tests/Vectors.lean               -- executable run over a tiny ZMod group, checked by decide/#eval
 docs/PaperMap.md                 -- Fig. 1 step / assumption → Lean declaration
@@ -171,9 +175,11 @@ Each milestone is done when: built without `sorry`, headline theorems registered
 
 **Critical path:** M0 → M1 → M2 → M4 → M5 → M6 → M7 → M8. M3 can run in parallel with M1/M2.
 
-## 6. After KeyGen (phase preview, not planned in detail)
+## 6. After KeyGen
 
-Preprocess (nonce commitments D_ij, E_ij) → Sign (binding factor ρ_i, Lagrange-weighted shares, aggregator checks) → **Thm 1** for FROST-Interactive (EUF-CMA from DL in the ROM via the generalized forking lemma, the bound in [KG20] §6.2). Plain FROST: [KG20] only *heuristically* argues it, so a full proof needs a later paper's analysis (2022/833 with OMDL), which changes the trust assumptions and must be a deliberate decision. Optional: an executable instance over secp256k1 or ristretto checked against [RFC9591] / [ZF] vectors.
+Preprocessing and signing are Phase 2, done; see `PLAN-Signing.md`. Open after Phase 2 (since done: Thm 1 as a corrected variant in `Frost/ROM/`, plain FROST
+under OMDL in `Frost/Plain/`, FROST-Interactive in `Frost/Inter/` and `Frost/Fig5/`; see README):
+**Thm 1** for FROST-Interactive (EUF-CMA from DL in the ROM via the generalized forking lemma, the bound in [KG20] §6.2). Plain FROST: [KG20] only *heuristically* argues it, so a full proof needs a later paper's analysis (2022/833 with OMDL), which changes the trust assumptions and must be a deliberate decision. Optional: an executable instance over secp256k1 or ristretto checked against [RFC9591] / [ZF] vectors.
 
 ## 7. Risks
 

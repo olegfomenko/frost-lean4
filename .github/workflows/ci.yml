@@ -16,6 +16,6 @@ jobs:
           build-args: "--log-level=warning"
       - name: No sorry, admit or native_decide in sources
         run: |
-          if grep -rnE '\bsorry\b|\badmit\b|native_decide' Frost Frost.lean Tests/Vectors.lean; then
+          if grep -rnE '\bsorry\b|\badmit\b|native_decide' Frost Frost.lean Tests/Vectors.lean Tests/SignVectors.lean; then
             echo "forbidden proof escape found"; exit 1
           fi

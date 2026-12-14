@@ -1,5 +1,6 @@
 import Frost.DKG.Secrecy
 import Frost.PoK.VCVio
+import Frost.PoK.Adaptive
 
 /-!
   # The KeyGen part of the reduction (KG20 App. A.1, Algorithms 2–3), and rogue keys
@@ -25,19 +26,24 @@ import Frost.PoK.VCVio
     participants' `a_{ℓ0}` and `dlog Y` (`reduction_success`). Its content is the embedding and
     Eq. 2. The extraction stage is an arbitrary computation here, so nothing about its
     efficiency or success is claimed.
-  * **Not proved: the extraction stage itself.** This stage finds every corrupted
-    participant's `a_{ℓ0}` from its proof of knowledge, for a statement the participant
+  * **Not proved in this model: the extraction stage itself.** This stage finds every
+    corrupted participant's `a_{ℓ0}` from its proof of knowledge, for a statement the participant
     chose adaptively, together with `dlog Y`. KG20 invokes "the extractor" without analysis.
-    VCVio's forking extractor gives it for one *fixed* statement
-    (`Frost.PoK.pok_knowledgeExtraction`); the adaptive, multi-party case and the signing-phase
-    forking are open (PLAN.md §3.1, gap 2). Here they are an explicit success event, never an
-    axiom.
+    In this whole-table model it stays an explicit success event, never an axiom. One proof can
+    be extracted by forking, for an adaptively chosen statement
+    (`Frost.PoK.adaptiveExtract_success_of_acceptance`). In the query-model games the whole
+    reduction is proved: joint extraction by rerunning KeyGen round 1
+    (`Frost.ROM.Interactive.kgExtract_fail_le`) and the signing-phase forking give
+    `Frost.ROM.Interactive.theorem1`, and the PedPoP theorems of Phases 4–6 extract the same
+    way (`prEvent_extFail_le`).
 
   **Rogue keys** (§5.1): without the Round-1 proofs, one corrupted participant can fix the group
   key to any value (`rogueKey_fixes_groupKey`). With them, a valid witness for such a rogue
-  `φ`, combined with the discrete log of the target, yields the discrete log of the honest
-  participants' combined key (`rogueKey_witness_reveals`). That is why extraction turns a rogue
-  key into a discrete-log solution. Proving that extraction succeeds is the open step above.
+  `φ`, combined with the discrete log of the target, yields the discrete log of the other
+  participants' combined key (`rogueKey_witness_reveals`; the honest participants' key when one
+  participant is corrupted). That is why extraction turns a rogue
+  key into a discrete-log solution. In this model extraction stays a hypothesis; the query-model
+  theorems (`theorem1`, the PedPoP theorems) prove it and so cover rogue-key forgers.
 
   Checked claims:
 

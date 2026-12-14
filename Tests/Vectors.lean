@@ -71,4 +71,11 @@ example : (match Execution.output setup hash coins cheater 0 with
 example : (Execution.output setup hash coins cheater 1).toOption.isSome := by
   decide
 
+/-- The toy setup satisfies the group hypothesis of the security theorems: `x ↦ x • 1` is a
+bijection of `ZMod 101` (a prime-order group with generator `1`). -/
+example : IsGenerator F setup.g := by
+  change Function.Bijective fun x : F => x • (1 : F)
+  simp only [smul_eq_mul, mul_one]
+  exact Function.bijective_id
+
 end Tests.Vectors

@@ -5,7 +5,8 @@ import Frost.DKG.Correctness
   # What KeyGen guarantees to the signing phase
 
   One bundle of the deterministic KeyGen facts that FROST's signing protocol and its proof
-  (KG20 §5.2, §6) rely on, for every execution against every static adversary, under T1–T6 and
+  (KG20 §5.2, §6) rely on (Phase 2's theorems use the underlying Phase 1 theorems
+  directly), for every execution against every static adversary, under T1–T6 and
   with `g` a generator. The computational facts are elsewhere: secrecy by simulation in
   `Frost.DKG.Secrecy.keyGen_secrecy`, and the challenge embedding in
   `Frost.DKG.Secrecy.reduction_success`.

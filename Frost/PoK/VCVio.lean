@@ -33,7 +33,10 @@ import VCVio.OracleComp.Constructions.SampleableType.Measure
     `acc · (acc / (Q + 1) - 1/|F|)` (`Q` = random-oracle queries). This covers a statement
     fixed **before** the prover runs. A KeyGen adversary chooses its `φ_{ℓ0}` itself, after
     seeing the honest broadcasts, so this theorem does **not** by itself give the extractor
-    KG20 App. A.1 uses; that adaptive, multi-party extraction is open (PLAN.md §3.1, gap 2).
+    KG20 App. A.1 uses. Adaptive single-proof extraction is `Frost.PoK.adaptiveExtract_success`
+    (`Frost/PoK/Adaptive.lean`); joint multi-party extraction is proved in the query-model games
+    by rerunning KeyGen round 1 (`Frost.ROM.Interactive.kgExtract_fail_le`, and the PedPoP
+    reductions' `prEvent_extFail_le`), not from this theorem.
 -/
 
 open OracleComp OracleSpec
