@@ -155,6 +155,8 @@ theorem logImpl_run (x : D1 n π NB F G M) (l : List (D1 n π NB F G M × F)) :
       pure (v, l ++ [(x, v)])) := rfl
 
 omit [Field F] [AddCommGroup G] [Module F G] in
+/-- A single oracle query at `x`, run against `H` from the log `L`: the answer is `H x`, and the
+points of the new log are those of `L` and `x`. -/
 theorem runH_q_fst (H : D1 n π NB F G M → F) (x : D1 n π NB F G M) (L : List (D1 n π NB F G M)) :
     (runH H (liftM (OracleSpec.query (spec := H1 n π NB F G M) x)) L).1 = H x ∧
       ∀ y, y ∈ (runH H (liftM (OracleSpec.query (spec := H1 n π NB F G M) x)) L).2 ↔
@@ -303,6 +305,8 @@ section qb
 variable (P : D1 n π NB F G M → Prop) [DecidablePred P]
 
 omit [DecidableEq F] [DecidableEq G] [DecidableEq M] [Field F] [AddCommGroup G] [Module F G] in
+/-- Logging keeps query bounds: if `oa` makes at most `q` queries satisfying `P`, so does its run
+under `logImpl` from any log `l`. -/
 theorem withLog_bound {α : Type} (oa : OracleComp (H1 n π NB F G M) α) :
     ∀ q, oa.IsQueryBoundP P q → ∀ l, ((simulateQ logImpl oa).run l).IsQueryBoundP P q := by
   classical
@@ -316,6 +320,8 @@ theorem withLog_bound {α : Type} (oa : OracleComp (H1 n π NB F G M) α) :
     exact ⟨hq.1, fun v => ih v _ (hq.2 v) _⟩
 
 omit [Field F] [AddCommGroup G] [Module F G] in
+/-- Overriding one answer keeps query bounds: if `oa` makes at most `q` queries satisfying `P`,
+so does `oa` run under `ovImpl x c`. -/
 theorem ovImpl_bound (x : D1 n π NB F G M) (c : F) {α : Type}
     (oa : OracleComp (H1 n π NB F G M) α) :
     ∀ q, oa.IsQueryBoundP P q → (simulateQ (ovImpl x c) oa).IsQueryBoundP P q := by

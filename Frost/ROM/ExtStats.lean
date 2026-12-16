@@ -145,6 +145,7 @@ theorem simSeg_collTP [Fintype F] {α : Type} (oa : OracleComp (Spec d π F G Ct
     (fun t _ _ s _ hb => simImpl_collTP S h hg t s hb) oa n hn (by simp) st trivial hc
 
 omit [Inhabited F] in
+/-- A simulated segment of at most `n` queries adds at most `n (2 d + 5)` points to the cache. -/
 theorem simSeg_csize {α : Type} (oa : OracleComp (Spec d π F G Ctx M) α) (n : ℕ)
     (hn : oa.IsQueryBoundP (fun _ => True) n) (st : XState d π F G Ctx M) :
     ∀ z ∈ support ((simulateQ (simImpl S h hg) oa).run st),
@@ -243,6 +244,9 @@ theorem wrap_bad {α : Type} (m : StateT (XState d π F G Ctx M) ProbComp α)
 
 omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq Ctx]
   [DecidableEq M] [SampleableType F] [Inhabited F] in
+/-- The simulator state after a lifted step `liftExt (liftAux m)` is the state after some outcome
+of `m`: lifting only updates the bookkeeping. This transfers facts about `m`'s final state (cache
+size, frames) to the lifted step. -/
 theorem wrap_csize {α : Type} (m : StateT (XState d π F G Ctx M) ProbComp α)
     (st : EState d π F G Ctx M) :
     ∀ z ∈ support ((liftExt (liftAux m)).run st), ∃ w ∈ support (m.run st.1.1), z.2.1.1 = w.2 := by
@@ -339,6 +343,8 @@ theorem isQueryBoundP_loopB_badQ :
 
 omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F]
   [Inhabited F] in
+/-- After the KeyGen block, the block-form run issues no `BadQ` query: no second KeyGen block and
+no standalone honest step. -/
 theorem isQueryBoundP_restB_badQ (p : A.St × Option (Fin (d + 1) → F)) :
     (A.restB p).IsQueryBoundP (BadQ (A := A)) 0 := by
   classical
@@ -379,6 +385,8 @@ def nR (qA : ℕ) : ℕ := A.q * (qA + 1) + qA + 1
 
 omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F]
   [Inhabited F] in
+/-- After the KeyGen block, the block-form run of a `qA`-bounded forger makes at most `nR A qA`
+queries (hash, game and block queries together). -/
 theorem restB_bound {qA : ℕ} (hA : A.Bounded qA) (p : A.St × Option (Fin (d + 1) → F)) :
     (A.restB p).IsQueryBoundP (fun _ => True) (nR A qA) := by
   classical

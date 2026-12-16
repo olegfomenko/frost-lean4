@@ -22,6 +22,8 @@ variable {F G Ctx M : Type} [Field F] [AddCommGroup G] [Module F G] {d π : ℕ}
   (S : Setup (d + 1) F G Ctx) (h : Fin (d + 1)) (hg : IsGenerator F S.g)
   (A : Forger d π F G Ctx M) (Q N : ℕ)
 
+/-! ## Signing round 1 from recorded keys and the game `extImplK` -/
+
 /-- Every participant's `ρ` from the corrupted participants' keys `ks`. -/
 def rhoK (ks : Fin (d + 1) → F × F) (sl : Slot d F G) (hρ : F) : Fin (d + 1) → F := fun i =>
   if i = h then sl.sec.a + sl.sec.b * hρ else (ks i).1 + (ks i).2 * hρ
@@ -63,6 +65,8 @@ noncomputable def extImplK :
     pure (w.1, ((w.2, ⟨st.1.2.badP, st.1.2.steps + 1⟩), st.2))
   | t => extImpl S h hg A Q N t
 
+/-! ## Correct keys give the simulator's signing round 1 -/
+
 /-- The recorded keys are correct for every usable tuple. -/
 def KeysOk (st : EState d π F G Ctx M) : Prop :=
   st.2.vrf.length = st.1.1.1.2.slots.length ∧
@@ -98,6 +102,8 @@ theorem sign1K_run_eq (ks : Fin (d + 1) → F × F) (m : M) (x : XState d π F G
       dsimp only
       rw [e]
   · rfl
+
+/-! ## Steps append matching tuples and keys -/
 
 /-- What a step of the extraction game does to the tuples and the recorded keys: either the
 extraction fails, or matching tuples and keys are appended. -/
@@ -227,6 +233,8 @@ theorem keysOk_append {st z : EState d π F G Ctx M} {X : List (Slot d F G)}
       simp only [hs, List.getElem_append_right (show st.1.1.1.2.slots.length ≤ n by omega)]
       congr 1; omega
     rw [e1, e2]; exact this
+
+/-! ## The two extraction games agree until a failure -/
 
 /-- The bad event of the key substitution: a failed extraction or incorrect recorded keys. -/
 def KBad (st : EState d π F G Ctx M) : Prop := st.2.fail = true ∨ ¬KeysOk S h st

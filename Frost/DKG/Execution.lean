@@ -140,10 +140,14 @@ def output (i : Fin n) : Except (Blame n) (KeyShare n F G) :=
   run S H i (broadcast S H coins A) (fun l => delivered S H coins A l i)
 
 omit [DecidableEq G] in
+/-- An honest sender's entry on the broadcast channel is its own Round-1 message `honestMsg`: the
+adversary replaces only corrupted entries. -/
 theorem broadcast_of_not_mem {l : Fin n} (hl : l ∉ A.corrupt) :
     broadcast S H coins A l = honestMsg S H coins l := by
   simp [broadcast, broadcastOf, hl]
 
+/-- The share an honest sender `ℓ` delivers to any recipient `i` is its honest share
+`honestShare`: the adversary chooses only the shares sent by corrupted participants. -/
 theorem delivered_of_not_mem {l : Fin n} (hl : l ∉ A.corrupt) (i : Fin n) :
     delivered S H coins A l i = honestShare S coins l i := by
   simp [delivered, hl]

@@ -79,6 +79,9 @@ structure Inv12 (s : St1 n π NB F G M × C1 n π NB F G M) : Prop where
 /-! ## The generic step -/
 
 omit [DecidableEq G] [DecidableEq M] [AddCommGroup G] [Module F G] [DecidableEq F] in
+/-- **From an exact step to an intertwined one.** If for every choice `g` of pending secrets the
+step `A` from `s`, with its final state read through `h12 · g`, is distributed as `B` from
+`h12 s g`, then `A` followed by the fill is distributed as the fill of `s` followed by `B`. -/
 theorem step12_of_exact {β : Type} (A : ProbComp (β × (St1 n π NB F G M × C1 n π NB F G M)))
     (B : S2 n π F G M → ProbComp (β × S2 n π F G M)) (s : St1 n π NB F G M × C1 n π NB F G M)
     (h : ∀ g, (fun z => (z.1, h12 z.2 g)) <$> A =ᵈ B (h12 s g)) :
@@ -147,6 +150,8 @@ def tau (prog : List ((Fin π → KT G) × F)) :
   | .inr x => valM prog x
 
 omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq M] [SampleableType F] in
+/-- G1's answer `valM` at a point of the game's domain, by cases on `progv`: the programmed value
+if there is one, else the oracle query `q1 (fwd x)`. This is the shape of `valRO`, G2's answer. -/
 theorem valM_progv (prog : List ((Fin π → KT G) × F)) (x : D5 n π F G M) :
     valM (NB := NB) prog x = match progv prog x with
       | some v => pure v
@@ -324,6 +329,7 @@ theorem secFn_map (f : Fin π → Sec F) : secFn ((List.finRange π).map f) = f 
 /-! ## Ordinary steps -/
 
 omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq M] [SampleableType F] in
+/-- A hash query `hq5 x` of G0's runtime, translated by `tau`, is G1's answer `valM prog x`. -/
 theorem simulateQ_tau_hq5 (prog : List ((Fin π → KT G) × F)) (x : D5 n π F G M) :
     simulateQ (tau (NB := NB) prog) (hq5 x) = valM prog x := by
   simp [hq5, tau]
@@ -339,6 +345,9 @@ theorem nocoin_hq5 {β : Type} (x : D5 n π F G M) (f : F → β) :
 
 variable (sh : Fin n → F) (Y : G)
 
+/-- A hash query of the forger is an exact step: for every `g`, G1's handler `implG1` from `s`,
+with its final state read through `h12 · g`, is distributed as G2's handler `impl2` from
+`h12 s g`. No invariant is needed. -/
 theorem exact_hash (s : St1 n π NB F G M × C1 n π NB F G M) (g : Fin n → Fin π → Sec F)
     (x : D5 n π F G M) :
     (fun z => (z.1, h12 z.2 g)) <$> (implG1 S e (NB := NB) sh Y (.inl (.inl x))).run s =ᵈ
@@ -355,6 +364,8 @@ theorem exact_hash (s : St1 n π NB F G M × C1 n π NB F G M) (g : Fin n → Fi
     rw [support_map, Set.mem_image] at hy
     obtain ⟨_, -, rfl⟩ := hy; rfl
 
+/-- The final `H₂` query is an exact step: for every `g`, `implG1` from `s`, read through
+`h12 · g`, is distributed as `impl2` from `h12 s g`. No invariant is needed. -/
 theorem exact_fin (s : St1 n π NB F G M × C1 n π NB F G M) (g : Fin n → Fin π → Sec F)
     (mR : M × G) :
     (fun z => (z.1, h12 z.2 g)) <$> (implG1 S e (NB := NB) sh Y (.inr mR)).run s =ᵈ
@@ -370,6 +381,8 @@ theorem exact_fin (s : St1 n π NB F G M × C1 n π NB F G M) (g : Fin n → Fin
     rw [support_map, Set.mem_image] at hy
     obtain ⟨_, -, rfl⟩ := hy; rfl
 
+/-- The key-offset request `setOff Δ δ` is an exact step: for every `g`, `implG1` from `s`, read
+through `h12 · g`, is distributed as `impl2` from `h12 s g`. No invariant is needed. -/
 theorem exact_setOff (s : St1 n π NB F G M × C1 n π NB F G M) (g : Fin n → Fin π → Sec F)
     (Δ : F) (δ : Fin n → F) :
     (fun z => (z.1, h12 z.2 g)) <$>
@@ -400,6 +413,9 @@ theorem slots_toSt5 (st : St1 n π NB F G M) (c : C1 n π NB F G M) (g : Fin n �
       fun sl => ⟨(secC c i sl.tag.1 sl.tag.2.1 sl.tag.2.2).1, sl.row⟩ := by
   simp [toSt5]
 
+/-- On the invariant, `sign1 i m B` is an exact step: for every `g`, `implG1` from `s`, read
+through `h12 · g`, is distributed as `impl2` from `h12 s g`. The slot's secrets, which G1 queries
+at their `Hs` points, are cached by `Inv12.cs`. -/
 theorem exact_sign1 (s : St1 n π NB F G M × C1 n π NB F G M) (hs : Inv12 s)
     (g : Fin n → Fin π → Sec F) (i : Fin n) (m : M) (B : CL n G) :
     (fun z => (z.1, h12 z.2 g)) <$>
@@ -448,6 +464,9 @@ omit [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq 
 theorem toSt5_close1 (st : St1 n π NB F G M) (c : C1 n π NB F G M) (g : Fin n → Fin π → Sec F)
     (i : Fin n) (j : ℕ) : toSt5 (close1 st i j) c g = close5 (toSt5 st c g) i j := rfl
 
+/-- On the invariant, `sign2 i j ρs` is an exact step: for every `g`, `implG1` from `s`, read
+through `h12 · g`, is distributed as `impl2` from `h12 s g`. The slot's secrets, which G1 queries
+at their `Hs` points, are cached by `Inv12.cs`. -/
 theorem exact_sign2 (s : St1 n π NB F G M × C1 n π NB F G M) (hs : Inv12 s)
     (g : Fin n → Fin π → Sec F) (i : Fin n) (j : ℕ) (ρs : Fin n → F) :
     (fun z => (z.1, h12 z.2 g)) <$>
@@ -505,6 +524,8 @@ theorem exact_sign2 (s : St1 n π NB F G M × C1 n π NB F G M) (hs : Inv12 s)
 
 omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
   [SampleableType F] in
+/-- `simulateQ` commutes with `List.allM`: simulating the short-circuiting conjunction of the
+checks `f a` is the conjunction of the simulated checks. Used for the batch checks of round 3. -/
 theorem simulateQ_allM {ι ι' : Type} {spec : OracleSpec ι} {spec' : OracleSpec ι'} {α : Type}
     (impl : QueryImpl spec (OracleComp spec')) (l : List α) (f : α → OracleComp spec Bool) :
     simulateQ impl (l.allM f) = l.allM fun a => simulateQ impl (f a) := by
@@ -566,6 +587,8 @@ theorem valM_qFour (prog : List ((Fin π → KT G) × F)) (l : Fin n) (Φ : F) :
 
 omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
   [SampleableType F] in
+/-- A hash query `hq5 x` followed by a continuation that asks no coin (a query of the `unifSpec`
+part of `RS5`) asks no coin. Used for the no-coin hypothesis `hp5` of `ord_step`. -/
 theorem nocoin_hq5_bind {β : Type} (x : D5 n π F G M) (k : F → OracleComp (RS5 n π F G M) β)
     (hk : ∀ v, (k v).IsQueryBoundP (fun t => t.isLeft = true) 0) :
     (hq5 x >>= k).IsQueryBoundP (fun t => t.isLeft = true) 0 := by
@@ -576,6 +599,7 @@ theorem nocoin_hq5_bind {β : Type} (x : D5 n π F G M) (k : F → OracleComp (R
 
 omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
   [SampleableType F] in
+/-- `List.allM` over checks that make no query satisfying `P` makes no query satisfying `P`. -/
 theorem nocoin_allM {ι : Type} {spec : OracleSpec ι} {α : Type} (P : ι → Prop) [DecidablePred P]
     (l : List α) (f : α → OracleComp spec Bool) (hf : ∀ a, (f a).IsQueryBoundP P 0) :
     (l.allM f).IsQueryBoundP P 0 := by
@@ -588,6 +612,9 @@ theorem nocoin_allM {ι : Type} {spec : OracleSpec ι} {α : Type} (P : ι → P
     · exact isQueryBoundP_pure _ _ _
     · exact ih
 
+/-- On the invariant, `prep3 i LJ` is an exact step: for every `g`, `implG1` from `s`, read
+through `h12 · g`, is distributed as `impl2` from `h12 s g`. The batch's secrets, which G1 queries
+at their `Hs` points for the new slots, are cached by `Inv12.cp`. -/
 theorem exact_prep3 (s : St1 n π NB F G M × C1 n π NB F G M) (hs : Inv12 s)
     (g : Fin n → Fin π → Sec F) (i : Fin n) (LJ : Fin n → (Fin π → PT G) × (Fin π → F × F)) :
     (fun z => (z.1, h12 z.2 g)) <$>
@@ -715,6 +742,10 @@ theorem c5of_cacheQuery_kPt (c : C1 n π NB F G M) (i : Fin n) (b : Fin NB) (u :
   simp only [c5of, QueryCache.ofFn_apply]
   rw [QueryCache.cacheQuery_of_ne _ _ (kPt_ne_fwd i b x).symm]
 
+/-- **Round 1 intertwines.** On the invariant and for `π > 0`, G1's `prep1 i` from `s` followed by
+the fill is distributed as the fill of `s` followed by G2's `prep1 i`: G1's query at the free
+point `Hk(i, b)` is G2's fresh round-1 value, and G2's fresh secrets are the fill's draw for the
+new pending batch (`unif_update`). -/
 theorem step12_prep1 [Finite F] (hπ : 0 < π) (s : St1 n π NB F G M × C1 n π NB F G M) (hs : Inv12 s)
     (i : Fin n) :
     ((implG1 S e (NB := NB) sh Y (.inl (.inr (.prep1 i)))).run s >>= fun z =>
@@ -1042,6 +1073,8 @@ theorem secC_wrB (c : C1 n π NB F G M) (i : Fin n) (b : Fin NB) (Ks : Fin n →
   simp
 
 omit [Field F] [AddCommGroup G] [Module F G] [SampleableType F] in
+/-- Writing a batch's secrets changes the cache only at the batch's `Hs` points: at any other
+point `x`, `wrB c i b Ks v` agrees with `c`. -/
 theorem wrB_other (c : C1 n π NB F G M) (i : Fin n) (b : Fin NB) (Ks : Fin n → F)
     (v : Fin π → Sec F) (x : D1 n π NB F G M)
     (hx : ∀ k c2 c4, x ≠ dePt i b Ks k c2 ∧ x ≠ oPt i b Ks k c4) : wrB c i b Ks v x = c x :=
@@ -1193,6 +1226,9 @@ theorem prep2O_pending (st : St1 n π NB F G M) (i : Fin n) (p : Pend1 n π NB F
   simp only [simulateQ_bind, simulateQ_tau_hq5, simulateQ_pure]
   rfl
 
+/-- **Round 2 intertwines.** On the invariant, G1's `prep2 i Ks` from `s` followed by the fill is
+distributed as the fill of `s` followed by G2's `prep2 i Ks`: the secrets G1 reads at the batch's
+free `Hs` points are the pending secrets that the fill of `s` draws for `i`. -/
 theorem step12_prep2 [Finite F] (s : St1 n π NB F G M × C1 n π NB F G M) (hs : Inv12 s)
     (i : Fin n) (Ks : Fin n → F) :
     ((implG1 S e (NB := NB) sh Y (.inl (.inr (.prep2 i Ks)))).run s >>= fun z =>
@@ -1353,6 +1389,8 @@ theorem ro1_frozen (U : D1 n π NB F G M → Prop) [DecidablePred U] {α : Type}
 
 omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
   [SampleableType F] in
+/-- A query at a point that is not an uncached point of `U`, followed by a continuation that asks
+no uncached point of `U`, asks none. Used for the hypothesis of `ro1_frozen`. -/
 theorem q1_nb (U : D1 n π NB F G M → Prop) [DecidablePred U] (c : C1 n π NB F G M)
     (x : D1 n π NB F G M) (hx : ¬ (U x ∧ c x = none)) {β : Type}
     (k : F → OracleComp (H1 n π NB F G M) β)
@@ -1422,6 +1460,8 @@ theorem inv12_same (s : St1 n π NB F G M × C1 n π NB F G M) (hs : Inv12 s)
   · rw [h3] at hsl; rw [h1]; exact hs.sb i sl hsl
 
 omit [Field F] [AddCommGroup G] [Module F G] in
+/-- The final state of an outcome of `run1 code` from `s` is `(w.1.2, w.2)` for an outcome `w` of
+the random-oracle run of `code s.1` from the cache `s.2`. -/
 theorem run1_mem {β : Type}
     (code : St1 n π NB F G M → OracleComp (H1 n π NB F G M) (β × St1 n π NB F G M))
     (s : St1 n π NB F G M × C1 n π NB F G M) (z : β × (St1 n π NB F G M × C1 n π NB F G M))
@@ -1448,6 +1488,8 @@ theorem inv12_ord {β : Type}
   exact inv12_same s hs w.1.2 w.2 h1 h2 h3 (ro1_keeps _ s.2 w hw)
     (fun x hx hn => ro1_frozen _ _ s.2 hq w hw x hx hn)
 
+/-- A hash query of the forger keeps the invariant: `Inv12` holds after `implG1` from a state
+that satisfies it. -/
 theorem inv12_hash (s : St1 n π NB F G M × C1 n π NB F G M) (hs : Inv12 s) (x : D5 n π F G M) :
     ∀ z ∈ support ((implG1 S e (NB := NB) sh Y (.inl (.inl x))).run s), Inv12 z.2 := by
   refine inv12_ord (fun st => do let v ← valM st.prog x; pure (v, st)) s hs ?_ ?_
@@ -1456,6 +1498,7 @@ theorem inv12_hash (s : St1 n π NB F G M × C1 n π NB F G M) (hs : Inv12 s) (x
     simp only [support_bind, support_pure, Set.mem_iUnion, Set.mem_singleton_iff] at hy
     obtain ⟨_, -, rfl⟩ := hy; exact ⟨rfl, rfl, rfl⟩
 
+/-- The final `H₂` query keeps the invariant `Inv12`. -/
 theorem inv12_fin (s : St1 n π NB F G M × C1 n π NB F G M) (hs : Inv12 s) (mR : M × G) :
     ∀ z ∈ support ((implG1 S e (NB := NB) sh Y (.inr mR)).run s), Inv12 z.2 := by
   refine inv12_ord (fun st => (fun c => (c, st)) <$> q1 (fwd (qTwo mR.2 (Y + st.off.1 • S.g) mR.1)))
@@ -1466,6 +1509,7 @@ theorem inv12_fin (s : St1 n π NB F G M × C1 n π NB F G M) (hs : Inv12 s) (mR
     rw [support_map, Set.mem_image] at hy
     obtain ⟨_, -, rfl⟩ := hy; exact ⟨rfl, rfl, rfl⟩
 
+/-- The key-offset request `setOff Δ δ` keeps the invariant `Inv12`. -/
 theorem inv12_setOff (s : St1 n π NB F G M × C1 n π NB F G M) (hs : Inv12 s) (Δ : F)
     (δ : Fin n → F) :
     ∀ z ∈ support ((implG1 S e (NB := NB) sh Y (.inl (.inr (.setOff Δ δ)))).run s), Inv12 z.2 := by
@@ -1476,6 +1520,8 @@ theorem inv12_setOff (s : St1 n π NB F G M × C1 n π NB F G M) (hs : Inv12 s) 
   unfold setOff1
   split_ifs <;> exact ⟨rfl, rfl, rfl⟩
 
+/-- `sign1 i m B` keeps the invariant `Inv12`: G1 asks only cached `Hs` points and a point of the
+game's domain, and `nxt`, `pend` and `slots` do not change. -/
 theorem inv12_sign1 (s : St1 n π NB F G M × C1 n π NB F G M) (hs : Inv12 s) (i : Fin n) (m : M)
     (B : CL n G) :
     ∀ z ∈ support ((implG1 S e (NB := NB) sh Y (.inl (.inr (.sign1 i m B)))).run s), Inv12 z.2 := by
@@ -1501,6 +1547,8 @@ theorem inv12_sign1 (s : St1 n π NB F G M × C1 n π NB F G M) (hs : Inv12 s) (
           obtain ⟨_, -, _, -, rfl⟩ := hy; exact ⟨rfl, rfl, rfl⟩
         · simp only [support_pure, Set.mem_singleton_iff] at hy; subst hy; exact ⟨rfl, rfl, rfl⟩
 
+/-- `sign2 i j ρs` keeps the invariant `Inv12`: G1 asks only cached `Hs` points and a point of the
+game's domain, and `nxt`, `pend` and `slots` do not change. -/
 theorem inv12_sign2 (s : St1 n π NB F G M × C1 n π NB F G M) (hs : Inv12 s) (i : Fin n) (j : ℕ)
     (ρs : Fin n → F) :
     ∀ z ∈ support ((implG1 S e (NB := NB) sh Y (.inl (.inr (.sign2 i j ρs)))).run s),
@@ -1568,6 +1616,8 @@ theorem allM_nb (c : C1 n π NB F G M) (l : List (Fin n))
     (l.allM f).IsQueryBoundP (fun x => offG x ∧ c x = none) 0 :=
   nocoin_allM _ l f hf
 
+/-- `prep3 i LJ` keeps the invariant `Inv12`: the batch's `Hs` points are already cached, so its
+new slots satisfy `Inv12.cs`. -/
 theorem inv12_prep3 (s : St1 n π NB F G M × C1 n π NB F G M) (hs : Inv12 s) (i : Fin n)
     (LJ : Fin n → (Fin π → PT G) × (Fin π → F × F)) :
     ∀ z ∈ support ((implG1 S e (NB := NB) sh Y (.inl (.inr (.prep3 i LJ)))).run s), Inv12 z.2 := by
@@ -1676,6 +1726,8 @@ theorem hsPts_ne_kPt (i i' : Fin n) (b b' : Fin NB) (Ks : Fin n → F) :
   rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | h
   all_goals first | (simp at h) | simp [dePt, oPt, kPt]
 
+/-- `prep1 i` keeps the invariant `Inv12`: only `Hk(i, b)` is newly cached, and the new pending
+batch `b` is the last one, so its `Hs` points are still free. -/
 theorem inv12_prep1 (s : St1 n π NB F G M × C1 n π NB F G M) (hs : Inv12 s) (i : Fin n) :
     ∀ z ∈ support ((implG1 S e (NB := NB) sh Y (.inl (.inr (.prep1 i)))).run s), Inv12 z.2 := by
   intro z hz
@@ -1789,6 +1841,9 @@ theorem mem_hsPts_o (i : Fin n) (b : Fin NB) (Ks : Fin n → F) (k : Fin π) (c4
   | 2 => exact h4
   | 3 => exact h5
 
+/-- G1's round 2 with fresh secrets. On the invariant, with `i`'s batch `p` pending and round 2
+not run, `run1 (prep2O S i Ks)` from `s` is distributed as: draw the batch secrets `v` uniformly,
+write them to the cache at the batch's `Hs` points (`wrB`), and run `p5of` translated by `tau`. -/
 theorem run1_prep2 (s : St1 n π NB F G M × C1 n π NB F G M) (hs : Inv12 s) (i : Fin n)
     (Ks : Fin n → F) (p : Pend1 n π NB F) (hp : s.1.pend i = some p) (hΦ : p.Φ = none) :
     (run1 (prep2O S i Ks)) s =ᵈ (($ᵗ (Fin π → Sec F) : ProbComp _) >>= fun v =>
@@ -1807,6 +1862,8 @@ theorem run1_prep2 (s : St1 n π NB F G M × C1 n π NB F G M) (hs : Inv12 s) (i
   simp only [bind_assoc, map_eq_bind_pure_comp, Function.comp_def]
   exact EvalDistEq.rfl
 
+/-- `prep2 i Ks` keeps the invariant `Inv12`: the `Hs` points of `i`'s pending batch become cached
+(`Inv12.cp`), and no other `Hs` point or `Hk` point is newly cached. -/
 theorem inv12_prep2 (s : St1 n π NB F G M × C1 n π NB F G M) (hs : Inv12 s) (i : Fin n)
     (Ks : Fin n → F) :
     ∀ z ∈ support ((implG1 S e (NB := NB) sh Y (.inl (.inr (.prep2 i Ks)))).run s), Inv12 z.2 := by

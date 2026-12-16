@@ -31,6 +31,8 @@ theorem nodeV_injOn : Set.InjOn (nodeV S e) (Finset.univ : Finset (Option (Fin d
     exact congrArg some (e.injective (S.pt_injective hab))
 
 omit [DecidableEq G] [DecidableEq M] [DecidableEq F] in
+/-- The share of `i` is the Lagrange combination of the secret `y` and the corrupted shares `σ`,
+with the coefficients `kap` at `pt i`; in particular it is affine in `y`. -/
 theorem shareF_eq_sum (y : F) (σ : Fin d → F) (i : Fin n) :
     shareF S e y σ i = kap S e (S.pt i) none * y + ∑ j, kap S e (S.pt i) (some j) * σ j := by
   unfold shareF kap
@@ -38,11 +40,14 @@ theorem shareF_eq_sum (y : F) (σ : Fin d → F) (i : Fin n) :
   simp [valR, mul_comm]
 
 omit [DecidableEq G] [DecidableEq M] [DecidableEq F] in
+/-- `shareG` is correct: for `X = y • g` it is the image `shareF S e y σ i • g` of the share, so the
+reduction computes every verification share from `X` without knowing `y`. -/
 theorem shareG_eq (y : F) (σ : Fin d → F) (i : Fin n) :
     shareG S e (y • S.g) σ i = shareF S e y σ i • S.g := by
   rw [shareF_eq_sum]; unfold shareG; rw [smul_smul, ← add_smul]
 
 omit [DecidableEq G] [DecidableEq M] [DecidableEq F] in
+/-- At a corrupted participant `e j` the interpolated share is the given `σ j`. -/
 theorem shareF_node (y : F) (σ : Fin d → F) (j : Fin d) : shareF S e y σ (e j) = σ j := by
   unfold shareF
   have := Lagrange.eval_interpolate_at_node (r := valR y σ) (nodeV_injOn S e)
@@ -65,11 +70,14 @@ theorem toPoly_polyOf (y : F) (σ : Fin d → F) :
     rw [Polynomial.coeff_eq_zero_of_degree_lt (lt_of_lt_of_le hdeg (by exact_mod_cast not_lt.1 hk))]
 
 omit [DecidableEq G] [DecidableEq M] [DecidableEq F] in
+/-- `shareF` is the dealer's share for the polynomial with coefficients `polyOf S e y σ`: its
+evaluation at `pt i`. -/
 theorem shareF_eq_eval (y : F) (σ : Fin d → F) (i : Fin n) :
     shareF S e y σ i = evalCoeffs (polyOf S e y σ) (S.pt i) := by
   rw [← eval_toPoly, toPoly_polyOf]; rfl
 
 omit [DecidableEq G] [DecidableEq M] [DecidableEq F] in
+/-- The constant coefficient of `polyOf S e y σ` is the secret `y`. -/
 theorem polyOf_zero (y : F) (σ : Fin d → F) : polyOf S e y σ 0 = y := by
   rw [← evalCoeffs_zero (polyOf S e y σ), ← eval_toPoly, toPoly_polyOf]
   have := Lagrange.eval_interpolate_at_node (r := valR y σ) (nodeV_injOn S e)
@@ -96,6 +104,8 @@ theorem polyB_bijective :
       · simp [nodeV, valR, eval_toPoly]
 
 omit [DecidableEq G] [DecidableEq M] [DecidableEq F] in
+/-- The corrupted shares of the interpolated polynomial, as the game hands them to the forger
+(`corrupt`), are the reduction's `csB e σ`. -/
 theorem corrupt_shareF (y : F) (σ : Fin d → F) : corrupt e (shareF S e y σ) = csB e σ := by
   funext l
   unfold corrupt csB corrSet
@@ -119,6 +129,8 @@ def nsOf (xs : Fin (2 * (n * K) + 1) → F) : Fin n → Fin K → F × F := fun 
     xs ⟨2 * (i.val * K + j.val) + 2, by have := pidx_lt i j.isLt; omega⟩)
 
 omit [DecidableEq G] [DecidableEq M] [DecidableEq F] in
+/-- For challenges `xs • g`, the reduction's commitment pairs `chalPair` are the game's pairs
+`cpair` for the nonces `nsOf xs`. -/
 theorem chalPair_eq (xs : Fin (2 * (n * K) + 1) → F) :
     chalPair (fun i => xs i • S.g) = cpair S (nsOf xs) := by
   funext i j
@@ -128,6 +140,8 @@ theorem chalPair_eq (xs : Fin (2 * (n * K) + 1) → F) :
   · simp
 
 omit [DecidableEq G] [DecidableEq M] [DecidableEq F] in
+/-- For `j < K`, the commitment pair of `(i, j)` consists of the challenges at positions
+`2(iK + j) + 1` and `2(iK + j) + 2`. -/
 theorem chalPair_lt (xs : Fin (2 * (n * K) + 1) → F) (i : Fin n) {j : ℕ} (hj : j < K) :
     chalPair (fun i => xs i • S.g) i j =
       (xs ⟨2 * (i.val * K + j) + 1, by have := pidx_lt i hj; omega⟩ • S.g,
@@ -272,6 +286,8 @@ theorem assemble_eq (xs : Fin (2 * (n * K) + 1) → F) (sol : Fin n → ℕ → 
     omega
 
 omit [DecidableEq G] [DecidableEq F] [Field F] [AddCommGroup G] [Module F G] [DecidableEq M] in
+/-- If no two records of `L` have the same pair `(i, j)`, then `findR` at the pair of a record
+`r ∈ L` returns `r`. -/
 theorem find_of_mem {L : List (Rec n F G M)} (hnd : (L.map fun r => (r.i, r.j)).Nodup)
     {r : Rec n F G M} (hr : r ∈ L) : findR L r.i r.j = some r := by
   unfold findR

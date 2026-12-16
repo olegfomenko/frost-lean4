@@ -28,6 +28,8 @@ open Frost.Plain.PedPoP
 
 variable {F G M Ctx : Type} [Field F] [AddCommGroup G] [Module F G] {n d π K : ℕ} {α : Type}
 
+/-! ## The two honest states, related through the offsets -/
+
 section rel
 
 variable [DecidableEq F] [DecidableEq G] [DecidableEq M] (S : Setup n F G Ctx) (e : Fin d ↪ Fin n)
@@ -40,6 +42,10 @@ def SRel (Δ : F) (δ : Fin n → F) (pB pP : ISt n F G M) : Prop :=
     pB.fix = true ∧ pP.off = (0, fun _ => 0)
 
 omit [DecidableEq M] in
+/-- One request of the signing phase preserves `SRel`. From related honest states `pB`, `pP` and
+the same seed state, the dealer-game handler (shares `sh`, key `Y`, offsets `(Δ, δ)` held in `pB`)
+and the PedPoP handler (shares `sh i + δ i`, key `Y + Δ • g`, no offsets) give the same answer and
+the same seed state, and the new honest states are again related. -/
 theorem joint_step (Hp : IDom n π F G M → F) (ns : Fin n → Fin K → F × F × F × F)
     (ks : Fin n → Fin K → F × F) (sh : Fin n → F) (Y : G) (Δ : F) (δ : Fin n → F)
     (t : (QSp n π F G M).Domain) (st : SeedState (KD n G) F) (pB pP : ISt n F G M)
@@ -130,6 +136,9 @@ theorem joint_step (Hp : IDom n π F G M → F) (ns : Fin n → Fin K → F × F
         · exact ⟨rfl, by trivial, h1, h2, h3, h4, hcl, h6, h7, h8, h9⟩
 
 omit [DecidableEq M] in
+/-- `joint_step` for a whole signing phase `oa`: the two `jointJ` runs from related honest states
+and the same seed state return the same output and the same seed state, and end in related honest
+states. -/
 theorem joint_run (Hp : IDom n π F G M → F) (ns : Fin n → Fin K → F × F × F × F)
     (ks : Fin n → Fin K → F × F) (sh : Fin n → F) (Y : G) (Δ : F) (δ : Fin n → F)
     (oa : OracleComp (QSp n π F G M) α) :
@@ -164,6 +173,8 @@ theorem joint_run (Hp : IDom n π F G M → F) (ns : Fin n → Fin K → F × F 
     exact ih aB sB pB' pP' e3
 
 end rel
+
+/-! ## The PedPoP run replayed by the reduction -/
 
 section crux
 
@@ -204,8 +215,13 @@ noncomputable def ppSeed (A : PPForger n d π F G M) (f : Fin (d + 1) → F)
   (runSeed (subP Hp (ppBody S e A τ.ω (aOf h f τ) ns ks (hbT S e h f τ)))
     (c0T S e h f τ, τ.u, [])).1
 
+/-! ## KeyGen: the same shares, key and signing shares -/
+
 omit [DecidableEq F] [DecidableEq G] [DecidableEq M] [Finite F] [SampleableType F]
   [Inhabited M] in
+/-- For honest `h`, the honest shares sent to the corrupted participants in the PedPoP run with
+polynomials `aOf h f τ` are the reduction's `hsB`, which takes `h`'s from the dealer's corrupted
+shares of `f`. -/
 theorem hShares_aOf {A : PPForger n d π F G M} (hh : h ∉ corrSet e) (f : Fin (d + 1) → F)
     (τ : BTape A) : hShares S e (aOf h f τ) = hsB S e h (corrupt e (shF S f)) τ := by
   funext i l
@@ -213,6 +229,10 @@ theorem hShares_aOf {A : PPForger n d π F G M} (hh : h ∉ corrSet e) (f : Fin 
   split_ifs with h1 h2 h3 <;> simp_all [Function.update_of_ne]
 
 omit [DecidableEq F] [DecidableEq M] [SampleableType F] [Inhabited M] [DecidableEq G] in
+/-- For honest `h`, the PedPoP key of the reduction's honest broadcasts `hbT` and any corrupted
+broadcasts `bc` is the dealer's key `f 0 • g`, plus `g` times the other honest participants'
+secrets, plus the corrupted commitments' constant terms. With `ExtOK` this is `Y + Δ • g` for the
+reduction's key offset `Δ = offB`. -/
 theorem keyPP_eq {A : PPForger n d π F G M} (hh : h ∉ corrSet e) (f : Fin (d + 1) → F)
     (τ : BTape A) (bc : Fin n → Round1Msg (d + 1) F G) :
     keyPP e (hbT S e h f τ) bc = f 0 • S.g +
@@ -239,6 +259,9 @@ theorem keyPP_eq {A : PPForger n d π F G M} (hh : h ∉ corrSet e) (f : Fin (d 
   split_ifs <;> simp
 
 omit [DecidableEq F] [DecidableEq G] [DecidableEq M] [SampleableType F] [Inhabited M] [Finite F] in
+/-- For honest `h`, the PedPoP signing share of `i` in the run with polynomials `aOf h f τ` and
+corrupted shares `rcs` is the dealer's share `shF S f i` plus the reduction's share offset
+`δB S e h τ rcs i`. -/
 theorem shareOf_eq {A : PPForger n d π F G M} (hh : h ∉ corrSet e) (f : Fin (d + 1) → F)
     (τ : BTape A) (rcs : Fin n → Fin n → F) (i : Fin n) :
     shareOf S e (aOf h f τ) rcs i = shF S f i + δB S e h τ rcs i := by
@@ -261,6 +284,8 @@ theorem shareOf_eq {A : PPForger n d π F G M} (hh : h ∉ corrSet e) (f : Fin (
   by_cases hc : l ∈ corrSet e
   · simp [hc]
   · by_cases hl : l = h <;> simp [hc, hl]
+
+/-! ## A PedPoP forgery is the reduction's -/
 
 /-- **The reduction wins when the seeded PedPoP run does and the extraction is correct.** -/
 theorem bWin_of_pp (hh : h ∉ corrSet e) (A : PPForger n d π F G M) (Q N : ℕ)

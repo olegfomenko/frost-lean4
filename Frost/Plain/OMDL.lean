@@ -33,6 +33,8 @@ open Classical in
 /-- The discrete logarithm of `P` to the base `g` (`0` if there is none). -/
 noncomputable def dlogOf (g P : G) : F := if hP : ∃ a : F, a • g = P then hP.choose else 0
 
+/-- When `· • g` is injective, the discrete logarithm of `a • g` is `a`: the oracle answers the true
+logarithm. -/
 theorem dlogOf_smul {g : G} (hinj : Function.Injective (· • g : F → G)) (a : F) :
     dlogOf g (a • g) = a := by
   have hP : ∃ b : F, b • g = a • g := ⟨a, rfl⟩
@@ -88,6 +90,7 @@ def cacheI : QueryImpl (OSpec F G) (StateT (List (G × F)) (OracleComp (OSpec F 
 def cached {k : ℕ} (B : OMDLAdv F G k) : OMDLAdv F G k := fun chal =>
   (simulateQ cacheI (B chal)).run' []
 
+/-- `coinsI` forwards a coin query and leaves the state unchanged. -/
 theorem coinsI_run {σ : Type} (n : ℕ) (s : σ) :
     (coinsI (σ := σ) n).run s =
       (fun u => (u, s)) <$> (liftM (unifSpec.query n) : ProbComp (Fin (n + 1))) := by
@@ -98,6 +101,10 @@ def CInv (g : G) (c : List (G × F)) (S : Finset G) : Prop :=
   (∀ e ∈ c, e.2 = dlogOf g e.1) ∧ (c.map Prod.fst).Nodup ∧ (c.map Prod.fst).toFinset = S
 
 omit [SampleableType F] [DecidableEq F] in
+/-- The inductive core of `omdlExp_cached`. From a cache `c` satisfying `CInv g c S`, running the
+cached computation against the counting oracle with the counter at `c.length`, and keeping the
+output and the final counter, is running the bare computation against the oracle recording
+distinct points from `S`, and keeping the output and the number of recorded points. -/
 theorem cached_run {α : Type} (g : G) (oa : OracleComp (OSpec F G) α) :
     ∀ c S, CInv g c S →
       (fun z => (z.1.1, z.2)) <$> (simulateQ (coinsI (σ := ℕ) + countDL g)

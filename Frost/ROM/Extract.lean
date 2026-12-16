@@ -26,6 +26,8 @@ namespace Frost.ROM
 
 variable {D F ι α : Type} [DecidableEq D] [DecidableEq F] [SampleableType F]
 
+/-! ## Observations and the extractor -/
+
 /-- An observation of a seeded run: output, final cache, log of fresh points. -/
 abbrev Obs (α D F : Type) := α × (D →ₒ F).QueryCache × List D
 
@@ -69,6 +71,7 @@ def extractOne (oa : OracleComp (PSpec D F) α) (c₀ : (D →ₒ F).QueryCache)
     | none => pure none
   else pure none
 
+/-! ## Target positions and the challenges of reruns -/
 
 omit [DecidableEq F] [∀ l o c, Decidable (valid l o c)] [SampleableType F] in
 /-- The position of `l`'s target in the log locates it. -/
@@ -117,6 +120,8 @@ theorem prEvent_rerun_chal_le [Fintype F] (oa : OracleComp (PSpec D F) α)
           rw [hb'.2] at this
           simpa using this.symm
     _ = _ := by rw [bind_pure]; exact SampleableType.prEvent_uniformSample_eq_singleton v
+
+/-! ## The failure probability of the extractor -/
 
 /-- The extraction experiment: seeded original run, then rewinding for `l`. -/
 def extractExp (oa : OracleComp (PSpec D F) α) (c₀ : (D →ₒ F).QueryCache) (Q N : ℕ) (l : ι) :
@@ -203,6 +208,8 @@ theorem prEvent_extractOne_fail_le [Fintype F] (oa : OracleComp (PSpec D F) α)
         _ ≤ _ := key.trans (mul_le_mul_right hone _)
     · simp [prEvent_norm, hz]
 
+/-! ## What the extractor returns -/
+
 omit [∀ l o c, Decidable (valid l o c)] in
 /-- **A good rerun proves the same target.** The original run (seed `u`) and a rerun from the
 first `s` entries of `u` agree on their first `s + 1` logged points, so a target at position `s`
@@ -226,6 +233,7 @@ theorem tgt_eq_of_pos {oa : OracleComp (PSpec D F) α} {c₀ : (D →ₒ F).Quer
   exact Option.some.inj this
 
 omit [DecidableEq D] [DecidableEq F] [SampleableType F] in
+/-- Every entry of an outcome of `reps f N` (`N` independent runs of `f`) is an outcome of `f`. -/
 theorem mem_support_of_mem_reps {β : Type} {f : ProbComp β} {N : ℕ} {bs : List β}
     (hbs : bs ∈ support (reps f N)) : ∀ b ∈ bs, b ∈ support f := by
   induction N generalizing bs with
@@ -269,6 +277,7 @@ theorem extractOne_spec (oa : OracleComp (PSpec D F) α) (c₀ : (D →ₒ F).Qu
   · simp at hb
 
 omit [DecidableEq D] [DecidableEq F] [SampleableType F] in
+/-- In an outcome `es` of `L.mapM f`, the `i`-th entry exists and is an outcome of `f L[i]`. -/
 theorem mem_support_mapM_getElem {β γ : Type} {f : β → ProbComp γ} :
     ∀ {L : List β} {es : List γ}, es ∈ support (L.mapM f) →
       ∀ (i : ℕ) (hi : i < L.length), ∃ hi' : i < es.length, es[i] ∈ support (f L[i])
@@ -351,6 +360,8 @@ theorem prEvent_extractOne_some_le (oa : OracleComp (PSpec D F) α) (c₀ : (D �
         exact ⟨b, List.mem_of_find?_eq_some hb, hPb⟩
       · simp
   · simp
+
+/-! ## Rewinding from the logged answers -/
 
 /-- The answers of the logged fresh points of an observation, in order. -/
 def logVals [Inhabited F] (z : Obs α D F) : List F := z.2.2.map fun x =>

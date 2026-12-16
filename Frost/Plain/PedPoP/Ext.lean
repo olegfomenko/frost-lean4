@@ -112,6 +112,7 @@ theorem extOK_of_all [Inhabited M] (A : PPForger n d π F G M) (Q N nq : ℕ) (f
   · simp [hl]
 
 omit [Field F] [DecidableEq F] [Finite F] [SampleableType F] in
+/-- Every outcome of `reps X N` is a list of length `N`. -/
 theorem length_of_mem_support_reps {β : Type} {X : ProbComp β} {N : ℕ} {bs : List β}
     (hbs : bs ∈ support (reps X N)) : bs.length = N := by
   induction N generalizing bs with
@@ -122,6 +123,8 @@ theorem length_of_mem_support_reps {β : Type} {X : ProbComp β} {N : ℕ} {bs :
     simp [ih hbs']
 
 omit [Field F] [DecidableEq F] [Finite F] [SampleableType F] in
+/-- If `Y` is distributed as `g <$> X`, then `N` independent runs of `Y` are distributed as `g`
+mapped over `N` independent runs of `X`. -/
 theorem reps_map_evalDistEq {β γ : Type} (X : ProbComp β) (Y : ProbComp γ) (g : β → γ)
     (hY : Y =ᵈ g <$> X) (N : ℕ) : reps Y N =ᵈ (List.map g) <$> reps X N := by
   induction N with
@@ -134,6 +137,8 @@ theorem reps_map_evalDistEq {β γ : Type} (X : ProbComp β) (Y : ProbComp γ) (
     exact EvalDistEq.refl _
 
 omit [Field F] [DecidableEq F] [Finite F] [SampleableType F] in
+/-- A draw whose value is not used can be dropped: `X >>= fun _ => pure c` is distributed as
+`pure c`. -/
 theorem bind_const_evalDistEq {β γ : Type} (X : ProbComp β) (c : γ) :
     (X >>= fun _ => pure c) =ᵈ (pure c : ProbComp γ) := by
   let : MeasurableSpace γ := ⊤

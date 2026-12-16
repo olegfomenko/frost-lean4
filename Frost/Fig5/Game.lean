@@ -26,8 +26,8 @@ import Frost.Inter.Theorem
   * **Win (strong):** a valid forgery `(m, R, z)` such that no honest participant completed a
     session on `m` with group commitment `R`.
   * `setOff Δ δ` is the key-offset interface of `Frost.Plain.Game` (key `Y + Δ • g`, shares
-    `sᵢ + δ i`), effective until the first completed `sign2`; a forger that never uses it plays the
-    game above.
+    `sᵢ + δ i`): only the first request counts, and only before the first completed `sign2`; a
+    forger that never uses it plays the game above.
 
   Checked claims: none (definitions only).
 -/
@@ -39,6 +39,8 @@ namespace Frost.Fig5
 open Frost.DKG Frost.Plain Frost.Inter
 
 variable {F G M Ctx : Type} [Field F] [AddCommGroup G] [Module F G] {n d π : ℕ}
+
+/-! ## The hash domain -/
 
 /-- The tagged hash domain: `H_ρ`, `H₂`, `H₃` on a batch, `H₃` on round-1 values, `H₄`. -/
 abbrev D5 (n π : ℕ) (F G M : Type) :=
@@ -67,6 +69,8 @@ def qThree (Kb : Fin π → KT G) : D5 n π F G M := .inr (.inr (.inl Kb))
 def qPhi (Ks : Fin n → F) : D5 n π F G M := .inr (.inr (.inr (.inl Ks)))
 /-- `H₄(i, Φ)`. -/
 def qFour (i : Fin n) (Φ : F) : D5 n π F G M := .inr (.inr (.inr (.inr (i, Φ))))
+
+/-! ## The forger and its oracles -/
 
 /-- The forger's requests to the honest participants. -/
 inductive Q5 (n π : ℕ) (F G M : Type)
@@ -102,6 +106,8 @@ structure Forger5 (n π : ℕ) (F G M : Type) where
   shares. -/
   main : Tape → (Fin n → F) → G → (Fin n → G) → OracleComp (S5 n π F G M) (M × G × F)
 
+/-! ## The honest participants' state -/
+
 /-- An honest tuple's secrets `(d, e, a, b)` and proof nonces `(k_a, k_b)`. -/
 abbrev Sec (F : Type) := (F × F × F × F) × (F × F)
 
@@ -120,20 +126,32 @@ structure Pend5 (n π : ℕ) (F : Type) where
 
 /-- A usable tuple: the honest secrets `(d, e, a, b)` and every participant's public tuple. -/
 structure Slot5 (n : ℕ) (F G : Type) where
+  /-- The honest secrets `(d, e, a, b)` of the tuple. -/
   sec : F × F × F × F
+  /-- Every participant's public tuple `(D, E, A, B)`, as verified in preprocessing. -/
   row : Fin n → PT G
 
 /-- A completed signing session. -/
 structure Rec5 (n : ℕ) (F G M : Type) where
+  /-- The honest participant. -/
   i : Fin n
+  /-- The tuple it used. -/
   j : ℕ
+  /-- The message. -/
   m : M
+  /-- The commitment list. -/
   B : CL n G
+  /-- `H_ρ(m, B)`. -/
   hρ : F
+  /-- Its binding value `ρᵢ = a + b · H_ρ(m, B)`. -/
   ρ : F
+  /-- The challenge `H₂(R, Y, m)`. -/
   c : F
+  /-- Its response `z`. -/
   z : F
+  /-- The share offset in force. -/
   δ : F
+  /-- The group commitment `R`. -/
   R : G
 
 /-- The honest participants' state. -/
@@ -165,12 +183,20 @@ def setOff5 (st : St5 n π F G M) (Δ : F) (δ : Fin n → F) : St5 n π F G M :
 
 /-- The result of a game run. -/
 structure Res5 (n π : ℕ) (F G M : Type) where
+  /-- Forgery message. -/
   m : M
+  /-- Forgery commitment. -/
   R : G
+  /-- Forgery response. -/
   z : F
+  /-- Final honest state. -/
   st : St5 n π F G M
+  /-- `H₂(R, Y, m)`. -/
   c : F
+  /-- Group key (with the offset). -/
   Y : G
+
+/-! ## Batches, rows and the checks -/
 
 section Game
 
@@ -223,6 +249,8 @@ def gR5 (B : CL n G) (ρs : Fin n → F) : G := ∑ l, (B l).elim 0 fun p => p.1
 /-- Close session `(i, j)`. -/
 def close5 (st : St5 n π F G M) (i : Fin n) (j : ℕ) : St5 n π F G M :=
   { st with sess := Function.update st.sess i (Function.update (st.sess i) j none) }
+
+/-! ## The runtime and preprocessing (Fig. 4) -/
 
 /-- The runtime: uniform coins and the random oracle. -/
 abbrev RS5 (n π : ℕ) (F G M : Type) := unifSpec + H5 n π F G M
@@ -278,6 +306,8 @@ def prep3G (i : Fin n) (LJ : Fin n → (Fin π → PT G) × (Fin π → F × F))
     | none => pure (false, st)
   | none => pure (false, st)
 
+/-! ## Signing (Fig. 5) -/
+
 /-- Signing round 1 of `i`. -/
 def sign1G (i : Fin n) (m : M) (B : CL n G) (st : St5 n π F G M) :
     OracleComp (RS5 n π F G M) (Option F × St5 n π F G M) :=
@@ -308,6 +338,8 @@ noncomputable def sign2G (sh : Fin n → F) (Y : G) (i : Fin n) (j : ℕ) (ρs :
         fix := true })
     else pure (none, close5 st i j)
   | _, _ => pure (none, st)
+
+/-! ## The game -/
 
 /-- The honest participants' answers. -/
 noncomputable def honest5 (sh : Fin n → F) (Y : G) :

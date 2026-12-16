@@ -154,19 +154,24 @@ section eval
 variable {D α β : Type} [DecidableEq D]
 
 omit [Field F] in
+/-- The eager output of a bind against `H`: the output of the continuation applied to the output
+of the first computation. -/
 theorem outH_bind (H : D → F) (oa : OracleComp (D →ₒ F) α) (ob : α → OracleComp (D →ₒ F) β) :
     outH H (oa >>= ob) = outH H (ob (outH H oa)) := by
   unfold outH; rw [runH_bind]; exact runH_fst_log _ _ _ _
 
 omit [Field F] in
+/-- The eager output of a result is that result. -/
 theorem outH_pure (H : D → F) (a : α) : outH H (pure a : OracleComp (D →ₒ F) α) = a := rfl
 
 omit [Field F] in
+/-- `outH H` commutes with `if … then … else`. -/
 theorem outH_ite (H : D → F) (p : Prop) [Decidable p] (x y : OracleComp (D →ₒ F) α) :
     outH H (if p then x else y) = if p then outH H x else outH H y := by
   split_ifs <;> rfl
 
 omit [Field F] in
+/-- The eager output of a single query at `x` is `H x`. -/
 theorem outH_query (H : D → F) (x : D) :
     outH H (liftM (OracleSpec.query (spec := D →ₒ F) x) : OracleComp (D →ₒ F) F) = H x := by
   rw [show (liftM (OracleSpec.query (spec := D →ₒ F) x) : OracleComp (D →ₒ F) F) =
@@ -174,6 +179,7 @@ theorem outH_query (H : D → F) (x : D) :
     outH_query_bind]; rfl
 
 omit [Field F] in
+/-- The eager output of `xs.mapM f` is the list of the eager outputs of the `f x`. -/
 theorem outH_mapM (H : D → F) (f : β → OracleComp (D →ₒ F) α) (xs : List β) :
     outH H (xs.mapM f) = xs.map fun x => outH H (f x) := by
   induction xs with
@@ -181,6 +187,7 @@ theorem outH_mapM (H : D → F) (f : β → OracleComp (D →ₒ F) α) (xs : Li
   | cons x xs ih => simp only [List.mapM_cons, outH_bind, outH_pure, ih, List.map_cons]
 
 omit [Field F] in
+/-- The eager output of `xs.allM f` is `xs.all` of the eager outputs of the `f x`. -/
 theorem outH_allM (H : D → F) (f : β → OracleComp (D →ₒ F) Bool) (xs : List β) :
     outH H (xs.allM f) = xs.all fun x => outH H (f x) := by
   induction xs with
@@ -196,6 +203,8 @@ section eval2
 variable [DecidableEq G] [DecidableEq M]
 
 omit [Field F] [AddCommGroup G] [Module F G] in
+/-- A signing-hash computation lifted to the joint oracle (`liftP`) and run against `H` returns
+what it returns against the signing part `fun p => H (.inr p)` of `H`, whatever the two logs. -/
 theorem runH_liftP {α : Type} (H : QD n G M → F) (X : OracleComp (PH n F G M) α) :
     ∀ L L', (runH H (liftP X) L).1 = (runH (fun p => H (.inr p)) X L').1 := by
   induction X using OracleComp.inductionOn with
@@ -216,6 +225,9 @@ noncomputable def jP (H : QD n G M → F) (s : Fin n → F) (Y : G) (ns : Fin n 
   | .inr (.sign i m B) => fun st =>
     pure (signP e S.g (fun p => H (.inr p)) (cpair S ns) (respR S ns s) Y i m B st)
 
+/-- One request of the PedPoP signing phase `ppImpl` against a fixed function `H`: the answer and
+the new state are those of the pure handler `jP`. It is the step hypothesis of `runH_sim_fst` in
+`outH_ppImpl`. -/
 theorem runH_ppImpl_step (H : QD n G M → F) (s : Fin n → F) (Y : G) (ns : Fin n → Fin K → F × F)
     (t : (QSp n π F G M).Domain) (st : PSt n F G M) (L : List (QD n G M)) :
     (runH H ((ppImpl S e s Y ns t).run st) L).1 = ((jP S e H s Y ns t).run st : Id _) := by
@@ -230,6 +242,8 @@ theorem runH_ppImpl_step (H : QD n G M → F) (s : Fin n → F) (Y : G) (ns : Fi
       rw [runH_liftP H _ L []]
       exact runH_signH S e _ s Y ns i m B st []
 
+/-- The PedPoP signing phase against a fixed function `H` is the run of the pure handler `jP`:
+the same output and the same final state. -/
 theorem outH_ppImpl {α : Type} (H : QD n G M → F) (s : Fin n → F) (Y : G)
     (ns : Fin n → Fin K → F × F) (X : OracleComp (QSp n π F G M) α) (st : PSt n F G M) :
     outH H ((simulateQ (ppImpl S e s Y ns) X).run st) =
@@ -255,6 +269,8 @@ noncomputable def ppEval {d : ℕ} (B : PPForger n d π F G M) (H : QD n G M →
     else false
   else false
 
+/-- A PedPoP game run `ppOA` against a fixed function `H` returns `ppEval`. This turns both games
+of `ppGame_le_wrap` into the pure runs that `wrap_wins` compares. -/
 theorem outH_ppOA {d : ℕ} (B : PPForger n d π F G M) (H : QD n G M → F) (ω : B.Tape)
     (a : Fin n → Fin (d + 1) → F) (k : Fin n → F) (ns : Fin n → Fin K → F × F) :
     outH H (ppOA S e B ω a k ns) = ppEval S e B H ω a k ns := by
@@ -288,6 +304,8 @@ variable [DecidableEq G] [DecidableEq M] (S : Setup n F G Ctx) (e : Fin c ↪ Fi
   (e' : Fin (c + m) ↪ Fin n)
 
 omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq G] [DecidableEq M] in
+/-- When `e'` extends `e`, every participant corrupted in the smaller game is corrupted in the
+larger one. -/
 theorem corr_sub (he' : ∀ j, e' (Fin.castAdd m j) = e j) {i : Fin n} (hi : i ∈ corrSet e) :
     i ∈ corrSet e' := by
   simp only [corrSet, Finset.mem_map, Finset.mem_univ, true_and] at hi ⊢
@@ -295,6 +313,8 @@ theorem corr_sub (he' : ∀ j, e' (Fin.castAdd m j) = e j) {i : Fin n} (hi : i �
   exact ⟨_, he' j⟩
 
 omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq G] [DecidableEq M] in
+/-- When `e'` extends `e`, a participant that is not an anchor is corrupted in the smaller game
+if and only if it is corrupted in the larger one. -/
 theorem corr_iff (he' : ∀ j, e' (Fin.castAdd m j) = e j) {i : Fin n} (hi : ¬ anc e e' i) :
     i ∈ corrSet e ↔ i ∈ corrSet e' := by
   unfold anc at hi
@@ -368,6 +388,8 @@ def WRel (s₁ s₂ s₃ : PSt n F G M) : Prop :=
   s₁.off = s₂.off ∧ s₁.off = s₃.off ∧ ∀ r ∈ s₃.recs, r ∈ s₁.recs
 
 omit [DecidableEq G] [DecidableEq M] [AddCommGroup G] [Module F G] in
+/-- The three initial states are related by `WRel`: the starting point of `main_rel` in
+`wrap_wins`. -/
 theorem wrel_init : WRel e e' (PSt.init : PSt n F G M) PSt.init PSt.init := by
   refine ⟨fun _ _ => ⟨rfl, fun _ => Iff.rfl⟩, fun _ _ => ⟨rfl, fun _ => Iff.rfl⟩, rfl, rfl, ?_⟩
   simp [PSt.init]
@@ -434,6 +456,10 @@ section weval
 variable [DecidableEq G] [DecidableEq M] (S : Setup n F G Ctx) (e : Fin c ↪ Fin n)
   (e' : Fin (c + m) ↪ Fin n)
 
+/-- KeyGen round 1 of the wrapper against a fixed function `H`. The forger `A` runs on the game's
+honest broadcasts `hb` with the anchors' honest broadcasts filled in (their challenges `chH` read
+from `H`); the wrapper stores these broadcasts and `A`'s, and returns `A`'s corrupted broadcasts
+with the anchors' filled in. -/
 theorem outH_kg1W [SampleableType F] (A : PPForger n (c + m) π F G M) (H : QD n G M → F)
     (τ : WTape A K) (hb : Fin n → Round1Msg (c + m + 1) F G) :
     outH H ((wrapPP (K := K) S e e' A).kg1 τ hb) =
@@ -461,6 +487,9 @@ theorem outH_kg1W [SampleableType F] (A : PPForger n (c + m) π F G M) (H : QD n
     · simp only [hi, ite_false]
   simp only [outH_bind, outH_pure, hr]
 
+/-- KeyGen round 2 of the wrapper against a fixed function `H`. The forger `A` runs on the honest
+shares `hsA`; the wrapper stores `A`'s new state and the anchors' signing shares `shA`, and
+returns `A`'s corrupted shares, with the anchors' honest shares in the anchors' rows. -/
 theorem outH_kg2W [SampleableType F] (A : PPForger n (c + m) π F G M) (H : QD n G M → F)
     (σ : WSt A K) (hs : Fin n → Fin n → F) :
     outH H ((wrapPP (K := K) S e e' A).kg2 σ hs) =
@@ -475,6 +504,8 @@ theorem outH_kg2W [SampleableType F] (A : PPForger n (c + m) π F G M) (H : QD n
 variable {S e e'}
 
 omit [DecidableEq M] in
+/-- A hash query of the forger, through the wrapper's handler `wImpl` and then the larger game's
+pure handler `jP`, is answered by `H x`; the wrapper's state and the game's state are unchanged. -/
 theorem wstep_inl (H : QD n G M → F) (sh sT : Fin n → F) (Y Y' : G) (ns nsT : Fin n → Fin K → F × F)
     (x : QD n G M) (s₂ s₃ : PSt n F G M) :
     ((simulateQ (jP S e' H sT Y' nsT) ((wImpl S e e' (π := π) sh Y ns (.inl x)).run s₂)).run s₃ :
@@ -702,6 +733,8 @@ section core
 variable [DecidableEq G] [DecidableEq M]
 
 omit [DecidableEq G] [DecidableEq M] [Field F] [AddCommGroup G] [Module F G] in
+/-- A pure-handler run of `Prod.fst <$> X` is the run of `X` with its output projected; the final
+state is the same. `wrap_wins` uses it to remove the projection in the wrapper's `main`. -/
 theorem sim_map_fst {σ α β : Type} (I : QueryImpl (QSp n π F G M) (StateT σ Id))
     (X : OracleComp (QSp n π F G M) (α × β)) (s : σ) :
     ((simulateQ I (Prod.fst <$> X)).run s : Id _) =
@@ -871,6 +904,9 @@ theorem signH_bound (S : Setup n F G Ctx) (e : Fin c ↪ Fin n) (sh : Fin n → 
 variable {S : Setup n F G Ctx} {e : Fin c ↪ Fin n} {e' : Fin (c + m) ↪ Fin n}
 
 omit [DecidableEq M] in
+/-- One step of the wrapper's handler `wImpl`, counted in hash queries of the larger game: at
+most one for a hash query of the forger, at most `n + 1` for a signing request (an anchor's
+`signH`), and none for a preprocessing request. -/
 theorem wImpl_stepH (sh : Fin n → F) (Y : G) (ns : Fin n → Fin K → F × F)
     (t : (QSp n π F G M).Domain) (s : PSt n F G M) :
     ((wImpl S e e' sh Y ns t).run s).IsQueryBoundP (fun x => x.isLeft = true)
@@ -897,6 +933,8 @@ theorem wImpl_stepH (sh : Fin n → F) (Y : G) (ns : Fin n → Fin K → F × F)
         simp
 
 omit [DecidableEq M] in
+/-- One step of the wrapper's handler `wImpl`, counted in signing requests of the larger game: at
+most one for a signing request of the forger, none for any other query. -/
 theorem wImpl_stepS (sh : Fin n → F) (Y : G) (ns : Fin n → Fin K → F × F)
     (t : (QSp n π F G M).Domain) (s : PSt n F G M) :
     ((wImpl S e e' sh Y ns t).run s).IsQueryBoundP (fun x => isSignS x = true)
@@ -960,6 +998,9 @@ variable [DecidableEq G] [DecidableEq M] [SampleableType F] [Fintype G] [Fintype
 
 omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq G] [DecidableEq M] [SampleableType F]
   [Fintype G] [Fintype M] in
+/-- Success probabilities are monotone under a common first sampling: if `f x` succeeds at most as
+often as `g x` for every `x` in the support of `mx`, then `mx >>= f` succeeds at most as often as
+`mx >>= g`. -/
 theorem prEvent_bind_mono {α : Type} (mx : ProbComp α) (f g : α → ProbComp Bool)
     (h : ∀ x ∈ support mx, Pr{let b ← f x}[b = true] ≤ Pr{let b ← g x}[b = true]) :
     Pr{let b ← mx >>= f}[b = true] ≤ Pr{let b ← mx >>= g}[b = true] := by

@@ -41,10 +41,12 @@ section pos
 variable (Kf : Oth n π NB F G M → F) (xs : Fin (Lc + 1) → F)
 
 omit [AddCommGroup G] [Module F G] [DecidableEq G] [DecidableEq M] in
+/-- A run with positions of `pure a` returns `a` and leaves the position state unchanged. -/
 @[simp] theorem runPos_pure {α : Type} (a : α) (ss : PS n π NB F) :
     runPos Kf xs (pure a : OracleComp (H1 n π NB F G M) α) ss = (a, ss) := rfl
 
 omit [AddCommGroup G] [Module F G] [DecidableEq G] [DecidableEq M] in
+/-- A run with positions of `oa >>= ob` runs `oa`, then `ob` from the position state `oa` left. -/
 theorem runPos_bind {α β : Type} (oa : OracleComp (H1 n π NB F G M) α)
     (ob : α → OracleComp (H1 n π NB F G M) β) (ss : PS n π NB F) :
     runPos Kf xs (oa >>= ob) ss =
@@ -52,12 +54,16 @@ theorem runPos_bind {α β : Type} (oa : OracleComp (H1 n π NB F G M) α)
   unfold runPos; rw [simulateQ_bind, runSeed_bind]
 
 omit [DecidableEq G] [DecidableEq M] [AddCommGroup G] [Module F G] in
+/-- A query at a point `o` off the honest nonces, in a run with positions, is answered by `Kf o`
+and leaves the position state unchanged; the continuation `k` runs on `Kf o`. -/
 theorem runPos_oth {β : Type} (o : Oth n π NB F G M) (k : F → OracleComp (H1 n π NB F G M) β)
     (ss : PS n π NB F) : runPos Kf xs (q1 (.inl o) >>= k) ss = runPos Kf xs (k (Kf o)) ss := by
   classical
   rw [runPos_bind]; rfl
 
 omit [DecidableEq G] [DecidableEq M] [AddCommGroup G] [Module F G] in
+/-- A query at a nonce point `p`, in a run with positions, is answered by `xs` at the position
+that `seedStep p ss` gives `p`; the continuation `k` runs from the updated position state. -/
 theorem runPos_de {β : Type} (p : DEp n π NB F) (k : F → OracleComp (H1 n π NB F G M) β)
     (ss : PS n π NB F) :
     runPos Kf xs (q1 (.inr p) >>= k) ss =
@@ -70,6 +76,8 @@ theorem runPos_de {β : Type} (p : DEp n π NB F) (k : F → OracleComp (H1 n π
   rfl
 
 omit [DecidableEq G] [DecidableEq M] [AddCommGroup G] [Module F G] in
+/-- The single query `q1 (.inl o)` run with positions returns `Kf o` and leaves the position
+state unchanged. -/
 theorem runPos_q1_oth (o : Oth n π NB F G M) (ss : PS n π NB F) :
     runPos Kf xs (q1 (F := F) (.inl o : D1 n π NB F G M)) ss = (Kf o, ss) := by
   classical
@@ -87,6 +95,8 @@ theorem runPos_q1_de (p : DEp n π NB F) (ss : PS n π NB F) :
 end pos
 
 omit [DecidableEq F] [DecidableEq G] [DecidableEq M] in
+/-- For the challenges `xs i • S.g`, the challenge at position `t` is `xsAt xs t • S.g`: `xsAt`
+is its discrete logarithm. -/
 theorem chalAt_smul (xs : Fin (Lc + 1) → F) (t : ℕ) :
     chalAt (fun i => xs i • S.g) t = xsAt xs t • S.g := by
   unfold chalAt xsAt; split_ifs <;> simp
@@ -208,6 +218,8 @@ theorem runPos_valM (prog : List ((Fin π → KT G) × F)) (x : D5 n π F G M) (
   · unfold valM valK; exact runPos_q1_oth Kf xs _ ss
 
 omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq G] [DecidableEq M] [DecidableEq F] in
+/-- If `ss'` keeps every position assigned in `ss`, a nonce point that has a position in `ss` has
+the same position in `ss'`. -/
 theorem posOf_mono {ss ss' : PS n π NB F}
     (h : ∀ y v, ss.1 y = some v → ss'.1 y = some v) {p : DEp n π NB F}
     (hp : (ss.1 p).isSome = true) : posOf ss' p = posOf ss p := by
@@ -237,6 +249,7 @@ theorem cached_of {st st' : St1 n π NB F G M} {ss ss' : PS n π NB F}
   simp [h _ v hv]
 
 omit [AddCommGroup G] [Module F G] [DecidableEq G] [DecidableEq M] in
+/-- A run with positions keeps every position already assigned. -/
 theorem runPos_cache_mono {α : Type} (oa : OracleComp (H1 n π NB F G M) α) (ss : PS n π NB F) :
     ∀ y v, ss.1 y = some v → (runPos Kf xs oa ss).2.1 y = some v :=
   fun _ _ hy => Frost.Plain.PedPoP.runSeed_cache_mono _ ss hy

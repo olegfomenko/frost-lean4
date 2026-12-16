@@ -15,9 +15,9 @@ import Frost.DKG.SimKeyGen
     signing hashes `H₁`, `H₂` of `PD` (right). KG20's proof hash also takes the context string `Φ`;
     it is a constant of the setup (one KeyGen session), so it is left out of the domain.
   * KeyGen (Fig. 1): every honest participant `i` samples its polynomial `aᵢ` and proof nonce `kᵢ`,
-    and broadcasts `(commit aᵢ, (kᵢ • g, kᵢ + aᵢ₀ cᵢ))` with `cᵢ = H(i, aᵢ₀ • g, kᵢ • g)`. The
-    forger
-    is rushing: it sees the honest broadcasts, then sends the corrupted ones (`kg1`). The honest
+    and broadcasts `(commit aᵢ, (kᵢ • g, kᵢ + aᵢ₀ cᵢ))` with `cᵢ = H(i, aᵢ₀ • g, kᵢ • g)`.
+    The forger is rushing: it sees the honest broadcasts, then sends the corrupted ones (`kg1`).
+    The honest
     participants check every corrupted proof (proofs of honest participants always pass and are not
     rechecked), send their shares `fᵢ(ℓ)` to the corrupted participants, receive the corrupted
     shares `fₗ(i)` (`kg2`, also rushing) and check them against the commitments (Feldman). A failed

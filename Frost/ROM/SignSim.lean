@@ -16,9 +16,8 @@ import Frost.Group.PrimeOrder
   * `cbarImpl`: preprocessing also samples, for each honest tuple, a uniform effective challenge
     `c̄`; round 1 **programs** `H₂(R, Y, m) := c̄ / λₕ` instead of sampling it.
   * `simImpl`, the simulator of Algorithm 4: preprocessing publishes `D = z̄ • g - c̄ • Yₕ` for
-    uniform `z̄, c̄`; round 1 programs `H₂(R, Y, m) := c̄ / λₕ`; round 2 answers `z̄ + e ρₕ`. It
-    never
-    reads the honest secret share.
+    uniform `z̄, c̄`; round 1 programs `H₂(R, Y, m) := c̄ / λₕ`; round 2 answers `z̄ + e ρₕ`.
+    It never reads the honest secret share.
 
   **Discrete logarithms.** To compute `R` at round 1 the simulator needs the corrupted
   participants' `ρₗ = aₗ + bₗ · H_ρ(m, B)`. KG20's simulator extracts `aₗ, bₗ` by rewinding the

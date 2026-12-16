@@ -18,6 +18,8 @@ variable {F G M Ctx : Type} [Field F] [AddCommGroup G] [Module F G] {n d π NB :
   [DecidableEq F] [DecidableEq G] [DecidableEq M] (S : Setup n F G Ctx) (e : Fin d ↪ Fin n)
   [SampleableType F] (sh : Fin n → F) (Y : G)
 
+/-- G1's handler `implG1` preserves the invariant `Inv12`, on every request (the lemmas `inv12_*`
+of `Frost.Fig5.G1G2`). -/
 theorem implG1_preserves :
     QueryImpl.PreservesInv (implG1 S e (NB := NB) (π := π) (M := M) sh Y) Inv12 := by
   intro t s hs z hz
@@ -50,6 +52,7 @@ theorem intertwines12 [Finite F] (hπ : 0 < π) :
 
 omit [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
   [SampleableType F] in
+/-- The invariant `Inv12` holds at G1's initial state with the empty cache. -/
 theorem inv12_init : Inv12 ((St1.init, ∅) : St1 n π NB F G M × C1 n π NB F G M) := by
   refine ⟨fun _ _ _ => rfl, fun _ _ _ _ _ _ => rfl, fun i p hp => by simp [St1.init] at hp,
     fun i p hp => by simp [St1.init] at hp, fun i sl hsl => by simp [St1.init] at hsl,

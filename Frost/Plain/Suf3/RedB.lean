@@ -122,11 +122,13 @@ theorem runH_map (H : D → F) (f : α → β) (oa : OracleComp (D →ₒ F) α)
   rw [map_eq_bind_pure_comp, runH_bind, Function.comp_apply, runH_pure]
 
 omit [Field F] in
+/-- The output of a run of `f <$> oa` is `f` applied to the output of the run of `oa`. -/
 theorem outH_map (H : D → F) (f : α → β) (oa : OracleComp (D →ₒ F) α) :
     outH H (f <$> oa) = f (outH H oa) := by
   unfold outH; rw [runH_map]
 
 omit [Field F] in
+/-- Mapping a function over the output does not change the log of a run. -/
 theorem logH_map (H : D → F) (f : α → β) (oa : OracleComp (D →ₒ F) α) :
     logH H (f <$> oa) = logH H oa := by
   unfold logH; rw [runH_map]

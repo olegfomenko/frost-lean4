@@ -166,6 +166,7 @@ noncomputable def oa1 (A : Forger5 n π F G M) (ω : A.Tape) (sh : Fin n → F) 
 /-! ## Against a fixed function -/
 
 omit [Field F] [AddCommGroup G] [Module F G] in
+/-- The query `q1 x`, run against the function `H`, returns `H x`. -/
 theorem runH_q1 (H : D1 n π NB F G M → F) (x : D1 n π NB F G M) (L : List (D1 n π NB F G M)) :
     (runH H (q1 (F := F) x) L).1 = H x := by
   rw [show q1 (F := F) x = (liftM (OracleSpec.query (spec := H1 n π NB F G M) x) >>= pure) from
@@ -187,6 +188,8 @@ theorem runH_valM (H : D1 n π NB F G M → F) (prog : List ((Fin π → KT G) �
   · unfold valM val; rw [runH_q1]
 
 omit [AddCommGroup G] [Module F G] in
+/-- The batch secrets queried by `secM i b Ks`, run against `H` and read as a function by `secFn`,
+are `secOf H i b Ks`. -/
 theorem runH_secM (H : D1 n π NB F G M → F) (i : Fin n) (b : Fin NB) (Ks : Fin n → F)
     (L : List (D1 n π NB F G M)) : secFn (runH H (secM (π := π) (G := G) (M := M) i b Ks) L).1 =
       secOf H i b Ks := by
@@ -217,6 +220,7 @@ theorem runH_secM (H : D1 n π NB F G M → F) (i : Fin n) (b : Fin NB) (Ks : Fi
   simp
 
 omit [Field F] [AddCommGroup G] [Module F G] in
+/-- The slot secrets queried by `secQ i t`, run against `H`, are `secT H i t`. -/
 theorem runH_secQ (H : D1 n π NB F G M → F) (i : Fin n) (t : Fin NB × (Fin n → F) × Fin π)
     (L : List (D1 n π NB F G M)) : (runH H (secQ (π := π) (G := G) (M := M) i t) L).1 =
         secT H i t := by
@@ -224,6 +228,8 @@ theorem runH_secQ (H : D1 n π NB F G M → F) (i : Fin n) (t : Fin NB × (Fin n
   rw [runH_bind, runH_q1, runH_bind, runH_q1, runH_bind, runH_q1, runH_bind, runH_q1, runH_pure]
   rfl
 
+/-- The batch checks of round 3 over the participants `xs`, run against `H`, return
+`xs.all (batchOk5 S (val H prog) Φ Ks LJ)`: the checks of the pure hybrid `prep3P1`. -/
 theorem runH_allM1 (H : D1 n π NB F G M → F) (prog : List ((Fin π → KT G) × F)) (Φ : F)
     (Ks : Fin n → F) (LJ : Fin n → (Fin π → PT G) × (Fin π → F × F)) (xs : List (Fin n))
     (L : List (D1 n π NB F G M)) :
@@ -250,6 +256,9 @@ theorem runH_allM1 (H : D1 n π NB F G M → F) (prog : List ((Fin π → KT G) 
     · have hd := decide_eq_false h1
       rw [ite_eq_right (by rw [hd]; simp), hd, Bool.false_and, runH_pure]
 
+/-- **One step of the hybrid against a fixed function.** A step of the handler `game1` from `st`,
+run against `H`, returns the answer and state of the pure handler `implP1` with the real responses
+`resp1 S H sh`. -/
 theorem runH_game1Step (H : D1 n π NB F G M → F) (sh : Fin n → F) (Y : G)
     (t : (S5 n π F G M).Domain) (st : St1 n π NB F G M) (L : List (D1 n π NB F G M)) :
     (runH H ((game1 S e sh Y t).run st) L).1 =

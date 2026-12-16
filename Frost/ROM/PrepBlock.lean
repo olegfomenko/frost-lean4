@@ -108,6 +108,8 @@ def prepUpd (hs : HState d π F G M) (sec : Fin π → NonceSecrets F) (hpub : F
 /-! ## Lifting lemmas -/
 
 omit [Field F] [AddCommGroup G] [Module F G] in
+/-- A forger stage inside a block computation, run with `lazyP`, is the stage run with the lazy
+random oracle. -/
 theorem simulateQ_lazyP_bstage {α : Type} (oa : OracleComp (HSpec d π F G Ctx M) α) :
     simulateQ lazyP (bstage oa) =
         simulateQ (OracleSpec.randomOracle (spec := HSpec d π F G Ctx M)) oa := by
@@ -119,6 +121,8 @@ theorem simulateQ_lazyP_bstage {α : Type} (oa : OracleComp (HSpec d π F G Ctx 
     funext u; simpa [bstage] using ih u
 
 omit [Field F] [AddCommGroup G] [Module F G] in
+/-- A random-oracle query of a block computation, run with `lazyP`, is a lazy random-oracle
+query. -/
 theorem simulateQ_lazyP_bro (x : HDom d π F G Ctx M) :
     simulateQ lazyP (bro (π := π) (Ctx := Ctx) (M := M) x) =
       (OracleSpec.randomOracle (spec := HSpec d π F G Ctx M)) x := by
@@ -170,6 +174,8 @@ theorem simImpl_liftH {α : Type} (oa : OracleComp (HSpec d π F G Ctx M) α) :
   change (simImpl S h hg (.inl x)).run st = (roX x).run st
   rw [simImpl, hybridImpl_run_inl, progStep_ro, roX_apply_run]
 
+/-- The simulator runs a forger stage `liftH oa` by answering its hash queries with the lazy
+random oracle on the cache; the honest state and the ghost are unchanged. -/
 theorem simImpl_liftH_run {α : Type} (oa : OracleComp (HSpec d π F G Ctx M) α)
     (st : XState d π F G Ctx M) :
     (simulateQ (simImpl S h hg) (liftH oa)).run st = (do
@@ -177,6 +183,7 @@ theorem simImpl_liftH_run {α : Type} (oa : OracleComp (HSpec d π F G Ctx M) α
       pure (z.1, ((z.2, st.1.2), st.2))) := by
   rw [simImpl_liftH, roX_run]
 
+/-- `simulateQ` commutes with `List.allM`. -/
 theorem simulateQ_allM {ι' : Type} {spec : OracleSpec ι'} {m : Type → Type} [Monad m]
     [LawfulMonad m] (impl : QueryImpl spec m) {β : Type} (f : β → OracleComp spec Bool) :
     ∀ L : List β, simulateQ impl (L.allM f) = L.allM fun x => simulateQ impl (f x)
@@ -213,11 +220,15 @@ theorem simulateQ_romImpl_prep3 (LJ : Fin (d + 1) → (Fin π → PubTuple G) ×
   congr 1
 
 omit [Field F] [AddCommGroup G] [Module F G] in
+/-- A random-oracle query `ro x` of an honest program, run with `romImpl`, is a lazy
+random-oracle query at `x`. -/
 theorem simulateQ_romImpl_ro (x : HDom d π F G Ctx M) :
     simulateQ (OracleSpec.romImpl (HSpec d π F G Ctx M)) (ro (π := π) (Ctx := Ctx) (M := M) x) =
       (OracleSpec.randomOracle (spec := HSpec d π F G Ctx M)) x := by
   simp [ro]
 
+/-- On a game query `q` other than signing round 1, the simulator's run is `progStep` of its
+program for `q`. -/
 theorem simImpl_gq_run (q : GQuery d π F G M) (hq : ∀ m, q ≠ .sign1 m)
     (st : XState d π F G Ctx M) :
     (simulateQ (simImpl S h hg) (gq (Ctx := Ctx) q)).run st =

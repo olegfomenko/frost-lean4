@@ -34,6 +34,8 @@ def embS : QueryImpl (QSp5 n π F G M) (OracleComp (Sh n π (QD5 n π F G M) F G
       (.inr (.sign2 i j ρs)))
 
 omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M] in
+/-- Translating the signing phase's oracles by `embS` keeps the bound on the requests to the
+honest participants. -/
 theorem embS_bound {α : Type} (oa : OracleComp (QSp5 n π F G M) α) :
     ∀ q, oa.IsQueryBoundP (fun t => t.isRight = true) q →
       (simulateQ embS oa).IsQueryBoundP (fun t => t.isRight = true) q := by
@@ -150,6 +152,9 @@ theorem honest5L_nocoin (sh : Fin n → F) (Y : G) (q : Q5 n π F G M)
 
 /-! ## Flattening -/
 
+/-- **The PedPoP signing phase with coins as a flat handler.** A computation `oa` run against
+`ppImpl5` and then the random oracle, from the honest state `st` and the cache `c`, is `oa`
+translated by `embS` and run against `implC` with the embedding `Sum.inr`, from `(st, c)`. -/
 theorem flatC (sh : Fin n → F) (Y : G) {α : Type} (oa : OracleComp (QSp5 n π F G M) α) :
     ∀ st c, (simulateQ (QH5 n π F G M).romImpl ((simulateQ (ppImpl5 S e sh Y) oa).run st)).run c =
       (fun z => ((z.1, z.2.1), z.2.2)) <$>
@@ -250,6 +255,8 @@ theorem flatL (sh : Fin n → F) (Y : G) {α : Type} (oa : OracleComp (QSp5 n π
 /-! ## The game -/
 
 omit [Field F] [AddCommGroup G] [Module F G] in
+/-- A KeyGen-phase computation lifted to the runtime with coins (`liftK`) runs under `romImpl` as
+it runs under the random oracle: it asks no coin. -/
 theorem romImpl_liftK {α : Type} (oa : OracleComp (QH5 n π F G M) α)
     (c : (QH5 n π F G M).QueryCache) :
     (simulateQ (QH5 n π F G M).romImpl (liftK oa)).run c =
@@ -277,6 +284,8 @@ theorem sign_eq [Finite F] (hπ : 0 < π) (sh : Fin n → F) (Y : G) {α : Type}
   exact EvalDistEq.rfl
 
 omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M] in
+/-- Two independent draws commute: `P` then `X` is distributed as `X` then `P`. Used to move the
+uniform list of batch secrets in front of the KeyGen phase. -/
 theorem swap_in {α β γ : Type} (P : ProbComp α) (X : ProbComp β) (K : α → β → ProbComp γ) :
     (P >>= fun a => X >>= fun b => K a b) =ᵈ (X >>= fun b => P >>= fun a => K a b) :=
   EvalDistEq.bind_bind_swap _ _ _

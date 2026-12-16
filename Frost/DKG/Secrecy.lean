@@ -71,6 +71,8 @@ open OracleComp Finset
 
 namespace Frost.DKG.Secrecy
 
+/-! ## Oracle, coins and the adversary's view -/
+
 section Defs
 
 variable (n d : ℕ) (F G Ctx : Type)
@@ -123,6 +125,8 @@ def padShares {S : Setup n F G Ctx} {T : Finset (Fin n)} {P : Sim.Points d F}
     (emb : CoalitionEmbedding S T P) (xbar : Fin d → F) : Fin n → F :=
   fun j => if hj : j ∈ T then xbar (emb.slot j hj) else 0
 
+/-! ## The real and the simulated execution -/
+
 /-- **The real execution.** Sample the oracle and `h`'s higher coefficients and nonce, and all
 other honest coins; run `Execution` with `h`'s secret set to `x`; return the adversary's view. -/
 noncomputable def realGame (S : Setup n F G Ctx) (AF : Oracle n F G Ctx → Adversary n (d + 1) F G)
@@ -174,6 +178,8 @@ noncomputable def simGame (S : Setup n F G Ctx) (AF : Oracle n F G Ctx → Adver
   let coins ← $ᵗ (Coins n d F)
   return assemble S AF emb h p coins
 
+/-! ## The real view as `assemble` of `h`'s messages -/
+
 omit [Fintype F] [SampleableType F] [Fintype G] [Fintype Ctx] [DecidableEq Ctx] in
 /-- The adversary's Round-2 view reads honest shares only at corrupted recipients. -/
 theorem view2Of_congr_shares (S : Setup n F G Ctx) (H : ChallengeFn (Fin n) Ctx F G)
@@ -220,6 +226,8 @@ theorem realView_eq_assemble (S : Setup n F G Ctx) (AF : Oracle n F G Ctx → Ad
     rw [hT] at hj
     simp only [Function.update_self, padShares, hj, ↓reduceDIte, Sim.sharesOf, emb.pt_slot j hj]
   · simp [Function.update_of_ne hl]
+
+/-! ## Perfect simulation with oracle programming -/
 
 /-- A uniform pair, of which only the first component is used, is a uniform first component. -/
 theorem map_fst_uniformSample {α β γ : Type} [SampleableType α] [SampleableType β] (f : α → γ) :
@@ -313,6 +321,8 @@ theorem realGame_evalDistEq_simGame (S : Setup n F G Ctx)
   rw [hreal]
   exact EvalDistEq.bind_left (realPart_evalDistEq_simPart S P h x) _
 
+/-! ## Existence of simulator points -/
+
 omit [SampleableType F] [Fintype G] [DecidableEq G] [Fintype Ctx] [DecidableEq Ctx] in
 /-- Simulator points embedding any coalition of at most `t - 1` participants exist as soon as
 the field has at least `t` elements. -/
@@ -333,6 +343,8 @@ theorem CoalitionEmbedding.exists_of_card_le (S : Setup n F G Ctx) (T : Finset (
   refine ⟨⟨fun m => (eV.symm m : F), fun a b hab => eV.symm.injective (Subtype.ext hab),
     fun m => (Finset.mem_erase.1 (hV0 (eV.symm m).2)).1⟩,
     ⟨⟨fun j hj => eV ⟨S.pt j, hUV (Finset.mem_image_of_mem _ hj)⟩, fun j hj => by simp⟩⟩⟩
+
+/-! ## Secrecy jointly with the other honest participants' coins -/
 
 /-- The real execution, also returning the other honest participants' coins (as a reduction
 that plays those participants itself knows them). `h`'s own secret is not among them:
@@ -371,6 +383,8 @@ theorem realGameC_evalDistEq_simGameC (S : Setup n F G Ctx)
   rw [hreal]
   exact EvalDistEq.bind_left (realPart_evalDistEq_simPart S P h x) _
 
+/-! ## The explicit simulator and the secrecy theorem -/
+
 /-- The KeyGen simulator for a coalition of at most `t - 1` participants: `simGame` with simulator
 points chosen from public data (`CoalitionEmbedding.exists_of_card_le`). It is an explicit
 algorithm in `ω`: `simGame` never computes a discrete logarithm. Its only non-computable
@@ -396,6 +410,8 @@ theorem keyGen_secrecy (S : Setup n F G Ctx) (AF : Oracle n F G Ctx → Adversar
     (hF : d + 1 ≤ Fintype.card F) (h : Fin n) (x : F) :
     realGame S AF h x =ᵈ keyGenSimulator S AF T (by omega) hF h (x • S.g) :=
   realGame_evalDistEq_simGame S AF hT _ h x
+
+/-! ## Honest outcomes are functions of the adversary's view -/
 
 section Outcome
 

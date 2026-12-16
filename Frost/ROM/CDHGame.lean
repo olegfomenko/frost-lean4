@@ -61,6 +61,8 @@ theorem comm_ro (k : ℕ) (u v : F) (x : HDom d π F G Ctx M) (hs : HState d π 
 
 omit [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
   [SampleableType F] [Inhabited F] in
+/-- The slots of the shifted state `subK k u v hs`: slot `k` is shifted by `shiftSl u v`, the
+other slots are unchanged. -/
 theorem subK_slots (k : ℕ) (u v : F) (hs : HState d π F G M) :
     (subK k u v hs).slots = hs.slots.modify k (shiftSl u v) := rfl
 
@@ -377,6 +379,9 @@ theorem embedR_bijective (u v : F) (j : Fin π) : Function.Bijective (embedR u v
 
 omit [AddCommGroup G] [Module F G] [DecidableEq G] [DecidableEq M] [DecidableEq F]
   [SampleableType F] [Inhabited F] in
+/-- `embedAt u v k hs` is a bijection on the honest values of a batch: it shifts one tuple by
+fixed amounts, or is the identity. With `extPrepF_bij`, embedding the shift does not change the
+batch's distribution. -/
 theorem embedAt_bijective (u v : F) (k : ℕ) (hs : HState d π F G M) :
     Function.Bijective (embedAt u v k hs) := by
   classical
@@ -546,6 +551,8 @@ noncomputable def extPrepF (f : (Fin π → F × F × F × F) → Fin π → F �
   let x ← prepExtract0 S h A σ (simPub S st.1.1.1.2.Yh (f r) cb) Kh μ st.1.1.1.1 Q N
   pure (prepFinish S h A st (f r) cb x)
 
+/-- The extraction game's batch block `extPrep0` is `extPrepF` with the honest values left as
+sampled (`f = id`). -/
 theorem extPrep0_eq_F (σ : A.St) (st : EState d π F G Ctx M) :
     extPrep0 S h A Q N σ st = extPrepF S h A Q N id σ st := rfl
 
@@ -620,6 +627,9 @@ noncomputable def sign1Post (ks : Fin (d + 1) → F × F) (m : M) (sl : Slot d F
       signed := m :: x.1.2.signed }), ⟨x.2.ses ++ [⟨xp, !col⟩], x.2.bad || col⟩))
 
 omit [Inhabited F] in
+/-- After KeyGen (`ready`), with `sl` the next available slot, signing round 1 `sign1K` is one
+random-oracle query at the `H_ρ` point `.rho m (commitList sl.pub)` followed by the pure
+`sign1Post`. -/
 theorem sign1K_post (ks : Fin (d + 1) → F × F) (m : M) (x : XState d π F G Ctx M)
     (sl : Slot d F G) (hr : x.1.2.ready = true) (hsl : x.1.2.slots[x.1.2.next]? = some sl) :
     (sign1K (π := π) (Ctx := Ctx) S h ks m).run x =
@@ -965,6 +975,9 @@ theorem XF.trans' {a b c : XState d π F G Ctx M} (h1 : XF a b) (h2 : XF b c) : 
   exact ⟨h2.1.trans h1.1, h1.2.trans' h2.2⟩
 
 omit [Inhabited F] in
+/-- A step of the signing simulator `simImpl` is an `XF` step (it keeps the ghost, the slot
+counter, the slots and the sessions' slots) when the query is a hash query, `kg3`, `final`,
+`sign2`, or a segment step allowed by `SegOk`. -/
 theorem simImpl_XF (t : (Spec d π F G Ctx M).Domain) (x : XState d π F G Ctx M)
     (ht : (∃ y, t = .inl y) ∨ (∃ sh, t = .inr (.kg3 sh)) ∨ (∃ m R z, t = .inr (.final m R z)) ∨
       (∃ sid ρ, t = .inr (.sign2 sid ρ)) ∨ SegOk x t) :

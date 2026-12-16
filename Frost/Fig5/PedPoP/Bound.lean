@@ -30,6 +30,8 @@ open Frost.Plain.PedPoP
 
 variable {F G M Ctx : Type} [Field F] [AddCommGroup G] [Module F G] {n d π : ℕ} {α : Type}
 
+/-! ## The forger's query bounds -/
+
 /-- Requests of the PedPoP forger to the honest participants. -/
 def isSignS : (QSp5 n π F G M).Domain → Bool
   | .inr _ => true
@@ -37,10 +39,17 @@ def isSignS : (QSp5 n π F G M).Domain → Bool
 
 /-- **Query bounds of a PedPoP forger.** -/
 structure PPBounded5 (A : PPForger5 n d π F G M) (q₁ q₂ qM qS : ℕ) : Prop where
+  /-- KeyGen round 1 makes at most `q₁` hash queries. -/
   kg1 : ∀ ω hb, (A.kg1 ω hb).IsQueryBoundP (fun _ => True) q₁
+  /-- KeyGen round 2 makes at most `q₂` hash queries. -/
   kg2 : ∀ σ shs, (A.kg2 σ shs).IsQueryBoundP (fun _ => True) q₂
+  /-- The signing phase makes at most `qM` hash queries. -/
   mainH : ∀ σ, (A.main σ).IsQueryBoundP (fun t => t.isLeft = true) qM
+  /-- The signing phase makes at most `qS` requests to the honest participants (preprocessing
+  and signing rounds together). -/
   mainS : ∀ σ, (A.main σ).IsQueryBoundP (fun t => isSignS t = true) qS
+
+/-! ## Substituted and coin-free computations -/
 
 section subst
 
@@ -80,9 +89,13 @@ theorem liftL_bound (oa : OracleComp (RS5 n π F G M) α) :
         true_and]
       exact fun v => ih v
 
+/-! ## KeyGen round 1 with the verification -/
+
 variable (S : Setup n F G Ctx) (e : Fin d ↪ Fin n)
 
 omit [DecidableEq F] [DecidableEq M] in
+/-- The honest verification of the corrupted proofs makes at most `d` KeyGen proof queries (the
+left points of `QD5`): one per corrupted participant. -/
 theorem kgVerify_bound (bc : Fin n → Round1Msg (d + 1) F G) :
     (kgVerify S e (M := M) bc).IsQueryBoundP (fun t : QD5 n π F G M => t.isLeft = true) d := by
   unfold kgVerify
@@ -92,6 +105,8 @@ theorem kgVerify_bound (bc : Fin n → Round1Msg (d + 1) F G) :
   simp
 
 omit [DecidableEq F] [DecidableEq M] in
+/-- The honest verification of the corrupted proofs makes no signing-hash query (the right points
+of `QD5`). -/
 theorem kgVerify_boundR (bc : Fin n → Round1Msg (d + 1) F G) :
     (kgVerify S e (M := M) bc).IsQueryBoundP (fun t : QD5 n π F G M => t.isRight = true) 0 := by
   unfold kgVerify
@@ -112,6 +127,8 @@ theorem kgVerify_boundR (bc : Fin n → Round1Msg (d + 1) F G) :
 variable {S e}
 
 omit [DecidableEq F] [DecidableEq M] in
+/-- For a bounded forger, KeyGen round 1 with the verification (`kgComp`) makes at most `q₁ + d`
+KeyGen proof queries: the forger's `q₁` queries and the `d` of `kgVerify`. -/
 theorem kgComp_boundL {A : PPForger5 n d π F G M} {q₁ q₂ qM qS : ℕ}
     (hA : PPBounded5 A q₁ q₂ qM qS) (ω : A.Tape) (hb : Fin n → Round1Msg (d + 1) F G) :
     (kgComp S e A ω hb).IsQueryBoundP (fun t : QD5 n π F G M => t.isLeft = true) (q₁ + d) := by
@@ -121,6 +138,8 @@ theorem kgComp_boundL {A : PPForger5 n d π F G M} {q₁ q₂ qM qS : ℕ}
     isQueryBoundP_bind (kgVerify_bound S e r.2) fun _ _ => isQueryBoundP_pure _ _ 0).mono le_rfl
 
 omit [DecidableEq F] [DecidableEq M] in
+/-- For a bounded forger, KeyGen round 1 with the verification (`kgComp`) makes at most `q₁`
+signing-hash queries: `kgVerify` makes none. -/
 theorem kgComp_boundR {A : PPForger5 n d π F G M} {q₁ q₂ qM qS : ℕ}
     (hA : PPBounded5 A q₁ q₂ qM qS) (ω : A.Tape) (hb : Fin n → Round1Msg (d + 1) F G) :
     (kgComp S e A ω hb).IsQueryBoundP (fun t : QD5 n π F G M => t.isRight = true) q₁ := by
@@ -130,8 +149,13 @@ theorem kgComp_boundR {A : PPForger5 n d π F G M} {q₁ q₂ qM qS : ℕ}
     isQueryBoundP_bind (kgVerify_boundR S e r.2) fun _ _ => isQueryBoundP_pure _ _ 0).mono
     (by simp)
 
+/-! ## The PedPoP run with the signing hashes fixed -/
+
 variable [SampleableType F] in
 omit [DecidableEq M] in
+/-- One step of the list signing phase `ppImpl5L` makes at most one KeyGen proof query when `t`
+is a hash query, and none when `t` is a request (the honest participants ask signing hashes
+only). The step hypothesis of `ppBody_bound`. -/
 theorem ppImpl_step_bound (s : Fin n → F) (Y : G) (t : (QSp5 n π F G M).Domain)
     (st : St5 n π F G M × List (Secs π F)) :
     ((ppImpl5L S e s Y t).run st).IsQueryBoundP (fun x : QD5 n π F G M => x.isLeft = true)
@@ -168,12 +192,17 @@ theorem ppBody_bound {A : PPForger5 n d π F G M} {q₁ q₂ qM qS : ℕ}
 
 end subst
 
+/-! ## One step of the reduction's handlers -/
+
 section red
 
 variable [DecidableEq F] [DecidableEq G] [DecidableEq M] [Finite F] [SampleableType F]
   {S : Setup n F G Ctx} {e : Fin d ↪ Fin n} {h : Fin n}
 
 omit [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq M] [Finite F] [SampleableType F] in
+/-- One hash query of the forger, answered by the reduction (`bImplH`), costs one hash query in
+the dealer game when it is a signing hash (forwarded), and none when it is a KeyGen proof query
+(answered from the seed). -/
 theorem bImplH_step (t : (QH5 n π F G M).Domain) (st : SeedState (KD n G) F) :
     ((bImplH (π := π) t).run st).IsQueryBoundP (fun x : (S5 n π F G M).Domain => x.isLeft = true)
       (if t.isRight = true then 1 else 0) := by
@@ -187,6 +216,9 @@ theorem bImplH_step (t : (QH5 n π F G M).Domain) (st : SeedState (KD n G) F) :
     simp
 
 omit [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq M] [Finite F] [SampleableType F] in
+/-- `bImplH` makes no request to the honest participants of the dealer game. The bound is stated
+with the always-false predicate, as `IsQueryBoundP.simulateQ_run_StateT_of_step` takes it
+together with `bound_false`. -/
 theorem bImplH_stepS (t : (QH5 n π F G M).Domain) (st : SeedState (KD n G) F) :
     ((bImplH (π := π) t).run st).IsQueryBoundP
       (fun x : (S5 n π F G M).Domain => x.isRight = true)
@@ -211,6 +243,8 @@ theorem fwd_bound (q : Q5 n π F G M) (st : SeedState (KD n G) F) :
   constructor <;> (rw [isQueryBoundP_query_bind_iff]; simp)
 
 omit [DecidableEq F] [DecidableEq M] [AddCommGroup G] [Module F G] [Finite F] [SampleableType F] in
+/-- One step of the reduction's signing phase `bImplM` makes at most one hash query in the dealer
+game when `t` is a hash query, and none when `t` is a request. -/
 theorem bImplM_step (t : (QSp5 n π F G M).Domain) (st : SeedState (KD n G) F) :
     ((bImplM t).run st).IsQueryBoundP (fun x : (S5 n π F G M).Domain => x.isLeft = true)
       (if t.isLeft = true then 1 else 0) := by
@@ -227,6 +261,8 @@ theorem bImplM_step (t : (QSp5 n π F G M).Domain) (st : SeedState (KD n G) F) :
     | sign2 i j ρs => exact (fwd_bound (.sign2 i j ρs) st).1
 
 omit [DecidableEq F] [DecidableEq M] [AddCommGroup G] [Module F G] [Finite F] [SampleableType F] in
+/-- One step of the reduction's signing phase `bImplM` makes at most one request to the honest
+participants of the dealer game when `t` is a request, and none when `t` is a hash query. -/
 theorem bImplM_stepS (t : (QSp5 n π F G M).Domain) (st : SeedState (KD n G) F) :
     ((bImplM t).run st).IsQueryBoundP
       (fun x : (S5 n π F G M).Domain => x.isRight = true)
@@ -242,7 +278,11 @@ theorem bImplM_stepS (t : (QSp5 n π F G M).Domain) (st : SeedState (KD n G) F) 
     | sign1 i m B => exact (fwd_bound (.sign1 i m B) st).2
     | sign2 i j ρs => exact (fwd_bound (.sign2 i j ρs) st).2
 
+/-! ## The stages of the reduction -/
+
 omit [DecidableEq F] [DecidableEq M] [Finite F] [SampleableType F] in
+/-- For a bounded forger, the reduction's seeded run of KeyGen round 1 (`kgRunB`) makes at most
+`q₁` hash queries in the dealer game: the forwarded signing hashes of `kgComp`. -/
 theorem kgRunB_bound {A : PPForger5 n d π F G M} {q₁ q₂ qM qS : ℕ} (hA : PPBounded5 A q₁ q₂ qM qS)
     (ω : A.Tape) (hb : Fin n → Round1Msg (d + 1) F G) (st : SeedState (KD n G) F) :
     (kgRunB S e A ω hb st).IsQueryBoundP
@@ -252,6 +292,8 @@ theorem kgRunB_bound {A : PPForger5 n d π F G M} {q₁ q₂ qM qS : ℕ} (hA : 
       (fun t s => bImplH_step t s) st
 
 omit [DecidableEq F] [DecidableEq M] [Finite F] [SampleableType F] in
+/-- The reduction's seeded run of KeyGen round 1 (`kgRunB`) makes no request to the honest
+participants of the dealer game. -/
 theorem kgRunB_boundS (A : PPForger5 n d π F G M) (ω : A.Tape) (hb : Fin n → Round1Msg (d + 1) F G)
     (st : SeedState (KD n G) F) :
     (kgRunB S e A ω hb st).IsQueryBoundP
@@ -260,6 +302,8 @@ theorem kgRunB_boundS (A : PPForger5 n d π F G M) (ω : A.Tape) (hb : Fin n →
   exact IsQueryBoundP.simulateQ_run_StateT_of_step (bound_false _) (fun t s => bImplH_stepS t s) st
 
 omit [DecidableEq M] [Finite F] in
+/-- For a bounded forger, the rewinding for one participant (`extractB`) makes at most `N * q₁`
+hash queries in the dealer game: at most `N` reruns of `kgRunB`. -/
 theorem extractB_bound {A : PPForger5 n d π F G M} {q₁ q₂ qM qS : ℕ}
     (hA : PPBounded5 A q₁ q₂ qM qS) (ω : A.Tape) (hb : Fin n → Round1Msg (d + 1) F G)
     (c0 : (KD n G →ₒ F).QueryCache) (Q N : ℕ) (u : List F) (vs : List (List F))
@@ -281,6 +325,8 @@ theorem extractB_bound {A : PPForger5 n d π F G M} {q₁ q₂ qM qS : ℕ}
   · trivial
 
 omit [DecidableEq M] [Finite F] in
+/-- The rewinding for one participant (`extractB`) makes no request to the honest participants of
+the dealer game. -/
 theorem extractB_boundS (A : PPForger5 n d π F G M) (ω : A.Tape)
     (hb : Fin n → Round1Msg (d + 1) F G)
     (c0 : (KD n G →ₒ F).QueryCache) (Q N : ℕ) (u : List F) (vs : List (List F))
@@ -301,6 +347,7 @@ theorem extractB_boundS (A : PPForger5 n d π F G M) (ω : A.Tape)
 
 omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
   [Finite F] [SampleableType F] in
+/-- The key-offset request `setOffQ` is no hash query. -/
 theorem setOffQ_bound (Δ : F) (δ : Fin n → F) :
     (setOffQ (n := n) (π := π) (G := G) (M := M) Δ δ).IsQueryBoundP
       (fun x : (S5 n π F G M).Domain => x.isLeft = true) 0 := by
@@ -312,6 +359,8 @@ theorem setOffQ_bound (Δ : F) (δ : Fin n → F) :
 
 omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
   [Finite F] [SampleableType F] in
+/-- The key-offset request `setOffQ` is one request to the honest participants: the `+ 1` of
+`bMain_sign_bound`. -/
 theorem setOffQ_boundS (Δ : F) (δ : Fin n → F) :
     (setOffQ (n := n) (π := π) (G := G) (M := M) Δ δ).IsQueryBoundP
       (fun x : (S5 n π F G M).Domain => x.isRight = true) 1 := by
@@ -320,6 +369,8 @@ theorem setOffQ_boundS (Δ : F) (δ : Fin n → F) :
       OracleComp (S5 n π F G M) Unit) = liftM (OracleSpec.query (spec := S5 n π F G M)
         (.inr (.setOff Δ δ))) >>= pure from (bind_pure _).symm, isQueryBoundP_query_bind_iff]
   simp
+
+/-! ## The reduction's totals -/
 
 omit [DecidableEq M] in
 /-- **The reduction's hash queries.** -/

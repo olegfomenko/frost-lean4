@@ -5,8 +5,8 @@ import Frost.Fig5.Game
 
   The analysis game for the local fork. It answers like the real game (`Frost.Fig5.Game`) except
   how the honest batches are made:
-  * `prep1 i` answers `Kᵢ = H(Hk(i, b))` (`b` the batch number, below `NB`) without fixing the
-    batch;
+  * `prep1 i` answers `Kᵢ = H(Hk(i, b))` (`b` the batch number, below `NB`) without fixing
+    the batch;
   * `prep2 i Ks` takes the batch secrets from the oracle at `Hs(i, b, Ks', k, ·)` with
     `Ks' = Ks[i ↦ Kᵢ]`, so a batch is fresh whenever its round-1 values differ, and **programs**
     `H₃(batch) := Kᵢ`;
@@ -17,7 +17,7 @@ import Frost.Fig5.Game
   else, for the reduction. `pure` semantics against a fixed function: `implP1`; as an oracle
   computation: `oa1`, related by `oa1_out`.
 
-  Checked claims: `runH_game1Step`, `oa1_out`.
+  Checked claims: none (definitions only); `runH_game1Step` and `oa1_out` are in `Oracle.lean`.
 -/
 
 open OracleComp OracleSpec

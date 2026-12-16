@@ -54,6 +54,9 @@ def resp (sec : Fin π → NonceSecrets F) (k : Fin π → F × F) (c : F) : Fin
   fun j => ((k j).1 + (sec j).a * c, (k j).2 + (sec j).b * c)
 
 omit [DecidableEq Ctx] [DecidableEq M] [SampleableType F] in
+/-- The programmed batch `prepCompP`, split at its programming query: `prepPre` (the forger's
+round 1, `Φ` and `cₕ`), then the programming of the batch point `progPt` to `Kh`, then
+`prepTail`. -/
 theorem prepCompP_eq (σ : A.St) (hpub : Fin π → PubTuple G) (Kh : F) (μ : Fin π → F × F) :
     prepCompP S h A σ hpub Kh μ = prepPre h A σ Kh >>= fun x =>
       bprog (π := π) (Ctx := Ctx) (M := M) (progPt S hpub μ x.2.2.2) Kh >>= fun fr =>

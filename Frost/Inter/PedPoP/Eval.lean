@@ -40,16 +40,20 @@ def subP (Hp : IDom n π F G M → F) (oa : OracleComp (QH n π F G M) α) : Ora
   simulateQ (subQ Hp) oa
 
 omit [DecidableEq F] [DecidableEq G] [DecidableEq M] [Field F] [AddCommGroup G] [Module F G] in
+/-- `subP Hp` of a result is that result. -/
 @[simp] theorem subP_pure (Hp : IDom n π F G M → F) (a : α) :
     subP Hp (pure a : OracleComp (QH n π F G M) α) = pure a := rfl
 
 omit [DecidableEq F] [DecidableEq G] [DecidableEq M] [Field F] [AddCommGroup G] [Module F G] in
+/-- `subP Hp` commutes with bind: substitute in the first computation, then in the
+continuation. -/
 theorem subP_bind {β : Type} (Hp : IDom n π F G M → F) (oa : OracleComp (QH n π F G M) α)
     (ob : α → OracleComp (QH n π F G M) β) :
     subP Hp (oa >>= ob) = subP Hp oa >>= fun a => subP Hp (ob a) := by
   simp [subP]
 
 omit [DecidableEq F] [DecidableEq G] [DecidableEq M] [Field F] [AddCommGroup G] [Module F G] in
+/-- Under `subP Hp` a KeyGen proof query `.inl x` stays a query to the proof oracle. -/
 theorem subP_query_inl (Hp : IDom n π F G M → F) (x : KD n G)
     (k : F → OracleComp (QH n π F G M) α) :
     subP Hp (liftM (OracleSpec.query (spec := QH n π F G M) (.inl x)) >>= k) =
@@ -57,6 +61,7 @@ theorem subP_query_inl (Hp : IDom n π F G M → F) (x : KD n G)
   simp [subP, subQ]
 
 omit [DecidableEq F] [DecidableEq G] [DecidableEq M] [Field F] [AddCommGroup G] [Module F G] in
+/-- Under `subP Hp` a signing hash query `.inr p` is answered by `Hp p`, with no query left. -/
 theorem subP_query_inr (Hp : IDom n π F G M → F) (p : IDom n π F G M)
     (k : F → OracleComp (QH n π F G M) α) :
     subP Hp (liftM (OracleSpec.query (spec := QH n π F G M) (.inr p)) >>= k) =
@@ -132,6 +137,9 @@ def extractD (Hp : IDom n π F G M → F) (A : PPForger n d π F G M) (ω : A.Ta
   else none
 
 omit [DecidableEq M] [Finite F] [SampleableType F] in
+/-- The reduction's reruns of KeyGen round 1 (`kgRunB` from the seeds `pre ++ v`, for `v` in `vs`),
+against the trusted-dealer game's pure handler `implPI`, are the seeded runs of the substituted
+`kgComp`; the honest signers' state `pst` is untouched. -/
 theorem implP_reruns (hn : Hon n F G) (Hp : IDom n π F G M → F)
     (resp : Fin n → ℕ → CLI n G → F → F → F → F)
     (Y : G) (A : PPForger n d π F G M) (ω : A.Tape) (hb : Fin n → Round1Msg (d + 1) F G)
@@ -155,6 +163,8 @@ theorem implP_reruns (hn : Hon n F G) (Hp : IDom n π F G M → F)
     rfl
 
 omit [DecidableEq M] [Finite F] in
+/-- The rewinding `extractB` for `l`, against the pure handler `implPI`, returns the deterministic
+`extractD` and leaves the honest signers' state untouched. -/
 theorem implP_extractB (hn : Hon n F G) (Hp : IDom n π F G M → F)
     (resp : Fin n → ℕ → CLI n G → F → F → F → F) (Y : G) (A : PPForger n d π F G M) (ω : A.Tape)
     (hb : Fin n → Round1Msg (d + 1) F G) (c0 : (KD n G →ₒ F).QueryCache) (Q N : ℕ) (u : List F)
@@ -185,6 +195,8 @@ def extractAllD (Hp : IDom n π F G M → F) (A : PPForger n d π F G M) (ω : A
     if l ∈ corrSet e then extractD S e Hp A ω hb c0 Q N u vs z l else none
 
 omit [DecidableEq M] [Finite F] in
+/-- The rewinding for every corrupted participant, as in `bMain`, against the pure handler
+`implPI`: it returns `extractAllD` and leaves the honest signers' state untouched. -/
 theorem implP_extractAll (hn : Hon n F G) (Hp : IDom n π F G M → F)
     (resp : Fin n → ℕ → CLI n G → F → F → F → F) (Y : G) (A : PPForger n d π F G M) (ω : A.Tape)
     (hb : Fin n → Round1Msg (d + 1) F G) (c0 : (KD n G →ₒ F).QueryCache) (Q N : ℕ) (u : List F)
@@ -249,6 +261,10 @@ theorem implP_bImplM (hn : Hon n F G) (Hp : IDom n π F G M → F)
         exact ih _ _ _
 
 omit [Finite F] [SampleableType F] [DecidableEq M] in
+/-- One request of the PedPoP signing phase (`ppImpl` with shares `s` and key `Y`), with the
+signing hashes fixed to `Hp` and the KeyGen proof queries seeded, is one step of `jointJ` with the
+real tuple data `honR` and responses `respRI`, up to the order of the two states. It is the step
+case of `seed_ppImpl`. -/
 theorem seed_ppImpl_step (Hp : IDom n π F G M → F) (s : Fin n → F) (Y : G)
     (ns : Fin n → Fin K → F × F × F × F) (ks : Fin n → Fin K → F × F)
     (t : (QSp n π F G M).Domain) (st : SeedState (KD n G) F) (pst : ISt n F G M) :

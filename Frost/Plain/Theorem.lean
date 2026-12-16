@@ -26,6 +26,8 @@ variable {F G M Ctx : Type} [Field F] [AddCommGroup G] [Module F G] {n d π K : 
 /-! ## Query counting -/
 
 omit [Field F] in
+/-- A run against a fixed function of a computation making at most `m` queries extends the log by
+at most `m` points. -/
 theorem runH_log_length {D α : Type} [DecidableEq D] (H : D → F) (oa : OracleComp (D →ₒ F) α) :
     ∀ m, oa.IsQueryBoundP (fun _ => True) m → ∀ L, (runH H oa L).2.length ≤ L.length + m := by
   induction oa using OracleComp.inductionOn with
@@ -315,6 +317,8 @@ theorem oaR_eq (A : PForger n π F G M) (ω : A.Tape) (xs : Fin (2 * (n * K) + 1
   exact shareF_eq_eval S e _ _ _
 
 omit [DecidableEq G] [DecidableEq M] [DecidableEq F] [Fintype F] [Fintype G] [Fintype M] in
+/-- Monotonicity of the probability over five draws (the second may depend on the first): if `P`
+implies `Q` at every outcome, then `Pr[P] ≤ Pr[Q]`. -/
 theorem prEvent_mono5 {α β γ δ ε : Type} (m₁ : ProbComp α) (m₂ : α → ProbComp β)
     (m₃ : ProbComp γ) (m₄ : ProbComp δ) (m₅ : ProbComp ε) (P Q : α → β → γ → δ → ε → Prop)
     (hPQ : ∀ a b c e f, P a b c e f → Q a b c e f) :
@@ -394,6 +398,8 @@ theorem oaGame_tgt_logged (A : PForger n π F G M) (ω : A.Tape) (sh : Fin n →
   · simp
 
 omit [DecidableEq G] [DecidableEq M] [DecidableEq F] [Fintype F] [Fintype G] [Fintype M] in
+/-- Splitting an event over three draws along a second event `Q`:
+`Pr[P] ≤ Pr[P ∧ ¬ Q] + Pr[Q]`. -/
 theorem prEvent_split3 {α β γ : Type} (m₁ : ProbComp α) (m₂ : ProbComp β) (m₃ : ProbComp γ)
     (P Q : α → β → γ → Prop) :
     Pr{let a ← m₁; let b ← m₂; let c ← m₃}[P a b c] ≤

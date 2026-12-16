@@ -46,6 +46,9 @@ def prepFinish (st : EState d π F G Ctx M) (r : Fin π → F × F × F × F) (c
       fail := st.2.fail || (x.1.1.ok && x.2.isNone) }))
 
 omit [Inhabited F] in
+/-- The KeyGen block with extraction, `extKG`, written with `kgFinish`: sample the honest
+polynomial and proof nonce, query the honest proof challenge, run `kgExtract`, and finish from its
+result. Holds by unfolding. -/
 theorem extKG_eq (st : EState d π F G Ctx M) :
     extKG S h A Q N st = (do
       let a ← ($ᵗ (Fin (d + 1) → F) : ProbComp _)
@@ -56,6 +59,8 @@ theorem extKG_eq (st : EState d π F G Ctx M) :
       pure (kgFinish S h A st (kgHs st.1.1.1.2 a (kgMsg S a k zc.1)) x)) := rfl
 
 omit [Inhabited F] in
+/-- The batch block with extraction, `extPrep`, written with `prepFinish`: sample the honest
+values, run `prepExtract`, and finish from its result. Holds by unfolding. -/
 theorem extPrep_eq (σ : A.St) (st : EState d π F G Ctx M) :
     extPrep S h A Q N σ st = (do
       let r ← ($ᵗ (Fin π → F × F × F × F) : ProbComp _)

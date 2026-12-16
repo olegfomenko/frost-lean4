@@ -97,6 +97,7 @@ theorem isQueryBoundP_seedROM {α : Type} (oa : OracleComp (PSpec D R) α) :
       exact ih _ n (hn.2 _) _
 
 omit [DecidableEq D'] [SampleableType R] [DecidableEq R] in
+/-- Sampling lifted to the external oracles makes no external hash query. -/
 theorem isQueryBoundP_liftComp_X {α : Type} (oa : ProbComp α) :
     (liftComp oa (XSpec D' R)).IsQueryBoundP (fun t => t.isRight) 0 := by
   rw [liftComp_eq_liftM]; exact isQueryBoundP_liftM_isRight oa

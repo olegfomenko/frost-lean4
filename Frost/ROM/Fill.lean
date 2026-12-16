@@ -21,11 +21,13 @@ variable {D R : Type} [DecidableEq D] [SampleableType R] [DecidableEq R]
 /-- The point `X` holds a value other than `v`. -/
 def BadAt (X : D) (v : R) (c : (D →ₒ R).QueryCache) : Prop := ∃ w, c X = some w ∧ w ≠ v
 
+/-- A hash query at a cached point returns the cached answer and leaves the cache unchanged. -/
 theorem lazyP_run_inl_some {x : D} {c : (D →ₒ R).QueryCache} {w : R} (h : c x = some w) :
     (lazyP (D := D) (R := R) (.inl x)).run c = pure (w, c) := by
   simp only [lazyP, QueryImpl.add_apply_inl]
   exact QueryImpl.withCaching_run_some _ h
 
+/-- A hash query at an uncached point samples a uniform answer and caches it. -/
 theorem lazyP_run_inl_none {x : D} {c : (D →ₒ R).QueryCache} (h : c x = none) :
     (lazyP (D := D) (R := R) (.inl x)).run c =
       (($ᵗ R : ProbComp R) >>= fun w => pure (w, c.cacheQuery x w)) := by
@@ -33,21 +35,26 @@ theorem lazyP_run_inl_none {x : D} {c : (D →ₒ R).QueryCache} (h : c x = none
   rw [QueryImpl.withCaching_run_none _ h]
   simp [uniformSampleImpl_apply]
 
+/-- A programming query `p` returns `progOk c p` and leaves the cache `progC c p`, without
+sampling. -/
 theorem lazyP_run_inr (p : D × R) (c : (D →ₒ R).QueryCache) :
     (lazyP (D := D) (R := R) (.inr p)).run c = pure (progOk c p, progC c p) := by
   simp [lazyP, progLazy, StateT.run]
 
 omit [SampleableType R] [DecidableEq R] in
+/-- Programming a point that is already cached does not change the cache. -/
 theorem progC_of_some {c : (D →ₒ R).QueryCache} {p : D × R} {w : R} (h : c p.1 = some w) :
     progC c p = c := by
   simp [progC, h]
 
 omit [SampleableType R] [DecidableEq R] in
+/-- Programming an uncached point `p.1` caches the value `p.2` there. -/
 theorem progC_of_none {c : (D →ₒ R).QueryCache} {p : D × R} (h : c p.1 = none) :
     progC c p = c.cacheQuery p.1 p.2 := by
   simp [progC, h]
 
 omit [SampleableType R] [DecidableEq R] in
+/-- Programming the point `p.1` does not change the cache at any other point. -/
 theorem progC_apply_of_ne (c : (D →ₒ R).QueryCache) (p : D × R) {y : D} (hy : y ≠ p.1) :
     progC c p y = c y := by
   unfold progC; split_ifs

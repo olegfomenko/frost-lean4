@@ -101,6 +101,7 @@ theorem not_collTP_single (x : HDom d π F G Ctx M) (hx : ¬IsTP x) (v : F) :
 
 omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq Ctx]
   [DecidableEq M] [SampleableType F] [Inhabited F] in
+/-- The empty cache has no cached points. -/
 theorem csize_empty : csize (∅ : (HSpec d π F G Ctx M).QueryCache) = 0 := by
   simp [csize]
 

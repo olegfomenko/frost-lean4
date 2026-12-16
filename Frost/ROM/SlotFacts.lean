@@ -127,6 +127,8 @@ theorem simulateQ_run_inv_of_good {ι : Type} {spec : OracleSpec ι} {σ α : Ty
 
 omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq Ctx]
   [DecidableEq M] [SampleableType F] in
+/-- A forger stage lifted into the composed run makes only hash queries, so it makes no query
+satisfying a predicate `p` that no hash query satisfies. -/
 theorem isQueryBoundP_liftH {α : Type} (oa : OracleComp (HSpec d π F G Ctx M) α)
     (p : (Spec d π F G Ctx M).Domain → Prop) [DecidablePred p] (hp : ∀ x, ¬p (.inl x)) :
     (liftH oa).IsQueryBoundP p 0 := by
@@ -142,6 +144,7 @@ theorem isQueryBoundP_liftH {α : Type} (oa : OracleComp (HSpec d π F G Ctx M) 
 
 omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq Ctx]
   [DecidableEq M] [SampleableType F] in
+/-- A game query `q` makes no query satisfying `p` when `p` does not hold of `q`. -/
 theorem isQueryBoundP_gq (q : GQuery d π F G M) (p : (Spec d π F G Ctx M).Domain → Prop)
     [DecidablePred p] (hp : ¬p (.inr q)) : (gq (Ctx := Ctx) q).IsQueryBoundP p 0 := by
   simp [gq, hp]

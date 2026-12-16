@@ -296,6 +296,9 @@ end count
 /-! ## Along a run -/
 
 omit [DecidableEq M] in
+/-- `Cached` is kept along a run: if every record's nonce points have positions in `(st, ss)`,
+they do after a run with positions of `oa` against the hybrid handler `game1` (shares
+`shareF S e (xs 0) σ`, key `xs 0 • S.g`). The run version of `cached_step`. -/
 theorem cached_run (Kf : Oth n π NB F G M → F) (xs : Fin (Lc + 1) → F) (σ : Fin d → F) {α : Type}
     (oa : OracleComp (S5 n π F G M) α) :
     ∀ (st : St1 n π NB F G M) (ss : PS n π NB F), Cached ((st, ss) : RSt n π NB F G M) →

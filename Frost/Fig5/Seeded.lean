@@ -60,6 +60,8 @@ def PosI (Lc : ℕ) (ss : PS n π NB F) : Prop :=
     ∀ p t, ss.1 p = some t ↔ ss.2.2[t]? = some p
 
 omit [Field F] [DecidableEq F] in
+/-- `PosI` holds at the start: no position assigned, the positions `0, …, Lc - 1` available, and
+an empty log. -/
 theorem posI_init (Lc : ℕ) : PosI Lc ((∅, List.range Lc, []) : PS n π NB F) := by
   refine ⟨by simp, by simp [List.range_eq_range'], fun p t => ?_⟩
   simp
@@ -161,6 +163,8 @@ def ZInv (H : D1 n π NB F G M → F) (sh : Fin n → F) (st : St1 n π NB F G M
     lam5 S r.B r.i * (sh r.i + r.δ) * r.c
 
 omit [DecidableEq M] in
+/-- `ZInv` holds after any run of the pure hybrid handler `implP1` with the real responses `resp1`
+from the initial state: every record's response is `d + e ρ + λ (s + δ) c`. -/
 theorem zinv_run (H : D1 n π NB F G M → F) (sh : Fin n → F) (Y : G) {α : Type}
     (oa : OracleComp (S5 n π F G M) α) :
     ZInv S H sh ((simulateQ (implP1 S e H (resp1 S H sh) Y) oa).run St1.init : Id _).2 := by

@@ -17,6 +17,8 @@ open Frost.DKG Frost.Plain
 variable {F G M Ctx : Type} [Field F] [AddCommGroup G] [Module F G] {n d π K : ℕ}
   [DecidableEq G] [DecidableEq M] [DecidableEq F] (S : Setup n F G Ctx) (e : Fin d ↪ Fin n)
 
+/-! ## Solving one tuple from its records -/
+
 omit [DecidableEq G] [DecidableEq M] [DecidableEq F] in
 theorem wOfI_eq (xs : Fin (2 * (n * K) + 1) → F) (σ : Fin d → F) (τ : Fin n → Fin K → F × F)
     {i : Fin n} {j : ℕ} (hj : j < K) (r : IRec n F G M) (hri : r.i = i) (hrj : r.j = j)
@@ -79,6 +81,8 @@ theorem solvePI_correct (hinj : Function.Injective (· • S.g : F → G))
         rw [e']; congr 1; ring
       · rw [ite_eq_right hρ, hw L₁ h₁ a ha, he]
         congr 1; ring
+
+/-! ## At most `2nK` distinct discrete-log queries -/
 
 omit [DecidableEq G] [DecidableEq F] [Field F] [AddCommGroup G] [Module F G] [DecidableEq M] in
 theorem findRI_of_mem {L : List (IRec n F G M)} (hnd : (L.map fun r => (r.i, r.j)).Nodup)
@@ -174,6 +178,8 @@ theorem card_leI (chal : Fin (2 * (n * K) + 1) → G) (σ : Fin d → F) (st₁ 
     _ ≤ ∑ _p ∈ allPairs (n := n) K, 2 := Finset.sum_le_sum fun p _ => hA2 p
     _ = 2 * (n * K) := by simp [allPairs, Finset.card_product, mul_comm]
 
+/-! ## The VRF check fixes the group commitment -/
+
 omit [DecidableEq M] [DecidableEq F] in
 /-- **The VRF check fixes the group commitment**: every other listed `ρₗ` is the logarithm of
 `Aₗ + H_ρ Bₗ`. -/
@@ -192,6 +198,8 @@ theorem gR_congr (hinj : Function.Injective (· • S.g : F → G)) {i : Fin n} 
       rw [hB] at e1 e2
       simp only [Option.all_some, decide_eq_true_eq] at e1 e2
       rw [Function.update_of_ne hl, Function.update_of_ne hl, hinj (e1.trans e2.symm)]
+
+/-! ## Cross collisions and the reduction's output on a successful fork -/
 
 /-- Distinct points of the two runs (the second one's other than the target) with equal
 answers. -/

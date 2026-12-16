@@ -111,10 +111,15 @@ structure ForgerP (d π : ℕ) (F G Ctx M : Type) [Field F] [AddCommGroup G] [Mo
 
 /-- **A forger whose every stage makes at most `qA` hash queries.** -/
 structure ForgerP.Bounded (A : ForgerP d π F G Ctx M) (qA : ℕ) : Prop where
+  /-- KeyGen round 1. -/
   kg1 : ∀ hb, (A.kg1 hb).IsQueryBoundP (fun _ => True) qA
+  /-- KeyGen round 2. -/
   kg2 : ∀ σ sh, (A.kg2 σ sh).IsQueryBoundP (fun _ => True) qA
+  /-- A main step. -/
   next : ∀ σ r, (A.next σ r).IsQueryBoundP (fun _ => True) qA
+  /-- Preprocessing round 1. -/
   prep1 : ∀ σ K, (A.prep1 σ K).IsQueryBoundP (fun _ => True) qA
+  /-- Preprocessing round 2. -/
   prep2 : ∀ σ x, (A.prep2 σ x).IsQueryBoundP (fun _ => True) qA
 
 /-! ## Game interactions -/

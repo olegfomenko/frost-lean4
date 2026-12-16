@@ -44,6 +44,8 @@ noncomputable def evalK (g : G) (Kf : PD n G M → F) {α : Type}
       | .inr P, r => r (dlogOf (F := F) g P) (insert P T)) oa
 
 omit [DecidableEq M] in
+/-- Evaluating a pure computation returns its value and leaves the set of queried points
+unchanged. -/
 @[simp] theorem evalK_pure (g : G) (Kf : PD n G M → F) {α : Type} (a : α) (T : Finset G) :
     evalK g Kf (pure a : OracleComp (CSpec n F G M) α) T = (a, T) := rfl
 
@@ -58,6 +60,8 @@ theorem evalK_dl_bind (g : G) (Kf : PD n G M → F) {α : Type} (P : G)
     evalK g Kf (dlC P >>= k) T = evalK g Kf (k (dlogOf g P)) (insert P T) := rfl
 
 omit [DecidableEq M] in
+/-- `evalK` of `oa >>= ob` evaluates `oa`, then `ob` on its value, starting from the set of points
+that `oa` left. -/
 theorem evalK_bind (g : G) (Kf : PD n G M → F) {α β : Type} (oa : OracleComp (CSpec n F G M) α)
     (ob : α → OracleComp (CSpec n F G M) β) (T : Finset G) :
     evalK g Kf (oa >>= ob) T = evalK g Kf (ob (evalK g Kf oa T).1) (evalK g Kf oa T).2 := by
@@ -229,12 +233,14 @@ noncomputable def core (A : PForger n π F G M) (ω : A.Tape) (chal : Fin (2 * (
 /-! ### Deterministic evaluation of the core -/
 
 omit [DecidableEq F] [DecidableEq M] in
+/-- A hash query at `y` evaluates to `Kf y` and adds no discrete-log point. -/
 theorem evalK_ro (Kf : PD n G M → F) (y : PD n G M) (T : Finset G) :
     evalK S.g Kf (roC y) T = (Kf y, T) := by
   classical
   rw [show roC (F := F) y = roC y >>= pure from (bind_pure _).symm, evalK_ro_bind]; rfl
 
 omit [DecidableEq F] [DecidableEq M] in
+/-- A discrete-log query at `P` evaluates to the true logarithm of `P` and records `P`. -/
 theorem evalK_dl (Kf : PD n G M → F) (P : G) (T : Finset G) :
     evalK S.g Kf (dlC (n := n) (M := M) P) T = (dlogOf S.g P, insert P T) := by
   classical
@@ -242,6 +248,7 @@ theorem evalK_dl (Kf : PD n G M → F) (P : G) (T : Finset G) :
     evalK_dl_bind]; rfl
 
 omit [DecidableEq F] in
+/-- The overridden hash query `ovRo x c'` evaluates as a hash query to `Function.update Kf x c'`. -/
 theorem evalK_ovRo (Kf : PD n G M → F) (x : PD n G M) (c' : F) (y : PD n G M) (T : Finset G) :
     evalK S.g Kf (ovRo x c' y) T = (Function.update Kf x c' y, T) := by
   unfold ovRo
@@ -250,6 +257,8 @@ theorem evalK_ovRo (Kf : PD n G M → F) (x : PD n G M) (c' : F) (y : PD n G M) 
   · rw [evalK_ro, Function.update_of_ne hy]
 
 omit [DecidableEq F] [DecidableEq M] in
+/-- If each `f a` evaluates to `fP a` and adds the points `cP a`, then `xs.mapM f` evaluates to
+`xs.map fP` and adds the points `cP a` of every `a ∈ xs`. -/
 theorem evalK_mapM_gen (Kf : PD n G M → F) {α β : Type} (f : α → OracleComp (CSpec n F G M) β)
     (fP : α → β) (cP : α → Finset G) [DecidableEq α]
     (hf : ∀ a T, evalK S.g Kf (f a) T = (fP a, T ∪ cP a)) (xs : List α) :
@@ -392,10 +401,13 @@ theorem mem_pairsL {i : Fin n} {j : ℕ} : (i, j) ∈ pairsL n K ↔ j < K := by
   simp [pairsL]
 
 omit [DecidableEq G] [DecidableEq M] [DecidableEq F] in
+/-- The list `pairsL n K` enumerates the finite set `allPairs K`. -/
 theorem pairsL_toFinset : (pairsL n K).toFinset = allPairs K := by
   ext ⟨i, j⟩; simp [pairsL, allPairs]
 
 omit [DecidableEq G] [DecidableEq M] [DecidableEq F] in
+/-- Looking up a member `q` of `L` in the association list `L.map fun p => (p, f p)` gives
+`f q`. -/
 theorem lookup_map_pair {β : Type} (f : Fin n × ℕ → β) (L : List (Fin n × ℕ)) (q : Fin n × ℕ)
     (hq : q ∈ L) : (L.map fun p => (p, f p)).lookup q = some (f q) := by
   induction L with
@@ -409,6 +421,8 @@ theorem lookup_map_pair {β : Type} (f : Fin n × ℕ → β) (L : List (Fin n �
       exact ih (by simpa [hqa] using hq)
 
 omit [DecidableEq G] [DecidableEq M] [DecidableEq F] in
+/-- The assembled answer vector depends only on the solutions of the pairs `(i, j)` with
+`j < K`. -/
 theorem assemble_congr (y : F) {sol sol' : Fin n → ℕ → F × F}
     (h : ∀ i j, j < K → sol i j = sol' i j) : assemble (K := K) y sol = assemble y sol' := by
   funext idx

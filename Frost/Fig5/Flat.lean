@@ -117,6 +117,9 @@ theorem oa5_flat (A : Forger5 n π F G M) (ω : A.Tape) (sh : Fin n → F) (Y : 
   simp only [bind_assoc, pure_bind]
   rfl
 
+/-- **G0 as a flat run.** The success probability of `realGame5` is the probability that the flat
+run of `oaF` against the handler `impl0`, from the initial state and the empty cache, ends in a
+result `res5` that satisfies `Win5` with the answer of the final query. -/
 theorem realGame5_eq [Finite G] [Finite M] (A : Forger5 n π F G M) :
     Pr{let b ← realGame5 S e A}[b = true] =
       Pr{let f ← ($ᵗ (Fin (d + 1) → F) : ProbComp _); let ω ← A.gen;

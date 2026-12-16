@@ -3,10 +3,13 @@ import Frost.Inter.PedPoP.Bound
 /-!
   # FROST-Interactive with PedPoP: a successful run has extractable proofs
 
-  Facts about the deterministic seeded oracle (answers stay cached; a point cached since the
-  start is logged; the log grows by at most one entry per query), and their consequence
   `pp_valid`: when the seeded PedPoP run succeeds, every corrupted proof is valid and its
   challenge was among the first `Q` fresh answers, the precondition of the extraction bound.
+  It follows from facts about the deterministic seeded oracle (answers stay cached; a point
+  cached since the start is logged; the log grows by at most one entry per query), which are
+  proved in `Frost/Plain/PedPoP/Valid.lean` and imported here.
+
+  Checked claims: `kgVerify_valid`, `pp_valid`, `extFail_of_pp`.
 -/
 
 open OracleComp OracleSpec

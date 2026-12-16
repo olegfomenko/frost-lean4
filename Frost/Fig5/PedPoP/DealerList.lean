@@ -42,6 +42,8 @@ noncomputable def oa5L (A : Forger5 n π F G M) (ω : A.Tape) (sh : Fin n → F)
 
 omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
   [SampleableType F] in
+/-- With the identity embedding, `embR` changes nothing: a program of the game's runtime
+translated by `embR id` is itself. -/
 theorem simulateQ_embR_id {α : Type} (p : OracleComp (RS5 n π F G M) α) :
     simulateQ (embR (Dh := D5 n π F G M) id) p = p := by
   induction p using OracleComp.inductionOn with
@@ -52,6 +54,9 @@ theorem simulateQ_embR_id {α : Type} (p : OracleComp (RS5 n π F G M) α) :
     rcases t with m | x <;> rfl
 
 omit [Field F] [AddCommGroup G] [Module F G] in
+/-- A program that asks no coin runs under the game's runtime `romImpl` as its coin-free
+translation `liftL5` runs under the random oracle, from any cache. The dealer-game analogue of
+`Frost.Fig5.PedPoP.nocoin_run`. -/
 theorem nocoin_run5 {α : Type} (p : OracleComp (RS5 n π F G M) α)
     (hp : p.IsQueryBoundP (fun t => t.isLeft = true) 0) (c : (H5 n π F G M).QueryCache) :
     (simulateQ (H5 n π F G M).romImpl p).run c =
@@ -70,6 +75,9 @@ theorem nocoin_run5 {α : Type} (p : OracleComp (RS5 n π F G M) α)
       rw [OracleSpec.romImpl_apply_inr, h2]
       exact bind_congr fun w => ih w.1 (hp.2 w.1) w.2
 
+/-- **The dealer game with coins as a flat handler.** A computation `oa` run against `game5` and
+then the random oracle, from the honest state `st` and the cache `c`, is `oa` run against `implC`
+with the identity embedding from `(st, c)`. -/
 theorem flatC5 (sh : Fin n → F) (Y : G) {α : Type} (oa : OracleComp (S5 n π F G M) α) :
     ∀ st c, (simulateQ (H5 n π F G M).romImpl ((simulateQ (game5 S e sh Y) oa).run st)).run c =
       (fun z => ((z.1, z.2.1), z.2.2)) <$>

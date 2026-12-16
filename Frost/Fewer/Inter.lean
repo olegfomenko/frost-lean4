@@ -175,11 +175,14 @@ theorem frI_refl (i : Fin n) (s : ISt n F G M) : FrI i s s [] false :=
   ⟨fun _ _ => ⟨rfl, rfl, rfl, rfl⟩, fun _ _ _ => Iff.rfl, rfl, by simp, by simp⟩
 
 omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M] in
+/-- Agreement at participant `i` (`AgI`) is symmetric. -/
 theorem agI_symm {i : Fin n} {s s' : ISt n F G M} (h : AgI i s s') : AgI i s' s :=
   ⟨h.1.symm, h.2.1.symm, h.2.2.1.symm, h.2.2.2.1.symm, fun j => (h.2.2.2.2.1 j).symm,
     h.2.2.2.2.2.symm⟩
 
 omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M] in
+/-- Agreement at participant `i` (`AgI`) is transitive. With `frI_agI` it carries the coupling
+relation across a step of another participant. -/
 theorem agI_trans {i : Fin n} {s s' s'' : ISt n F G M} (h : AgI i s s') (h' : AgI i s' s'') :
     AgI i s s'' :=
   ⟨h.1.trans h'.1, h.2.1.trans h'.2.1, h.2.2.1.trans h'.2.2.1, h.2.2.2.1.trans h'.2.2.2.1,
@@ -378,6 +381,9 @@ theorem tk_congrI {ks₁ ks₂ : Fin n → Fin K → F × F} {i : Fin n} (h : ks
   funext j; unfold tk; rw [h]
 
 omit [DecidableEq F] [DecidableEq G] [DecidableEq M] in
+/-- The real tuple data `honR` of participant `i` (public tuples, VRF keys, proof nonces) depends
+only on `i`'s own secrets `ns i` and proof nonces `ks i`. This gives the tuple-data hypotheses of
+`stepI_local`. -/
 theorem honR_congrI {ns₁ ns₂ : Fin n → Fin K → F × F × F × F} {ks₁ ks₂ : Fin n → Fin K → F × F}
     {i : Fin n} (hn : ns₁ i = ns₂ i) (hk : ks₁ i = ks₂ i) :
     (honR S ns₁ ks₁).pub i = (honR S ns₂ ks₂).pub i ∧ (honR S ns₁ ks₁).ab i =
@@ -389,6 +395,8 @@ theorem honR_congrI {ns₁ ns₂ : Fin n → Fin K → F × F × F × F} {ks₁ 
   · simp only [honR]; rw [tk_congrI hk]
 
 omit [DecidableEq F] [DecidableEq G] [DecidableEq M] in
+/-- The real response function `respRI` of participant `i` depends only on `i`'s own secrets
+`ns i` and share `sh i`. This gives the response hypothesis of `stepI_local`. -/
 theorem respRI_congrI {ns₁ ns₂ : Fin n → Fin K → F × F × F × F} {sh₁ sh₂ : Fin n → F} {i : Fin n}
     (hn : ns₁ i = ns₂ i) (hs : sh₁ i = sh₂ i) : respRI S ns₁ sh₁ i = respRI S ns₂ sh₂ i := by
   funext j B ρ c δ

@@ -50,6 +50,8 @@ theorem allM_boundI (Φ : F) (Ks : Fin n → F) (LJ : Fin n → (Fin π → PT G
     · exact isQueryBoundP_pure _ _ _
     · exact ih
 
+/-- The list `othersI i` of the participants other than `i` has at most `n` entries (a coarse
+bound). It gives the `2n` hash queries counted for a `prep3` request in `gameStepI_bound`. -/
 theorem othersI_length (i : Fin n) : (othersI i).length ≤ n := by
   unfold othersI
   exact (List.length_filter_le _ _).trans (by simp)

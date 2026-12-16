@@ -19,6 +19,8 @@ namespace Frost.ROM
 variable {D D' R : Type} [DecidableEq D] [DecidableEq D'] [SampleableType R] [DecidableEq R]
   (emb : D → D')
 
+/-! ## The mirrored random oracle -/
+
 /-- The external oracles: uniform sampling and the external random oracle. -/
 abbrev XSpec (D' R : Type) := unifSpec + (D' →ₒ R)
 
@@ -116,6 +118,8 @@ theorem mirror_run (hemb : Function.Injective emb) {α : Type} (oa : OracleComp 
       simp only [mem_support_bind_iff] at hp
       obtain ⟨v, _, hp⟩ := hp
       exact (ih v _ _ (hinv' v)).2 p hp
+
+/-! ## Mirroring programs that also sample -/
 
 variable (emb)
 
@@ -244,6 +248,8 @@ theorem mirrorRom_run (hemb : Function.Injective emb) {α : Type}
         obtain ⟨v, _, hp⟩ := hp
         exact (ih v _ _ (hinv' v)).2 p hp
 
+/-! ## Mirroring seeded block runs -/
+
 variable (emb)
 
 /-- The mirrored seeded oracle with an empty seed: a miss queries the external oracle and is
@@ -316,6 +322,8 @@ theorem seedROM_run (hemb : Function.Injective emb) {α : Type} (oa : OracleComp
       rw [e1, seedRO_run_prog, outer_pure]
       simp only [pure_bind]
       exact ih _ _ Sc hs (mirrorMInv_mono hinv (progC_mono _ _))
+
+/-! ## New mirror entries are external answers -/
 
 omit [DecidableEq R] in
 /-- New mirror entries of a mirrored random-oracle run are external answers, and the external
@@ -411,6 +419,8 @@ theorem mirrorRom_new {α : Type} (oa : OracleComp (unifSpec + (D →ₒ R)) α)
         · exact Or.inr (h1 h')
       · exact Or.inr h
 
+/-! ## Programming at `P`-points -/
+
 /-- A programming query at a point outside `P`. -/
 def BadProg (P : D → Prop) : (PSpec D R).Domain → Prop
   | .inr p => ¬P p.1
@@ -496,6 +506,8 @@ theorem seedROM_new (P : D → Prop) [DecidablePred P] {α : Type} (oa : OracleC
           exact Or.inl h
       · exact Or.inr (Or.inl h)
       · exact Or.inr (Or.inr h)
+
+/-! ## Coupling whole runs -/
 
 omit [DecidableEq R] in
 /-- **Coupling whole runs.** If every step of `implB`, run against the external oracle from a

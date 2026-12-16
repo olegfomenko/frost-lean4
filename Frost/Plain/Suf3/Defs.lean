@@ -75,6 +75,8 @@ theorem tf2_of_trivLRu (cp : Fin n → ℕ → G × G) (st : PSt n F G M) (lr : 
   h.1
 
 omit [DecidableEq M] [Field F] [AddCommGroup G] [Module F G] in
+/-- What `freshIdx` returns: the index `jj` of a published pair of `i` whose commitments are
+`B i` and which is unused. -/
 theorem freshIdx_spec {cp : Fin n → ℕ → G × G} {st : PSt n F G M} {B : CL n G} {i : Fin n}
     {jj : ℕ} (h : freshIdx cp st B i = some jj) :
     jj < st.pub i ∧ B i = some (cp i jj) ∧ (i, jj) ∉ st.used := by
@@ -85,6 +87,8 @@ theorem freshIdx_spec {cp : Fin n → ℕ → G × G} {st : PSt n F G M} {B : CL
   exact ⟨List.mem_range.1 hm, hp⟩
 
 omit [DecidableEq M] [Field F] [AddCommGroup G] [Module F G] in
+/-- Conversely, `freshIdx` finds an index as soon as some published, unused pair of `i` has the
+commitments `B i`. -/
 theorem freshIdx_isSome {cp : Fin n → ℕ → G × G} {st : PSt n F G M} {B : CL n G} {i : Fin n}
     {jj : ℕ} (hjj : jj < st.pub i) (hB : B i = some (cp i jj)) (hu : (i, jj) ∉ st.used) :
     (freshIdx cp st B i).isSome := by
@@ -140,7 +144,9 @@ def tgtB (cp : Fin n → ℕ → G × G) (r : PRes n F G M) : PD n G M :=
   | some p => .inl (p.1, r.m, p.2)
   | none => .inr (r.R, r.Y, r.m)
 
-/-- **The second case is accepted**: the forgery is valid and `pickB` finds a target. -/
+/-- **The second case is accepted**: the forgery is valid and `pickB` finds a target. Validity
+uses the game's challenge `r.c`; the argument `_v` (the answer at the fork target, here an `H₁`
+point) is ignored and is there only to give `WinB` the shape the local fork expects. -/
 def WinB (S : Setup n F G Ctx) (cp : Fin n → ℕ → G × G) (r : PRes n F G M) (_v : F) : Prop :=
   r.z • S.g = r.R + r.c • r.Y ∧ (pickB e cp r).isSome
 

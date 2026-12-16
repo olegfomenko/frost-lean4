@@ -54,6 +54,9 @@ theorem kgRewind_logVals (c₁ : (HSpec d π F G Ctx M).QueryCache) (hb : Round1
   · rfl
   · exact extractOne_logVals _ _ _ c₁ Q N l hu hz
 
+/-- KeyGen extraction from the lazily logged run, `kgExtract0`, has the distribution of
+`kgExtract`: rewinding needs only the logged answers (`kgRewind_logVals`), and the seed of the
+original run is then marginalized (`seed_marginal`). -/
 theorem kgExtract_eq0 (c₁ : (HSpec d π F G Ctx M).QueryCache) (hb : Round1Msg (d + 1) F G)
     (Q N : ℕ) : kgExtract S h A c₁ hb Q N =ᵈ kgExtract0 S h A c₁ hb Q N := by
   let : MeasurableSpace (Obs (KGRes A) (HDom d π F G Ctx M) F × Option (Fin (d + 1) → F)) := ⊤
@@ -79,6 +82,9 @@ def prepExtract0 (σ : A.St) (hpub : Fin π → PubTuple G) (Kh : F) (μh : Fin 
   let es ← prepRewind S h A σ hpub Kh μh c₀ Q N (logVals z) z
   pure (z, prepSecrets S h A z es)
 
+/-- Preprocessing extraction from the lazily logged run, `prepExtract0`, has the distribution of
+`prepExtract`: rewinding needs only the logged answers (`extractOne_logVals`), and the seed of the
+original run is then marginalized (`seed_marginal`). -/
 theorem prepExtract_eq0 (σ : A.St) (hpub : Fin π → PubTuple G) (Kh : F) (μh : Fin π → F × F)
     (c₀ : (HSpec d π F G Ctx M).QueryCache) (Q N : ℕ) :
     prepExtract S h A σ hpub Kh μh c₀ Q N =ᵈ prepExtract0 S h A σ hpub Kh μh c₀ Q N := by

@@ -1,0 +1,19 @@
+# Documentation site, built from docs/ with mdBook and deployed to GitHub Pages by
+# .github/workflows/docs.yml.
+#
+#   python3 scripts/gen_docs.py    # refresh the generated pages
+#   mdbook serve --open            # preview at http://localhost:3000
+#   mdbook build                   # what the workflow runs; output in book/
+
+[book]
+title = "FROST in Lean 4"
+description = "Machine-checked security proofs for the FROST threshold signature scheme"
+language = "en"
+src = "docs"
+
+[output.html]
+git-repository-url = "https://github.com/olegfomenko/frost-lean4"
+site-url = "/frost-lean4/"
+no-section-label = true
+# Draws ```mermaid blocks as diagrams (GitHub does this natively, mdBook does not).
+additional-js = ["scripts/mermaid-init.js"]

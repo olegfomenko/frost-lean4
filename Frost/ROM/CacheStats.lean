@@ -26,6 +26,7 @@ variable {D R : Type} [DecidableEq D] [SampleableType R] [DecidableEq R]
 noncomputable def csize (c : (D →ₒ R).QueryCache) : ℕ∞ := {x | (c x).isSome}.encard
 
 omit [SampleableType R] [DecidableEq R] in
+/-- Caching one answer adds at most one cached point. -/
 theorem csize_cacheQuery_le (c : (D →ₒ R).QueryCache) (x : D) (v : R) :
     csize (c.cacheQuery x v) ≤ csize c + 1 := by
   unfold csize
@@ -60,6 +61,8 @@ def CollP (P : D → Prop) (c : (D →ₒ R).QueryCache) : Prop :=
 def valsP (P : D → Prop) (c : (D →ₒ R).QueryCache) : Set R := {v | ∃ x, P x ∧ c x = some v}
 
 omit [DecidableEq D] [DecidableEq R] in
+/-- The answers cached at `P`-points are at most as many as the cached points. This bounds the
+set a fresh answer has to hit to create a `CollP` collision. -/
 theorem valsP_encard_le (P : D → Prop) (c : (D →ₒ R).QueryCache) :
     (valsP P c).encard ≤ csize c := by
   unfold valsP csize
@@ -94,6 +97,7 @@ theorem collP_cacheQuery {P : D → Prop} {c : (D →ₒ R).QueryCache} {x : D} 
 noncomputable def collW [Fintype R] (m : ℕ∞) : ℝ≥0∞ := (m : ℝ≥0∞) / Fintype.card R
 
 omit [SampleableType R] [DecidableEq R] in
+/-- The collision weight `collW` is monotone in the number of cached points. -/
 theorem collW_mono [Fintype R] : Monotone (collW (R := R)) := fun a b hab =>
   ENNReal.div_le_div_right (by exact_mod_cast hab) _
 
@@ -227,6 +231,8 @@ theorem lazyP_collP_le [Fintype R] (P : D → Prop) {α : Type} (oa : OracleComp
       · simp at ht) oa n hn ?_ c trivial hc
   exact isQueryBoundP_mono_pred (fun t ht => by rcases t with _ | _ <;> simp_all) hoa
 
+/-- **Cache growth of a lazy run** of a program that does not program and makes at most `n` hash
+queries: the cache gains at most `n` points. -/
 theorem lazyP_csize_le {α : Type} (oa : OracleComp (PSpec D R) α) :
     ∀ (n : ℕ), NoProg oa → oa.IsQueryBoundP (fun t => t.isLeft) n → ∀ c,
       ∀ z ∈ support ((simulateQ (lazyP (D := D) (R := R)) oa).run c), csize z.2 ≤ csize c + n := by

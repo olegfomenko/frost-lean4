@@ -46,6 +46,8 @@ def hitC (prog : List ((Fin π → KT G) × F)) (pv : D5 n π F G M → Option F
   ∃ x, ((progv prog x).isSome ∨ (pv x).isSome) ∧ (c x).isSome
 
 omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq M] [SampleableType F] in
+/-- The overlaid cache at a point `x`: the programmed value if any, else the extra value `pv x`
+if any, else the cached value `c x`. -/
 theorem ovl_apply (prog : List ((Fin π → KT G) × F)) (pv : D5 n π F G M → Option F)
     (c : C5 n π F G M) (x : D5 n π F G M) :
     ovl prog pv c x = (progv prog x).or ((pv x).or (c x)) := rfl
@@ -129,6 +131,7 @@ theorem valRO_step (prog : List ((Fin π → KT G) × F)) (pv : D5 n π F G M �
       simp
 
 omit [Field F] [AddCommGroup G] [Module F G] in
+/-- One query answered by `valRO prog` keeps every cached point cached. -/
 theorem valRO_hit_mono (prog : List ((Fin π → KT G) × F))
     (t : (RS5 n π F G M).Domain) (c : C5 n π F G M) :
     ∀ z ∈ support ((valRO prog t).run c), ∀ x, (c x).isSome → (z.2 x).isSome := by

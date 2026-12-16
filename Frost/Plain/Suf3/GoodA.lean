@@ -20,6 +20,8 @@ open Frost.DKG
 
 variable {F G M Ctx : Type} [Field F] [AddCommGroup G] [Module F G] {n c m π K : ℕ}
 
+/-! ## The acceptance condition -/
+
 section acc
 
 variable [DecidableEq G] [DecidableEq M]
@@ -37,6 +39,8 @@ instance (S : Setup n F G Ctx) (m : ℕ) (r : PRes n F G M) (v : F) : Decidable 
   inferInstanceAs (Decidable (_ ∧ _))
 
 end acc
+
+/-! ## Doubles, reconstruction and solving -/
 
 section lemmas
 
@@ -173,6 +177,8 @@ theorem assembleA_eq (xs : Fin (2 * (n * K) + m + 1) → F) (sol : Fin n → ℕ
 
 end lemmas
 
+/-! ## Counting the query points -/
+
 section card
 
 variable [DecidableEq G] [DecidableEq M] [DecidableEq F] (S : Setup n F G Ctx)
@@ -296,6 +302,8 @@ theorem card_leA (chal : Fin (2 * (n * K) + m + 1) → G) (σ : Fin c → F) (st
 
 end card
 
+/-! ## The interpolation nodes -/
+
 section nodes
 
 theorem csB_node (e : Fin c ↪ Fin n) (σ : Fin c → F) (j : Fin c) : csB e σ (e j) = σ j := by
@@ -312,6 +320,7 @@ theorem ancA_injective (e' : Fin (c + m) ↪ Fin n) : Function.Injective (ancA (
   simp only [Fin.val_natAdd, Nat.add_left_cancel_iff] at this
   exact Fin.ext this
 
+/-- `ancIdx` inverts `ancA`: the anchor index of the participant `ancA e' a` is `a`. -/
 theorem ancIdx_ancA (e' : Fin (c + m) ↪ Fin n) (a : Fin m) : ancIdx e' (ancA e' a) = some a := by
   unfold ancIdx
   obtain ⟨a', ha'⟩ := Option.isSome_iff_exists.1 (List.find?_isSome
@@ -321,6 +330,8 @@ theorem ancIdx_ancA (e' : Fin (c + m) ↪ Fin n) (a : Fin m) : ancIdx e' (ancA e
   rw [ha', ancA_injective e' h]
 
 end nodes
+
+/-! ## The reduction wins on a good fork -/
 
 section good
 

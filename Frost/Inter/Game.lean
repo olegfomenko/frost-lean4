@@ -40,9 +40,8 @@ import Frost.Plain.Theorem
     participant runs one batch at a time (serial preprocessing, as in KG20 and Phase 3).
   * Signing (Fig. 5): `sign1 i m B` — `B` lists the tuples `(D, E, A, B)` of the signing set; `i`
     checks that `B i` is one of its usable, unused tuples, that every listed `D, E` is non-zero and
-    that its own tuple is non-zero, marks the tuple used, opens session `(i, j)` for that tuple `j`
-    and answers
-    `ρᵢ = a + b · H_ρ(m, B)`. `sign2 i j ρs` — on its open session `(i, j)`, `i`
+    that its own tuple is non-zero, marks the tuple used, opens session `(i, j)` for that tuple
+    `j` and answers `ρᵢ = a + b · H_ρ(m, B)`. `sign2 i j ρs` — on its open session `(i, j)`, `i`
     checks every other listed participant's `ρₗ • g = Aₗ + H_ρ(m, B) • Bₗ`, computes
     `R = ∑_{ℓ ∈ S} (Dₗ + ρₗ • Eₗ)`, `c = H₂(R, Y, m)` and answers `zᵢ = d + e ρᵢ + λᵢ,S sᵢ c`; the
     session closes either way.
@@ -64,6 +63,8 @@ namespace Frost.Inter
 open Frost.DKG Frost.Plain
 
 variable {F G M Ctx : Type} [Field F] [AddCommGroup G] [Module F G] {n d π K : ℕ}
+
+/-! ## The hash domain and the random oracle -/
 
 /-- A public tuple `(D, E, A, B)`. -/
 abbrev PT (G : Type) := G × G × G × G
@@ -110,6 +111,8 @@ def pPhi (Ks : Fin n → F) : IDom n π F G M := .inr (.inr (.inr (.inl Ks)))
 /-- `H₄(i, Φ)`. -/
 def pFour (i : Fin n) (Φ : F) : IDom n π F G M := .inr (.inr (.inr (.inr (i, Φ))))
 
+/-! ## Requests and the forger -/
+
 /-- The forger's requests to the honest participants. -/
 inductive IQ (n π : ℕ) (F G M : Type)
   | prep1 (i : Fin n)
@@ -144,6 +147,8 @@ structure IForger (n π : ℕ) (F G M : Type) where
   shares. -/
   main : Tape → (Fin n → F) → G → (Fin n → G) → OracleComp (ISp n π F G M) (M × G × F)
 
+/-! ## The honest participants' state -/
+
 /-- An honest preprocessing batch in progress. -/
 structure Pend (n : ℕ) (F : Type) where
   /-- Index of its first tuple. -/
@@ -157,15 +162,25 @@ structure Pend (n : ℕ) (F : Type) where
 
 /-- A completed signing session. -/
 structure IRec (n : ℕ) (F G M : Type) where
+  /-- The honest participant. -/
   i : Fin n
+  /-- The tuple it used. -/
   j : ℕ
+  /-- The message. -/
   m : M
+  /-- The commitment list. -/
   B : CLI n G
+  /-- `H_ρ(m, B)`. -/
   hρ : F
+  /-- Its binding value `ρᵢ = a + b · H_ρ(m, B)`. -/
   ρ : F
+  /-- The challenge `H₂(R, Y, m)`. -/
   c : F
+  /-- Its response `z`. -/
   z : F
+  /-- The share offset in force. -/
   δ : F
+  /-- The group commitment `R`. -/
   R : G
 
 /-- The honest participants' state. -/
@@ -197,12 +212,20 @@ def setOffI (st : ISt n F G M) (Δ : F) (δ : Fin n → F) : ISt n F G M :=
 
 /-- The result of a game run. -/
 structure IRes (n : ℕ) (F G M : Type) where
+  /-- Forgery message. -/
   m : M
+  /-- Forgery commitment. -/
   R : G
+  /-- Forgery response. -/
   z : F
+  /-- Final honest state. -/
   st : ISt n F G M
+  /-- `H₂(R, Y, m)`. -/
   c : F
+  /-- Group key (with the offset). -/
   Y : G
+
+/-! ## Secrets, tuples and the signer's checks -/
 
 section Game
 
@@ -231,7 +254,7 @@ def ktOf (p : PT G) (k : F × F) : KT G := (p, k.1 • S.g, k.2 • S.g)
 def recomp (p : PT G) (μ : F × F) (c : F) : KT G :=
   (p, μ.1 • S.g - c • p.2.2.1, μ.2 • S.g - c • p.2.2.2)
 
-/-- Every component of every tuple is non-zero. -/
+/-- Every component of the tuple `p` is non-zero. -/
 def NZT (p : PT G) : Prop := p.1 ≠ 0 ∧ p.2.1 ≠ 0 ∧ p.2.2.1 ≠ 0 ∧ p.2.2.2 ≠ 0
 
 instance (p : PT G) : Decidable (NZT p) := inferInstanceAs (Decidable (_ ∧ _))
@@ -267,6 +290,8 @@ def findSlot (cp : Fin n → ℕ → PT G) (st : ISt n F G M) (i : Fin n) (B : C
 
 /-- The participants other than `i`, in order. -/
 def othersI (i : Fin n) : List (Fin n) := (List.finRange n).filter (· ≠ i)
+
+/-! ## Preprocessing (Fig. 4) -/
 
 /-- Preprocessing round 1 of `i`. -/
 def prep1I (ns : Fin n → Fin K → F × F × F × F) (ks : Fin n → Fin K → F × F) (i : Fin n)
@@ -314,6 +339,8 @@ def prep3I (i : Fin n) (LJ : Fin n → (Fin π → PT G) × (Fin π → F × F))
     | none => pure (false, st)
   | none => pure (false, st)
 
+/-! ## Signing (Fig. 5) -/
+
 /-- Signing round 1 of `i`. -/
 noncomputable def sign1I (ns : Fin n → Fin K → F × F × F × F) (i : Fin n) (m : M) (B : CLI n G)
     (st : ISt n F G M) : OracleComp (IH n π F G M) (Option F × ISt n F G M) :=
@@ -348,6 +375,8 @@ noncomputable def sign2I (sh : Fin n → F) (Y : G) (ns : Fin n → Fin K → F 
         recs := st.recs ++ [⟨i, j, m, B, hρ, ρi, c, z, st.off.2 i, R⟩]
         fix := true })
     else pure (none, closeS st i j)
+
+/-! ## The game and the win condition -/
 
 /-- The honest participants' answers. -/
 noncomputable def honestI (sh : Fin n → F) (Y : G) (ns : Fin n → Fin K → F × F × F × F)

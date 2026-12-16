@@ -62,6 +62,8 @@ noncomputable def simPImpl :
 
 omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq Ctx]
   [DecidableEq M] [SampleableType F] in
+/-- A lifted step `liftAux m` runs `m` on the simulator's state, keeps `badP` and adds one to
+the step counter. Holds by unfolding. -/
 theorem liftAux_run {α : Type} (m : StateT (XState d π F G Ctx M) ProbComp α)
     (st : PState d π F G Ctx M) :
     (liftAux m).run st = (do
@@ -106,6 +108,8 @@ theorem simPImpl_kg :
         liftAux (blockImpl A (simImpl S h hg) (.inr (.inr .kg))) :=
   rfl
 
+/-- A batch step of `simPImpl`: after KeyGen it is the programmed batch block `progBlock`, before
+KeyGen the batch block of the signing simulator `simImpl`, counted as one step. -/
 theorem simPImpl_prep_run (σ : A.St) (st : PState d π F G Ctx M) :
     (simPImpl S h hg A (.inr (.inr (.prep σ)))).run st =
       if st.1.1.2.ready then progBlock S h A σ st

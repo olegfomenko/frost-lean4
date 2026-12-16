@@ -30,22 +30,26 @@ def subP (Hp : PD n G M → F) (oa : OracleComp (QH n F G M) α) : OracleComp (K
   simulateQ (subQ Hp) oa
 
 omit [DecidableEq G] [DecidableEq M] [Field F] [AddCommGroup G] [Module F G] in
+/-- Fixing the signing hashes leaves a pure computation unchanged. -/
 @[simp] theorem subP_pure (Hp : PD n G M → F) (a : α) :
     subP Hp (pure a : OracleComp (QH n F G M) α) = pure a := rfl
 
 omit [DecidableEq G] [DecidableEq M] [Field F] [AddCommGroup G] [Module F G] in
+/-- `subP Hp` commutes with bind. -/
 theorem subP_bind {β : Type} (Hp : PD n G M → F) (oa : OracleComp (QH n F G M) α)
     (ob : α → OracleComp (QH n F G M) β) :
     subP Hp (oa >>= ob) = subP Hp oa >>= fun a => subP Hp (ob a) := by
   simp [subP]
 
 omit [DecidableEq G] [DecidableEq M] [Field F] [AddCommGroup G] [Module F G] in
+/-- Under `subP Hp`, a KeyGen proof query stays a query. -/
 theorem subP_query_inl (Hp : PD n G M → F) (x : KD n G) (k : F → OracleComp (QH n F G M) α) :
     subP Hp (liftM (OracleSpec.query (spec := QH n F G M) (.inl x)) >>= k) =
       liftM (OracleSpec.query (spec := KD n G →ₒ F) x) >>= fun v => subP Hp (k v) := by
   simp [subP, subQ]
 
 omit [DecidableEq G] [DecidableEq M] [Field F] [AddCommGroup G] [Module F G] in
+/-- Under `subP Hp`, a signing-hash query at `p` is answered with `Hp p`. -/
 theorem subP_query_inr (Hp : PD n G M → F) (p : PD n G M) (k : F → OracleComp (QH n F G M) α) :
     subP Hp (liftM (OracleSpec.query (spec := QH n F G M) (.inr p)) >>= k) =
         subP Hp (k (Hp p)) := by
@@ -120,6 +124,9 @@ def extractD (Hp : PD n G M → F) (A : PPForger n d π F G M) (ω : A.Tape)
   else none
 
 omit [DecidableEq F] [DecidableEq M] [Finite F] [SampleableType F] in
+/-- The reduction's reruns of KeyGen round 1 (`kgRunB` from the seeds `pre ++ v`, `v ∈ vs`),
+against the trusted-dealer game's pure handler, are the seeded runs of the substituted `kgComp`;
+the honest signers' state is untouched. -/
 theorem implP_reruns (g : G) (Hp : PD n G M → F) (cp : Fin n → ℕ → G × G)
     (resp : Fin n → ℕ → CL n G → F → F → F → F)
     (Y : G) (A : PPForger n d π F G M) (ω : A.Tape) (hb : Fin n → Round1Msg (d + 1) F G)
@@ -143,6 +150,8 @@ theorem implP_reruns (g : G) (Hp : PD n G M → F) (cp : Fin n → ℕ → G × 
     rfl
 
 omit [DecidableEq M] [Finite F] in
+/-- The reduction's rewinding `extractB` for `l`, against the trusted-dealer game's pure handler
+with hashes `Hp`, returns the deterministic `extractD`; the honest signers' state is untouched. -/
 theorem implP_extractB (g : G) (Hp : PD n G M → F) (cp : Fin n → ℕ → G × G)
     (resp : Fin n → ℕ → CL n G → F → F → F → F) (Y : G) (A : PPForger n d π F G M) (ω : A.Tape)
     (hb : Fin n → Round1Msg (d + 1) F G) (c0 : (KD n G →ₒ F).QueryCache) (Q N : ℕ) (u : List F)
@@ -173,6 +182,8 @@ def extractAllD (Hp : PD n G M → F) (A : PPForger n d π F G M) (ω : A.Tape)
     if l ∈ corrSet e then extractD S e Hp A ω hb c0 Q N u vs z l else none
 
 omit [DecidableEq M] [Finite F] in
+/-- The same for the rewinding of every participant: against the pure handler it returns
+`extractAllD` and leaves the honest signers' state untouched. -/
 theorem implP_extractAll (g : G) (Hp : PD n G M → F) (cp : Fin n → ℕ → G × G)
     (resp : Fin n → ℕ → CL n G → F → F → F → F) (Y : G) (A : PPForger n d π F G M) (ω : A.Tape)
     (hb : Fin n → Round1Msg (d + 1) F G) (c0 : (KD n G →ₒ F).QueryCache) (Q N : ℕ) (u : List F)
@@ -236,6 +247,9 @@ theorem implP_bImplM (g : G) (Hp : PD n G M → F) (cp : Fin n → ℕ → G × 
         exact ih _ _ _
 
 omit [DecidableEq F] [Finite F] [SampleableType F] [DecidableEq M] in
+/-- One step of the PedPoP signing handler `ppImpl`, with the signing hashes fixed to `Hp` and
+the proof queries seeded, is the corresponding step of `jointJ` (the step case of
+`seed_ppImpl`). -/
 theorem seed_ppImpl_step (Hp : PD n G M → F) (s : Fin n → F) (Y : G) (ns : Fin n → Fin K → F × F)
     (t : (QSp n π F G M).Domain) (st : SeedState (KD n G) F) (pst : PSt n F G M) :
     runSeed (subP Hp ((ppImpl S e s Y ns t).run pst)) st =

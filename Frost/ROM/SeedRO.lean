@@ -25,6 +25,8 @@ namespace Frost.ROM
 
 variable {D R : Type} [DecidableEq D] [SampleableType R] [DecidableEq R]
 
+/-! ## The seeded oracle and the lazy oracle with programming -/
+
 /-- The seeded oracle's state: the cache, the remaining seed, and the fresh points answered so far,
 in order. -/
 abbrev SeedState (D R : Type) := (D →ₒ R).QueryCache × List R × List D
@@ -85,31 +87,43 @@ def unifList (R : Type) [SampleableType R] : ℕ → ProbComp (List R)
 def seedObs {α : Type} (z : α × SeedState D R) : α × (D →ₒ R).QueryCache × List D :=
   (z.1, z.2.1, z.2.2.2)
 
+/-! ## One step of the seeded oracle -/
+
+/-- A seeded hash query at a cached point returns the cached answer and changes nothing. -/
 theorem seedRO_run_some {x : D} {st : SeedState D R} {v : R} (h : st.1 x = some v) :
     (seedRO (.inl x)).run st = pure (v, st) := by
   simp [seedRO, seedRO₀, StateT.run, h]
 
+/-- A programming query on the seeded state returns `progOk` and programs the cache (`progC`);
+the seed and the log are untouched. -/
 theorem seedRO_run_prog (p : D × R) (st : SeedState D R) :
     (seedRO (.inr p)).run st = pure (progOk st.1 p, (progC st.1 p, st.2)) := by
   simp [seedRO, seedProg, StateT.run]
 
 omit [SampleableType R] [DecidableEq R] in
+/-- Programming only adds to the cache. -/
 theorem progC_mono (c : (D →ₒ R).QueryCache) (p : D × R) : c ≤ progC c p := by
   unfold progC
   split_ifs with h
   · exact le_rfl
   · exact QueryCache.le_cacheQuery _ (by simpa using h)
 
+/-- A seeded hash query at an uncached point, with a non-empty seed: the answer is the head of
+the seed, which is cached and removed from the seed, and the point is logged. -/
 theorem seedRO_run_cons {x : D} {st : SeedState D R} (h : st.1 x = none) (v : R) (rest : List R)
     (hs : st.2.1 = v :: rest) :
     (seedRO (.inl x)).run st = pure (v, (st.1.cacheQuery x v, rest, st.2.2 ++ [x])) := by
   simp [seedRO, seedRO₀, StateT.run, h, hs]
 
+/-- A seeded hash query at an uncached point, with an empty seed: the answer is a fresh uniform
+sample, which is cached, and the point is logged. -/
 theorem seedRO_run_nil {x : D} {st : SeedState D R} (h : st.1 x = none) (hs : st.2.1 = []) :
     (seedRO (.inl x)).run st = (do
       let v ← ($ᵗ R : ProbComp R)
       pure (v, (st.1.cacheQuery x v, [], st.2.2 ++ [x]))) := by
   simp [seedRO, seedRO₀, StateT.run, h, hs]
+
+/-! ## Uniform seed entries are invisible; the empty seed -/
 
 /-- **Appending uniform answers to the seed is invisible.** -/
 theorem seedRO_append_evalDist {α : Type} (oa : OracleComp (PSpec D R) α) :
@@ -181,6 +195,7 @@ theorem seedRO_nil_run {α : Type} (oa : OracleComp (PSpec D R) α) :
       simp only [bind_assoc, pure_bind, bind_map_left, uniformSampleImpl_apply]
       exact bind_congr fun v => ih v _ _
 
+/-! ## Reruns and the retry bound -/
 
 omit [DecidableEq R] in
 theorem unifList_add (s t : ℕ) :
@@ -195,6 +210,7 @@ theorem unifList_add (s t : ℕ) :
     simp only [unifList, ih, bind_assoc, pure_bind, List.cons_append]
 
 omit [DecidableEq R] in
+/-- Every outcome of `unifList R n` has length `n`. -/
 theorem length_of_mem_support_unifList {n : ℕ} {u : List R} (hu : u ∈ support (unifList R n)) :
     u.length = n := by
   induction n generalizing u with
@@ -261,6 +277,8 @@ end Frost.ROM
 namespace Frost.ROM
 
 variable {D R : Type} [DecidableEq D] [SampleableType R] [DecidableEq R]
+
+/-! ## The log and the cache of a seeded run -/
 
 /-- The log of a seeded run only grows. -/
 theorem seedRO_log_prefix {α : Type} (oa : OracleComp (PSpec D R) α) :
@@ -482,6 +500,8 @@ theorem seedRO_cache_log {α : Type} (oa : OracleComp (PSpec D R) α) :
           simp only [List.getElem_cons_succ] at this ⊢
           convert this using 3
           exact e.symm
+
+/-! ## Adaptive hitting of a uniform list -/
 
 omit [DecidableEq R] in
 /-- **Adaptive hitting.** For a uniform list `u` of length `n`, the probability that some entry

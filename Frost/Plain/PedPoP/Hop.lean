@@ -27,6 +27,8 @@ open Frost.DKG Frost.Plain Frost.ROM
 
 variable {F G M Ctx : Type} [Field F] [AddCommGroup G] [Module F G] {n d π K : ℕ} {α β : Type}
 
+/-! ## Probability helpers -/
+
 omit [Field F] [AddCommGroup G] [Module F G] in
 /-- An additive slack between two continuations survives a common draw. -/
 theorem prEvent_bind_le_add (mx : ProbComp α) (f g : α → ProbComp β) (p q : β → Prop) (ε : ℝ≥0∞)
@@ -47,6 +49,8 @@ theorem prEvent_bind_le_add (mx : ProbComp α) (f g : α → ProbComp β) (p q :
     _ ≤ _ := add_le_add le_rfl (mul_le_of_le_one_left zero_le (tsum_prEvent_le_one mx))
 
 omit [Field F] [AddCommGroup G] [Module F G] in
+/-- A draw whose value is not used can be dropped before any computation `c` (the general form
+of `bind_const_evalDistEq`). -/
 theorem bind_const_evalDistEq' {γ : Type} (X : ProbComp β) (c : ProbComp γ) :
     (X >>= fun _ => c) =ᵈ c := by
   have e1 : (X >>= fun _ => c) = (X >>= fun _ => c >>= fun y => pure y) := by simp
@@ -71,6 +75,8 @@ theorem unif_update_evalDistEq {X ι : Type} [SampleableType X] [Finite ι] [Dec
   refine EvalDistEq.trans ?_ e.symm
   exact (EvalDistEq.bind_right _ fun a => (bind_const_evalDistEq' _ _)).symm
 
+/-! ## Programming the honest proof points -/
+
 section program
 
 variable [DecidableEq G] [DecidableEq M] (e : Fin d ↪ Fin n)
@@ -83,6 +89,8 @@ def cacheP (pts : Fin n → KD n G) (c : Fin n → F) : (KD n G →ₒ F).QueryC
 def mask (c : Fin n → F) : Fin n → F := fun i => if i ∈ corrSet e then 0 else c i
 
 omit [DecidableEq M] [Field F] [AddCommGroup G] [Module F G] in
+/-- An oracle programmed by `cacheP e pts c` answers `c i` at the point `pts i` of an honest
+participant `i`, when every `pts i` carries the index `i`. -/
 theorem merge_cacheP_pt (pts : Fin n → KD n G) (hpts : ∀ i, (pts i).1 = i) (c : Fin n → F)
     (H : KD n G → F) (i : Fin n) (hi : i ∉ corrSet e) : merge (cacheP e pts c) H (pts i) = c i := by
   unfold merge cacheP
@@ -137,6 +145,8 @@ theorem program_evalDistEq (pts : Fin n → KD n G) (hpts : ∀ i, (pts i).1 = i
 
 end program
 
+/-! ## The PedPoP experiment as a seeded run -/
+
 section inner
 
 variable [DecidableEq F] [DecidableEq G] [DecidableEq M] [Finite F] [SampleableType F]
@@ -156,6 +166,9 @@ theorem commitB_eq (f : Fin (d + 1) → F) :
   rw [e', Sim.simCommit_sharesOf, Fin.cons_self_tail]
 
 omit [DecidableEq F] [Finite F] [SampleableType F] [Inhabited M] [DecidableEq M] in
+/-- Evaluated against the proof oracle `Hk` with signing hashes `Hp`, reading the honest proof
+challenges of the participants `xs` (as `hChal` does) and continuing with `g` is `g` on the
+values `Hk (hpt S a k i)` (`0` for corrupted `i`). -/
 theorem outH_hChal (Hp : PD n G M → F) (Hk : KD n G → F) (a : Fin n → Fin (d + 1) → F)
     (k : Fin n → F) (xs : List (Fin n)) (g : List F → OracleComp (QH n F G M) α) :
     outH Hk (subP Hp ((xs.mapM fun i => if i ∈ corrSet e then pure 0 else kq (M := M)
@@ -182,6 +195,8 @@ noncomputable def innerK [Fintype G] (A : PPForger n d π F G M) (ω : A.Tape)
   pure (outH (Sum.elim Hk Hp) (ppOA S e A ω a k ns))
 
 omit [DecidableEq F] [Finite F] [SampleableType F] in
+/-- The change of variables `(c, μ) ↦ (μ - a0 * c, c)` on `F × F` is a bijection. With `pair_cov`
+it turns `h`'s proof nonce and challenge into the simulated proof `(c, μ)` (step 3 of the hop). -/
 theorem cov_bijective (a0 : F) :
     Function.Bijective (fun p : F × F => (p.2 - a0 * p.1, p.1)) := by
   refine ⟨fun p q hpq => ?_, fun p => ⟨(p.2, p.1 + a0 * p.2), by simp⟩⟩
@@ -209,6 +224,9 @@ theorem pair_cov {γ : Type} (φ : F × F → F × F) (hφ : Function.Bijective 
   exact this.symm
 
 omit [DecidableEq F] [SampleableType F] [Inhabited M] [DecidableEq G] [DecidableEq M] in
+/-- For honest `h`, the PedPoP game's honest broadcasts `hbOf` for the polynomials `aOf h f τ`, the
+proof nonces `τ.kT` with `τ.μ - f 0 * τ.c` for `h`, and the challenges `τ.cT` with `τ.c` for `h`,
+are the reduction's broadcasts `hbT`. -/
 theorem hbOf_eq {A : PPForger n d π F G M} (hh : h ∉ corrSet e) (f : Fin (d + 1) → F)
     (τ : BTape A) :
     hbOf S e (aOf h f τ) (Function.update τ.kT h (τ.μ - f 0 * τ.c))
@@ -228,6 +246,8 @@ theorem hbOf_eq {A : PPForger n d π F G M} (hh : h ∉ corrSet e) (f : Fin (d +
     · simp [hi, aOf]
 
 omit [DecidableEq F] [Finite F] [SampleableType F] [Inhabited M] [DecidableEq M] in
+/-- The cache programming the honest proof points of those polynomials and proof nonces with those
+challenges is the reduction's programmed cache `c0T`. -/
 theorem cacheP_eq {A : PPForger n d π F G M} (f : Fin (d + 1) → F) (τ : BTape A) :
     cacheP e (hpt S (aOf h f τ) (Function.update τ.kT h (τ.μ - f 0 * τ.c)))
       (Function.update τ.cT h τ.c) = c0T S e h f τ := by
@@ -303,6 +323,8 @@ theorem innerK_eq [Fintype G] {A : PPForger n d π F G M} {q₁ q₂ qM qS : ℕ
   simp only [hpp]
   exact (bind_const_evalDistEq _ _).symm
 
+/-! ## The inner hop -/
+
 /-- The reduction's win, for fixed signing hashes. -/
 def BWin (A : PPForger n d π F G M) (Q N : ℕ) (f : Fin (d + 1) → F) (ns : Fin n → Fin K → F × F)
     (Hp : PD n G M → F) (τ : BTape A) : Prop :=
@@ -316,6 +338,8 @@ noncomputable instance (A : PPForger n d π F G M) (Q N : ℕ) (f : Fin (d + 1) 
 
 omit [DecidableEq G] [DecidableEq M] [Finite F] [Inhabited M] [Field F] [AddCommGroup G]
   [Module F G] [DecidableEq F] in
+/-- Every tape drawn by `seedRest A Q N ω aT` has a main seed of length `Q` and rerun seeds of
+length `Q`. -/
 theorem mem_support_seedRest {A : PPForger n d π F G M} {Q N : ℕ} {ω : A.Tape}
     {aT : Fin n → Fin (d + 1) → F} {τ : BTape A} (hτ : τ ∈ support (seedRest A Q N ω aT)) :
     τ.u.length = Q ∧ ∀ v ∈ τ.vs, v.length = Q := by
@@ -353,6 +377,8 @@ theorem inner_le [Fintype F] [Fintype G] {A : PPForger n d π F G M} {q₁ q₂ 
   refine le_trans (le_of_eq ?_) this
   simp only [map_eq_bind_pure_comp, Function.comp_def, bind_assoc, pure_bind]
   rfl
+
+/-! ## Reordering the two games, and the hop -/
 
 omit [DecidableEq F] [DecidableEq M] [Finite F] [Inhabited M] [Field F] [AddCommGroup G]
   [Module F G] [DecidableEq G] in

@@ -24,16 +24,20 @@ def NoProg {α : Type} (oa : OracleComp (PSpec D R) α) : Prop :=
   oa.IsQueryBoundP (fun t => t.isRight) 0
 
 omit [DecidableEq D] [SampleableType R] [DecidableEq R] in
+/-- `NoProg` is closed under bind: if `oa` and every continuation `ob a` make no programming
+query, neither does `oa >>= ob`. -/
 theorem NoProg.bind {α β : Type} {oa : OracleComp (PSpec D R) α}
     {ob : α → OracleComp (PSpec D R) β} (h₁ : NoProg oa) (h₂ : ∀ a, NoProg (ob a)) :
     NoProg (oa >>= ob) :=
   (isQueryBoundP_bind h₁ fun a _ => h₂ a).mono (by omega)
 
 omit [DecidableEq D] [SampleableType R] [DecidableEq R] in
+/-- `pure a` makes no programming query. -/
 theorem NoProg.pure {α : Type} (a : α) : NoProg (pure a : OracleComp (PSpec D R) α) :=
   isQueryBoundP_pure _ _ _
 
 omit [DecidableEq D] [SampleableType R] [DecidableEq R] in
+/-- A random-oracle computation lifted to `PSpec` makes no programming query. -/
 theorem noProg_liftComp {α : Type} (oa : OracleComp (D →ₒ R) α) :
     NoProg (liftComp oa (PSpec D R)) := by
   unfold NoProg
@@ -48,6 +52,7 @@ theorem noProg_liftComp {α : Type} (oa : OracleComp (D →ₒ R) α) :
     simp
 
 omit [DecidableEq D] [SampleableType R] [DecidableEq R] in
+/-- A single random-oracle query makes no programming query. -/
 theorem noProg_query (x : D) :
     NoProg (liftM ((PSpec D R).query (.inl x)) : OracleComp (PSpec D R) R) := by
   unfold NoProg; simp

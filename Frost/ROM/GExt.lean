@@ -214,11 +214,15 @@ theorem ext_prep_proj (σ : A.St) (st : EState d π F G Ctx M) :
   simp only [bind_assoc, pure_bind] at h2
   exact h2
 
+/-- A KeyGen block step of the extraction game `extImpl`: before KeyGen has finished it is the
+block with extraction `extKG`, afterwards the KeyGen step of `simPImpl`, lifted. -/
 theorem extImpl_kg_run (st : EState d π F G Ctx M) :
     (extImpl S h hg A Q N (.inr (.inr .kg))).run st =
       if st.1.1.1.2.ready then (liftExt (simPImpl S h hg A (.inr (.inr .kg)))).run st
       else extKG S h A Q N st := rfl
 
+/-- A batch step of the extraction game `extImpl`: after KeyGen it is the batch with extraction
+`extPrep`, before KeyGen the batch step of `simPImpl`, lifted. -/
 theorem extImpl_prep_run (σ : A.St) (st : EState d π F G Ctx M) :
     (extImpl S h hg A Q N (.inr (.inr (.prep σ)))).run st =
       if st.1.1.1.2.ready then extPrep S h A Q N σ st

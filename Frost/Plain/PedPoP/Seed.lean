@@ -45,9 +45,11 @@ def seedDet : QueryImpl (D →ₒ F) (StateT (SeedState D F) Id) := fun x st => 
 def runSeed (oa : OracleComp (D →ₒ F) α) (st : SeedState D F) : α × SeedState D F :=
   ((simulateQ seedDet oa).run st : Id _)
 
+/-- A seeded run of a pure computation returns its value and leaves the seed state unchanged. -/
 @[simp] theorem runSeed_pure (a : α) (st : SeedState D F) :
     runSeed (pure a : OracleComp (D →ₒ F) α) st = (a, st) := rfl
 
+/-- A seeded run answers a query at `x` by `seedStep` and continues from the new state. -/
 theorem runSeed_query_bind (x : D) (k : F → OracleComp (D →ₒ F) α) (st : SeedState D F) :
     runSeed (liftM (OracleSpec.query (spec := D →ₒ F) x) >>= k) st =
       runSeed (k (seedStep x st).1) (seedStep x st).2 := by
@@ -55,6 +57,8 @@ theorem runSeed_query_bind (x : D) (k : F → OracleComp (D →ₒ F) α) (st : 
   simp only [simulateQ_bind, simulateQ_spec_query, StateT.run_bind]
   rfl
 
+/-- A seeded run of `oa >>= ob` is the seeded run of `oa` followed by that of `ob` on its output,
+from the state that `oa` left. -/
 theorem runSeed_bind {β : Type} (oa : OracleComp (D →ₒ F) α) (ob : α → OracleComp (D →ₒ F) β)
     (st : SeedState D F) :
     runSeed (oa >>= ob) st = runSeed (ob (runSeed oa st).1) (runSeed oa st).2 := by
@@ -62,10 +66,13 @@ theorem runSeed_bind {β : Type} (oa : OracleComp (D →ₒ F) α) (ob : α → 
   simp only [simulateQ_bind, StateT.run_bind]
   rfl
 
+/-- A cached point is answered from the cache, and the state is unchanged. -/
 theorem seedStep_of_some {x : D} {st : SeedState D F} {v : F} (h : st.1 x = some v) :
     seedStep x st = (v, st) := by
   simp [seedStep, h]
 
+/-- A fresh point, when the seed is not used up, is answered with the next seed entry `v`; the
+answer is cached and the point is logged. -/
 theorem seedStep_of_cons {x : D} {st : SeedState D F} (h : st.1 x = none) {v : F}
     {rest : List F} (hs : st.2.1 = v :: rest) :
     seedStep x st = (v, (st.1.cacheQuery x v, rest, st.2.2 ++ [x])) := by
@@ -74,6 +81,7 @@ theorem seedStep_of_cons {x : D} {st : SeedState D F} (h : st.1 x = none) {v : F
 end det
 
 omit [DecidableEq D] in
+/-- The output of a run against a fixed function does not depend on the starting log. -/
 theorem runH_fst_log {D : Type} [DecidableEq D] (H : D → F) (oa : OracleComp (D →ₒ F) α) :
     ∀ L L', (runH H oa L).1 = (runH H oa L').1 := by
   induction oa using OracleComp.inductionOn with
@@ -83,6 +91,8 @@ theorem runH_fst_log {D : Type} [DecidableEq D] (H : D → F) (oa : OracleComp (
     rw [runH_query_bind, runH_query_bind]
     exact ih _ _ _
 
+/-- The output of a run that starts with a query at `x` is the output of the continuation on
+`H x`. -/
 theorem outH_query_bind (H : D → F) (x : D) (k : F → OracleComp (D →ₒ F) α) :
     outH H (liftM (OracleSpec.query (spec := D →ₒ F) x) >>= k) = outH H (k (H x)) := by
   unfold outH

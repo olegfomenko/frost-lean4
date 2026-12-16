@@ -35,16 +35,19 @@ def subP (Hp : D5 n π F G M → F) (oa : OracleComp (QH5 n π F G M) α) :
   simulateQ (subQ Hp) oa
 
 omit [DecidableEq F] [DecidableEq G] [DecidableEq M] [Field F] [AddCommGroup G] [Module F G] in
+/-- Substituting the signing hashes in `pure a` gives `pure a`. -/
 @[simp] theorem subP_pure (Hp : D5 n π F G M → F) (a : α) :
     subP Hp (pure a : OracleComp (QH5 n π F G M) α) = pure a := rfl
 
 omit [DecidableEq F] [DecidableEq G] [DecidableEq M] [Field F] [AddCommGroup G] [Module F G] in
+/-- Substituting the signing hashes commutes with bind. -/
 theorem subP_bind {β : Type} (Hp : D5 n π F G M → F) (oa : OracleComp (QH5 n π F G M) α)
     (ob : α → OracleComp (QH5 n π F G M) β) :
     subP Hp (oa >>= ob) = subP Hp oa >>= fun a => subP Hp (ob a) := by
   simp [subP]
 
 omit [DecidableEq F] [DecidableEq G] [DecidableEq M] [Field F] [AddCommGroup G] [Module F G] in
+/-- A KeyGen proof query stays a query under `subP`; the continuation is substituted. -/
 theorem subP_query_inl (Hp : D5 n π F G M → F) (x : KD n G)
     (k : F → OracleComp (QH5 n π F G M) α) :
     subP Hp (liftM (OracleSpec.query (spec := QH5 n π F G M) (.inl x)) >>= k) =
@@ -52,6 +55,7 @@ theorem subP_query_inl (Hp : D5 n π F G M → F) (x : KD n G)
   simp [subP, subQ]
 
 omit [DecidableEq F] [DecidableEq G] [DecidableEq M] [Field F] [AddCommGroup G] [Module F G] in
+/-- A signing-hash query at `p` is answered by `Hp p` under `subP`: no query is left. -/
 theorem subP_query_inr (Hp : D5 n π F G M → F) (p : D5 n π F G M)
     (k : F → OracleComp (QH5 n π F G M) α) :
     subP Hp (liftM (OracleSpec.query (spec := QH5 n π F G M) (.inr p)) >>= k) =
@@ -191,6 +195,9 @@ def extractD (Hp : D5 n π F G M → F) (A : PPForger5 n d π F G M) (ω : A.Tap
   else none
 
 omit [Finite F] in
+/-- The reduction's reruns of KeyGen round 1, one for each seed `pre ++ v` with `v` in `vs`,
+evaluated against the pure dealer game `implP5`, are the seeded observations of the substituted
+`kgComp`; the dealer game's state `pst` is untouched. -/
 theorem implP_reruns (Hp : D5 n π F G M → F) (sh : Fin n → F) (Y : G) (A : PPForger5 n d π F G M)
     (ω : A.Tape) (hb : Fin n → Round1Msg (d + 1) F G) (c0 : (KD n G →ₒ F).QueryCache)
     (pre : List F) (vs : List (List F)) (pst : St5 n π F G M × List (Secs π F)) :
@@ -211,6 +218,8 @@ theorem implP_reruns (Hp : D5 n π F G M → F) (sh : Fin n → F) (Y : G) (A : 
     rfl
 
 omit [Finite F] in
+/-- The reduction's rewinding `extractB` for `l`, evaluated against the pure dealer game `implP5`,
+returns the deterministic rewinding `extractD`; the dealer game's state `pst` is untouched. -/
 theorem implP_extractB (Hp : D5 n π F G M → F) (sh : Fin n → F) (Y : G)
     (A : PPForger5 n d π F G M) (ω : A.Tape)
     (hb : Fin n → Round1Msg (d + 1) F G) (c0 : (KD n G →ₒ F).QueryCache) (Q N : ℕ) (u : List F)
@@ -241,6 +250,8 @@ def extractAllD (Hp : D5 n π F G M → F) (A : PPForger5 n d π F G M) (ω : A.
     if l ∈ corrSet e then extractD S e Hp A ω hb c0 Q N u vs z l else none
 
 omit [Finite F] in
+/-- The reduction's rewinding for every participant, evaluated against the pure dealer game
+`implP5`, returns `extractAllD`; the dealer game's state `pst` is untouched. -/
 theorem implP_extractAll (Hp : D5 n π F G M → F) (sh : Fin n → F) (Y : G)
     (A : PPForger5 n d π F G M) (ω : A.Tape)
     (hb : Fin n → Round1Msg (d + 1) F G) (c0 : (KD n G →ₒ F).QueryCache) (Q N : ℕ) (u : List F)
@@ -306,6 +317,9 @@ theorem implP_bImplM (Hp : D5 n π F G M → F) (sh : Fin n → F) (Y : G)
         exact ih _ _ _
 
 omit [Finite F] in
+/-- One step of the list signing phase `ppImpl5L`, with the signing hashes fixed to `Hp` and the
+KeyGen proof queries seeded, is one step of `jointJ` (with the state components reordered). The
+step version of `seed_ppImpl`. -/
 theorem seed_ppImpl_step (Hp : D5 n π F G M → F) (s : Fin n → F) (Y : G)
     (t : (QSp5 n π F G M).Domain) (st : SeedState (KD n G) F)
     (pst : St5 n π F G M × List (Secs π F)) :

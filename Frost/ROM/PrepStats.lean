@@ -32,6 +32,9 @@ theorem lazyP_bprog_run (x : HDom d π F G Ctx M) (v : F) (c : (HSpec d π F G C
   simp [bprog, lazyP, QueryImpl.add_apply_inr, progLazy, StateT.run]
 
 omit [Inhabited F] in
+/-- A lazy run of the programmed batch `prepCompP`, split at its programming query: the lazy run
+of `prepPre`, then `prepTail` run from the cache with the batch point `progPt` programmed to `Kh`
+(`progC`), with the programming answer `progOk` as its `fresh` flag. -/
 theorem lazyP_prepCompP_run (σ : A.St) (hpub : Fin π → PubTuple G) (Kh : F) (μ : Fin π → F × F)
     (c₀ : (HSpec d π F G Ctx M).QueryCache) :
     (simulateQ (lazyP (D := HDom d π F G Ctx M) (R := F)) (prepCompP S h A σ hpub Kh μ)).run c₀ =
@@ -81,12 +84,16 @@ theorem prepPre_res (σ : A.St) (Kh : F) (c : (HSpec d π F G Ctx M).QueryCache)
 
 omit [Inhabited F] [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M]
   [SampleableType F] in
+/-- The part of a batch before the honest round-2 response, `prepPre`, makes no programming
+query (a restatement of `noProg_prepPre`). -/
 theorem prepPre_noProg (σ : A.St) (Kh : F) : NoProg (prepPre (Ctx := Ctx) h A σ Kh) := by
   classical
   exact noProg_prepPre h A σ Kh
 
 omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F]
   [Inhabited F] in
+/-- `prepPre` of a `qA`-bounded forger makes at most `qA + 2` hash queries: the forger's round 1,
+`Φ` and `cₕ`. -/
 theorem prepPre_bound {qA : ℕ} (hA : A.Bounded qA) (σ : A.St) (Kh : F) :
     (prepPre (Ctx := Ctx) h A σ Kh).IsQueryBoundP (fun t => t.isLeft) (qA + 2) := by
   classical
@@ -96,6 +103,8 @@ theorem prepPre_bound {qA : ℕ} (hA : A.Bounded qA) (σ : A.St) (Kh : F) :
       (le_refl _)) (by omega)
 
 omit [DecidableEq Ctx] [DecidableEq M] [SampleableType F] [Inhabited F] in
+/-- `prepTail` of a `qA`-bounded forger makes at most `qA + 2 (d + 1)` hash queries: the
+forger's round 2 and the honest verification. -/
 theorem prepTail_bound {qA : ℕ} (hA : A.Bounded qA) (hpub : Fin π → PubTuple G)
     (μ : Fin π → F × F) (x : A.St × (Fin (d + 1) → F) × F × F) (fr : Bool) :
     (prepTail S h A hpub μ x fr).IsQueryBoundP (fun t => t.isLeft) (qA + (d + 1) * 2) := by
@@ -433,6 +442,9 @@ theorem seedRO_bro_caches (x : HDom d π F G Ctx M) (st : SeedState (HDom d π F
       simp
 
 omit [Field F] [AddCommGroup G] [Module F G] [Inhabited F] in
+/-- In a seeded run of `L.allM f` that returns `true`, `P b` holds of the final cache for every
+`b ∈ L`, provided every run of `f b` that returns `true` establishes `P b` and `P b` is kept when
+the cache grows. -/
 theorem allM_seedRO_true {β : Type} (f : β → OracleComp (PSpec (HDom d π F G Ctx M) F) Bool)
     (P : β → (HSpec d π F G Ctx M).QueryCache → Prop)
     (hP : ∀ b st, ∀ z ∈

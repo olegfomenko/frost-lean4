@@ -88,6 +88,8 @@ theorem restB_eq_F (p : A.St × Option (Fin (d + 1) → F)) :
 
 omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F]
   [Inhabited F] in
+/-- The block-form run `toCompB` is the run up to the forgery request, `toCompF`, followed by the
+forgery check `finQ`. -/
 theorem toCompB_eq_F : A.toCompB = A.toCompF >>= finQ A := by
   classical
   rw [toCompB_eq, Forger.toCompF, bind_assoc]
@@ -117,6 +119,8 @@ theorem isQueryBoundP_loopF_polyQ :
 
 omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F]
   [Inhabited F] in
+/-- After the KeyGen block, the run up to the forgery request makes no polynomial-sensitive query
+(`PolyQ`): no KeyGen block and no standalone release of the honest shares. -/
 theorem isQueryBoundP_restF_polyQ (p : A.St × Option (Fin (d + 1) → F)) :
     (A.restF p).IsQueryBoundP (PolyQ (A := A)) 0 := by
   classical

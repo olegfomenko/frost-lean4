@@ -65,12 +65,14 @@ theorem special_sound_copy {g X : G} {m m' mh c c' ch ch' : F}
 
 omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq Ctx]
   [DecidableEq M] [SampleableType F] in
+/-- A random-oracle query of a block computation makes no programming query. -/
 theorem noProg_bro (x : HDom d π F G Ctx M) : NoProg (bro (π := π) (Ctx := Ctx) (M := M) x) := by
   classical
   exact noProg_query x
 
 omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq Ctx]
   [DecidableEq M] [SampleableType F] in
+/-- A forger stage inside a block computation makes no programming query. -/
 theorem noProg_bstage {α : Type} (oa : OracleComp (HSpec d π F G Ctx M) α) : NoProg
     (bstage oa) := by
   classical
@@ -78,6 +80,7 @@ theorem noProg_bstage {α : Type} (oa : OracleComp (HSpec d π F G Ctx M) α) : 
 
 omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F] in
 open scoped Classical in
+/-- `L.allM f` makes no programming query if no `f x` does. -/
 theorem noProg_allM {D R β : Type} [SampleableType R]
     (f : β → OracleComp (PSpec D R) Bool) (hf : ∀ x, NoProg (f x)) :
     ∀ L : List β, NoProg (L.allM f)
@@ -97,12 +100,15 @@ theorem noProg_prepVerify (LJ : Fin (d + 1) → (Fin π → PubTuple G) × (Fin 
       NoProg.bind (noProg_bro _) fun _ => NoProg.pure _) _
 
 omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F] in
+/-- The part of a batch before the honest round-2 response, `prepPre`, makes no programming
+query. -/
 theorem noProg_prepPre (σ : A.St) (Kh : F) : NoProg (prepPre h A σ Kh) := by
   classical
   exact NoProg.bind (noProg_bstage _) fun _ => NoProg.bind (noProg_bro _) fun _ =>
       NoProg.bind (noProg_bro _) fun _ => NoProg.pure _
 
 omit [DecidableEq Ctx] [DecidableEq M] in
+/-- The part of a batch after the honest response, `prepTail`, makes no programming query. -/
 theorem noProg_prepTail (hpub : Fin π → PubTuple G) (μ : Fin π → F × F)
     (x : A.St × (Fin (d + 1) → F) × F × F) (fr : Bool) :
     NoProg (prepTail S h A hpub μ x fr) := by

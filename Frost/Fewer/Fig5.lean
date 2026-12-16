@@ -106,6 +106,7 @@ noncomputable def fill2 (len : ℕ) (s : St5 n π F G M × Ch (D5 n π F G M) F)
 
 omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
   [SampleableType F] in
+/-- A round-1 request `prep1 i` is addressed to an anchor exactly when `anc i` holds. -/
 theorem ancQ_prep1 (i : Fin n) : ancQ (π := π) (F := F) (G := G) (M := M) anc (.prep1 i) = anc i :=
   rfl
 
@@ -134,6 +135,9 @@ theorem sum_upd (f : Fin n → ℕ) (i : Fin n) (p : Fin n → Bool) :
 
 omit [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
   [SampleableType F] in
+/-- After round 1 of participant `i` (the state `st1'`), the anchors' batch counter `cntA` is one
+larger if `i` is an anchor and unchanged otherwise (for `π > 0`). `intertwinesL2` uses it to keep
+the counter in step with the anchors' list. -/
 theorem cntA_st1' (hπ : 0 < π) (st : St5 n π F G M) (i : Fin n) (sec : Secs π F) (Kh : F) :
     cntA anc (st1' st i sec Kh) = cntA anc st + if anc i then 1 else 0 := by
   unfold cntA st1'
@@ -145,6 +149,8 @@ theorem cntA_st1' (hπ : 0 < π) (st : St5 n π F G M) (i : Fin n) (sec : Secs �
 
 omit [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
   [SampleableType F] in
+/-- After round 1 of participant `i` (the state `st1'`), the other participants' batch counter
+`cntN` is one larger if `i` is not an anchor and unchanged otherwise (for `π > 0`). -/
 theorem cntN_st1' (hπ : 0 < π) (st : St5 n π F G M) (i : Fin n) (sec : Secs π F) (Kh : F) :
     cntN anc (st1' st i sec Kh) = cntN anc st + if anc i then 0 else 1 := by
   unfold cntN st1'
@@ -459,6 +465,9 @@ noncomputable def oa5L2 (A : Forger5 n π F G M) (ω : A.Tape) (sh : Fin n → F
   pure ⟨z.1.1, z.1.2.1, z.1.2.2, z.2.1, cv, Y + z.2.1.off.1 • S.g⟩
 
 omit [DecidableEq M] in
+/-- Without the fallback (`fb = false`), a request to the two-list honest participants
+`honest5L2` makes no coin query: the batch secrets come from the lists. So the two-list game is a
+computation on the random oracle alone (`flatL2`). -/
 theorem honest5L2_nocoin (sh : Fin n → F) (Y : G) (q : Q5 n π F G M)
     (s : St5 n π F G M × (List (Secs π F) × List (Secs π F))) :
     ((honest5L2 S e anc false sh Y q).run s).IsQueryBoundP (fun t => t.isLeft = true) 0 := by
@@ -841,6 +850,7 @@ structure Rel (sC : St5 n π F G M × (List (Secs π F) × List (Secs π F)))
 
 omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
   [SampleableType F] in
+/-- The output of `f <$> oa` against `H` is `f` of the output of `oa`, from any log `L`. -/
 theorem runH_map' {D α β : Type} [DecidableEq D] (H : D → F) (f : α → β)
     (oa : OracleComp (D →ₒ F) α) (L : List D) :
     (runH H (f <$> oa) L).1 = f (runH H oa L).1 := by
@@ -848,6 +858,8 @@ theorem runH_map' {D α β : Type} [DecidableEq D] (H : D → F) (f : α → β)
 
 omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
   [SampleableType F] in
+/-- Two states with the same part of participant `i` (`comp i`) and the same offsets have the same
+`canon i`. By `local5`, a request to `i` then runs alike on both. -/
 theorem canon_congr {i : Fin n} {a b : St5 n π F G M} (h : comp i a = comp i b)
     (ho : a.off = b.off) : canon i a = canon i b := by
   simp only [comp, Prod.mk.injEq] at h
@@ -856,6 +868,8 @@ theorem canon_congr {i : Fin n} {a b : St5 n π F G M} (h : comp i a = comp i b)
 
 omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
   [SampleableType F] in
+/-- The part of participant `j` after transplanting `i`'s part of `X` into `st` (`tr i st b X`):
+`X`'s part if `j = i`, and `st`'s part otherwise. -/
 theorem comp_tr (i j : Fin n) (st X : St5 n π F G M) (b : Bool) :
     comp j (tr i st b X) = if j = i then comp i X else comp j st := by
   by_cases h : j = i
@@ -1066,6 +1080,7 @@ theorem hstep (sh cs : Fin n → F) (Y : G) (hcs : ∀ i, anc i = true → cs i 
 
 omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
   [SampleableType F] in
+/-- The output of a run against `H` does not depend on the initial log. -/
 theorem runH_fst' {D α : Type} [DecidableEq D] (H : D → F) (oa : OracleComp (D →ₒ F) α)
     (L L' : List D) : (runH H oa L).1 = (runH H oa L').1 := by
   induction oa using OracleComp.inductionOn generalizing L L' with
@@ -1224,6 +1239,8 @@ theorem sim_bound {ι ι' α : Type} {spec : OracleSpec ι} {spec' : OracleSpec 
     · simp [ht]
 
 omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M] in
+/-- A simulation whose steps make no target query of kind `q` makes none in a whole run: the
+`0` case of `sim_bound`, with no hypothesis on the source computation. -/
 theorem sim_bound0 {ι ι' α : Type} {spec : OracleSpec ι} {spec' : OracleSpec ι'}
     (impl : QueryImpl spec (OracleComp spec')) (q : ι' → Prop) [DecidablePred q]
     (hstep : ∀ t, (impl t).IsQueryBoundP q 0) (oa : OracleComp spec α) :

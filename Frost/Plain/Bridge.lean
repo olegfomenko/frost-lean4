@@ -25,6 +25,8 @@ section generic
 variable {D ι σ α : Type} [DecidableEq D] {spec : OracleSpec ι}
 
 omit [Field F] in
+/-- If every step of the stateful handler `impl`, evaluated against `H` from any log, gives the
+result and state of the pure handler `implP`, then so does every simulated computation. -/
 theorem runH_sim_fst (H : D → F) (impl : QueryImpl spec (StateT σ (OracleComp (D →ₒ F))))
     (implP : QueryImpl spec (StateT σ Id))
     (hstep : ∀ t st L, (runH H ((impl t).run st) L).1 = ((implP t).run st : Id _))
@@ -39,6 +41,8 @@ theorem runH_sim_fst (H : D → F) (impl : QueryImpl spec (StateT σ (OracleComp
     rfl
 
 omit [Field F] in
+/-- An invariant `I` of the handler's state and the log that every step of `impl` preserves
+(evaluated against `H`) is preserved by every simulated computation. -/
 theorem runH_sim_inv (H : D → F) (impl : QueryImpl spec (StateT σ (OracleComp (D →ₒ F))))
     (I : σ → List D → Prop)
     (hstep : ∀ t st L, I st L →
@@ -53,6 +57,8 @@ theorem runH_sim_inv (H : D → F) (impl : QueryImpl spec (StateT σ (OracleComp
     simp only [simulateQ_bind, simulateQ_spec_query, StateT.run_bind, runH_bind]
     exact ih _ _ _ (hstep t st L hI)
 
+/-- A state invariant preserved by every step of a pure handler is preserved by every simulated
+computation. -/
 theorem sim_inv_id (implP : QueryImpl spec (StateT σ Id)) (I : σ → Prop)
     (hstep : ∀ t st, I st → I ((implP t).run st : Id _).2) (oa : OracleComp spec α) :
     ∀ st, I st → I ((simulateQ implP oa).run st : Id _).2 := by
@@ -112,6 +118,7 @@ noncomputable def respR (ns : Fin n → Fin K → F × F) (sh : Fin n → F) (i 
   (nonce ns i j).1 + (nonce ns i j).2 * ρ + lamS S B i * (sh i + δ) * c
 
 omit [DecidableEq G] [DecidableEq M] [Field F] [AddCommGroup G] [Module F G] in
+/-- A random-oracle query at `x`, evaluated against `H`, returns `H x` and logs `x` if it is new. -/
 theorem runH_hq [DecidableEq G] [DecidableEq M] (H : PD n G M → F) (x : PD n G M)
     (L : List (PD n G M)) :
     runH H (hq (F := F) x) L = (H x, if x ∈ L then L else L ++ [x]) := by
@@ -137,6 +144,9 @@ theorem runH_rq (H : PD n G M → F) (m : M) (B : CL n G) (l : Fin n) (L : List 
   · simp [hl]
 
 omit [AddCommGroup G] [Module F G] in
+/-- The binding-factor queries of the participants `xs`, evaluated against `H`: the result is the
+list of `H₁(ℓ, m, B)` (`0` outside the signing set), the binding point of every member of `xs` in
+the signing set is logged, and no point leaves the log. -/
 theorem runH_mapM_rq (H : PD n G M → F) (m : M) (B : CL n G) (xs : List (Fin n)) :
     ∀ L, (runH H (xs.mapM fun l => rq (F := F) m B l) L).1 =
         xs.map (fun l => if (B l).isSome then H (.inl (l, m, B)) else 0) ∧
@@ -161,6 +171,8 @@ theorem runH_rhoList (H : PD n G M → F) (m : M) (B : CL n G) (L : List (PD n G
     (runH H (rhoList (F := F) m B) L).1 = rhoOf H m B :=
   (runH_mapM_rq H m B _ L).1
 
+/-- Signing evaluated against `H` (from any log) is the pure `signP` with the commitments
+`cpair S ns` and the real responses `respR S ns sh`. -/
 theorem runH_signH (H : PD n G M → F) (sh : Fin n → F) (Y : G) (ns : Fin n → Fin K → F × F)
     (i : Fin n) (m : M) (B : CL n G) (st : PSt n F G M) (L : List (PD n G M)) :
     (runH H (signH S e sh Y ns i m B st) L).1 =
@@ -216,6 +228,8 @@ theorem oaGame_out (A : PForger n π F G M) (ω : A.Tape) (sh : Fin n → F) (Y 
     runH_pure]
 
 omit [AddCommGroup G] [Module F G] [DecidableEq G] [DecidableEq M] in
+/-- The entry of `rhoOf H m B` for participant `l` is `H₁(l, m, B)` if `l` is in the signing set and
+`0` otherwise. -/
 theorem rhoOf_getD (H : PD n G M → F) (m : M) (B : CL n G) (l : Fin n) :
     (rhoOf H m B).getD l 0 = if (B l).isSome then H (.inl (l, m, B)) else 0 := by
   unfold rhoOf
@@ -330,6 +344,7 @@ theorem gameP_recInv (g : G) (A : PForger n π F G M) (ω : A.Tape) (H : PD n G 
       (recInv_init e g H cp resp Y)
 
 omit [Field F] [AddCommGroup G] [Module F G] in
+/-- A run against `H` never removes a point from the log. -/
 theorem runH_log_mono {α : Type} (H : PD n G M → F) (oa : OracleComp (PH n F G M) α)
     (L : List (PD n G M)) : ∀ y ∈ L, y ∈ (runH H oa L).2 := by
   intro y hy

@@ -6,7 +6,7 @@ import Frost.ROM.SeedFacts
 
   `Couple mB mA pre post`: run against the lazy external oracle from any external cache satisfying
   `pre`, the mirrored computation `mB` has the distribution of `mA` on its result, and every
-  outcome satisfies `post`. The rules (`pure`, `bind`, `lift`, `mirror`, `seed`) let each step of
+  outcome satisfies `post`. The rules (`pure'`, `bind`, `lift`, `mirror`, `seed`) let each step of
   the DL reduction be coupled to the game's step by following its structure.
 -/
 
@@ -44,6 +44,9 @@ theorem pure' (a : α) {post : α → (D' →ₒ R).QueryCache → Prop}
   exact ⟨EvalDistEq.refl _, h Sc hS⟩
 
 omit [DecidableEq R] in
+/-- **The bind rule.** If `mB` and `mA` are coupled with postcondition `mid`, and for every
+result `a` the continuations `fB a` and `fA a` are coupled from `mid a` to `post`, then
+`mB >>= fB` and `mA >>= fA` are coupled from `pre` to `post`. -/
 theorem bind {mB : OracleComp (XSpec D' R) α} {mA : ProbComp α}
     {mid : α → (D' →ₒ R).QueryCache → Prop} {fB : α → OracleComp (XSpec D' R) β}
     {fA : α → ProbComp β} {post : β → (D' →ₒ R).QueryCache → Prop}
@@ -67,6 +70,8 @@ theorem bind {mB : OracleComp (XSpec D' R) α} {mA : ProbComp α}
     exact ((h₂ w.1) w.2 (s₁ w hw)).2 q hq
 
 omit [DecidableEq R] in
+/-- **The consequence rule.** A coupling still holds with a stronger precondition and a weaker
+postcondition. -/
 theorem mono {mB : OracleComp (XSpec D' R) α} {mA : ProbComp α}
     {pre' : (D' →ₒ R).QueryCache → Prop} {post post' : α → (D' →ₒ R).QueryCache → Prop}
     (h : Couple mB mA pre post) (hpre : ∀ Sc, pre' Sc → pre Sc)
@@ -94,6 +99,8 @@ theorem lift (m : ProbComp α) {post : α → (D' →ₒ R).QueryCache → Prop}
     exact h a ha Sc hS
 
 omit [DecidableEq R] in
+/-- **The map rule.** Applying the same function `f` to the results of both sides keeps the
+coupling, with any postcondition `post` such that `mid a Sc` implies `post (f a) Sc`. -/
 theorem map {mB : OracleComp (XSpec D' R) α} {mA : ProbComp α}
     {mid : α → (D' →ₒ R).QueryCache → Prop} (f : α → β) {post : β → (D' →ₒ R).QueryCache → Prop}
     (h : Couple mB mA pre mid) (hf : ∀ a Sc, mid a Sc → post (f a) Sc) :
@@ -173,12 +180,15 @@ theorem ProgAt.of_noProg {P : D → Prop} [DecidablePred P] {α : Type}
     · simp at h
 
 omit [DecidableEq D] [SampleableType R] [DecidableEq R] in
+/-- `ProgAt P` is closed under bind: if `oa` and every continuation `ob a` program only at
+`P`-points, so does `oa >>= ob`. -/
 theorem ProgAt.bind {P : D → Prop} [DecidablePred P] {α β : Type}
     {oa : OracleComp (PSpec D R) α} {ob : α → OracleComp (PSpec D R) β}
     (h₁ : ProgAt P oa) (h₂ : ∀ a, ProgAt P (ob a)) : ProgAt P (oa >>= ob) :=
   (isQueryBoundP_bind h₁ fun a _ => h₂ a).mono (by omega)
 
 omit [DecidableEq D] [SampleableType R] [DecidableEq R] in
+/-- A single programming query at a point `x` satisfying `P` is `ProgAt P`. -/
 theorem ProgAt.prog {P : D → Prop} [DecidablePred P] {x : D} (hx : P x) (v : R) :
     ProgAt P (liftM ((PSpec D R).query (.inr (x, v))) : OracleComp (PSpec D R) Bool) := by
   unfold ProgAt

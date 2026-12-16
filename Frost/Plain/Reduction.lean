@@ -26,6 +26,8 @@ section red
 
 variable [DecidableEq G] [DecidableEq M] [DecidableEq F] (S : Setup n F G Ctx) (e : Fin d ↪ Fin n)
 
+/-- The pair `(i, j)` with `j < K` has index `i K + j` below `n K`, so both of its challenges lie
+inside the challenge vector. -/
 theorem pidx_lt {K : ℕ} (i : Fin n) {j : ℕ} (hj : j < K) : i.val * K + j < n * K :=
   lt_of_lt_of_le (Nat.add_lt_add_left hj _)
       (by rw [← Nat.succ_mul]; exact Nat.mul_le_mul_right _ i.isLt)
@@ -80,6 +82,8 @@ noncomputable def ptsOf (chal : Fin (2 * (n * K) + 1) → G) (σ : Fin d → F) 
   (st.recs.map fun r => ptB S e chal σ r.i r.j r.B r.ρ r.c).toFinset
 
 omit [DecidableEq M] [DecidableEq F] in
+/-- The pure handler never removes a record: every record of `st` is still in the state after a
+run of `oa` from `st`. -/
 theorem implP_recs_mono (H : PD n G M → F) (cp : Fin n → ℕ → G × G)
     (resp : Fin n → ℕ → CL n G → F → F → F → F) (Y : G) {α : Type}
     (oa : OracleComp (PSp n π F G M) α) (st : PSt n F G M) :
@@ -113,6 +117,7 @@ theorem implP_recs_mono (H : PD n G M → F) (cp : Fin n → ℕ → G × G)
       unfold setOffH; split_ifs <;> exact this
 
 omit [DecidableEq M] [DecidableEq F] in
+/-- `ptsOf` is monotone: a state containing every record of `st` has every query point of `st`. -/
 theorem ptsOf_mono (chal : Fin (2 * (n * K) + 1) → G) (σ : Fin d → F) {st st' : PSt n F G M}
     (h' : ∀ r ∈ st.recs, r ∈ st'.recs) : ptsOf S e chal σ st ⊆ ptsOf S e chal σ st' := by
   intro P hP
@@ -142,7 +147,8 @@ noncomputable def solveP (chal : Fin (2 * (n * K) + 1) → G) (y : F) (σ : Fin 
     (wOf S e y σ b - b.ρ * dlogOf S.g (chalPair chal i j).2, dlogOf S.g (chalPair chal i j).2)
   | none, none => (dlogOf S.g (chalPair chal i j).1, dlogOf S.g (chalPair chal i j).2)
 
-/-- The points queried by `solveC`. -/
+/-- The points at which the reduction queries its discrete-log oracle to finish pair `(i, j)`
+(the queries of `solveC` in `Lazy.lean`; `solveP` is the same solving with the true logarithm). -/
 def compP (chal : Fin (2 * (n * K) + 1) → G) (r₁ r₂ : Option (Rec n F G M)) (i : Fin n)
     (j : ℕ) : Finset G :=
   match r₁, r₂ with
@@ -185,6 +191,7 @@ noncomputable def outB (A : PForger n π F G M) (ω : A.Tape) (chal : Fin (2 * (
     ∅ ∪ ptsOf S e chal σ z₁.2 ∪ ptsOf S e chal σ z₂.2 ∪ (allPairs K).biUnion fun p =>
       compP chal (findR z₁.2.recs p.1 p.2) (findR z₂.2.recs p.1 p.2) p.1 p.2)
 
+/-- A coin computation `p` run through `coinsI` is `p` itself, with the state `s` unchanged. -/
 theorem coinsI_sim {σ' α : Type} (p : ProbComp α) (s : σ') :
     (simulateQ (coinsI (σ := σ')) p).run s = (fun x => (x, s)) <$> p := by
   induction p using OracleComp.inductionOn with

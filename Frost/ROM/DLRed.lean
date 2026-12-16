@@ -32,6 +32,8 @@ def embS : HDom d π F G Ctx M → HDom d π F G Ctx M × G
 
 omit [Field F] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M]
   [SampleableType F] [Inhabited F] in
+/-- `embS` is injective: distinct game points are sent to distinct Schnorr points. The mirror and
+seed rules (`Couple.mirror`, `Couple.seed`) need this. -/
 theorem embS_injective :
     Function.Injective (embS (d := d) (π := π) (F := F) (G := G) (Ctx := Ctx) (M := M)) := by
   intro a b hab
@@ -144,6 +146,8 @@ noncomputable def simImplB :
 
 /-! ## Frame facts of the honest programs -/
 
+/-- A property that holds for every outcome of every continuation `f a` holds for every outcome
+of `oa >>= f`. -/
 theorem allSupp_bind {ι : Type} {spec : OracleSpec ι} {α β : Type} {oa : OracleComp spec α}
     {f : α → OracleComp spec β} {P : β → Prop} (h : ∀ a, ∀ z ∈ support (f a), P z) :
     ∀ z ∈ support (oa >>= f), P z := by
@@ -152,6 +156,7 @@ theorem allSupp_bind {ι : Type} {spec : OracleSpec ι} {α β : Type} {oa : Ora
   obtain ⟨a, -, hz⟩ := hz
   exact h a z hz
 
+/-- A property of `a` holds for every outcome of `pure a`. -/
 theorem allSupp_pure {ι : Type} {spec : OracleSpec ι} {α : Type} {a : α} {P : α → Prop}
     (h : P a) : ∀ z ∈ support (pure a : OracleComp spec α), P z := by
   intro z hz; simp only [support_pure, Set.mem_singleton_iff] at hz; subst hz; exact h
@@ -175,6 +180,8 @@ theorem frame_same (q : GQuery d π F G M) {s s' : HState d π F G M} (h1 : s'.s
   ⟨by rw [h1], fun hk hr => by rw [h3, h4]; exact hk (h2 ▸ hr), fun _ => h4⟩
 
 omit [DecidableEq Ctx] [Inhabited F] in
+/-- Every honest program of the simulator is an `HFrame` step: the signed messages only grow, the
+key relation `KInv` is kept, and only `kg1` and `kg2` change the broadcasts. -/
 theorem progWith_frame (q : GQuery d π F G M) (s : HState d π F G M) :
     ∀ z ∈ support (progWith (Ctx := Ctx) S h (simPrep1Prog S) (simSign2Prog S h) q s),
       HFrame q s z.2 := by
@@ -298,6 +305,7 @@ theorem progStep_couple {α : Type}
   exact hS.1.1.mono_P (signedOK_mono (hp _ _ hz))
 
 omit [Inhabited F] in
+/-- On a hash query `x`, the mirrored simulator is `progStepB` of the one-query program `ro x`. -/
 theorem simImplB_inl_run (x : HDom d π F G Ctx M) (st : XState d π F G Ctx M) :
     (simImplB S h hg (.inl x)).run st = progStepB (fun hs => (fun v => (v, hs)) <$> ro x) st := by
   change (do
@@ -308,6 +316,8 @@ theorem simImplB_inl_run (x : HDom d π F G Ctx M) (st : XState d π F G Ctx M) 
   simp [roImplB]
 
 omit [Inhabited F] in
+/-- On an honest step `q` other than signing round 1, the mirrored simulator is `progStepB` of the
+simulator's program for `q`. -/
 theorem simImplB_inr_run (q : GQuery d π F G M) (hq : ∀ m, q ≠ .sign1 m)
     (st : XState d π F G Ctx M) :
     (simImplB S h hg (.inr q)).run st =
@@ -343,6 +353,8 @@ theorem sign1P_couple (pt : G → M → Slot d F G → F → HDom d π F G Ctx M
   · exact Couple.pure' _ fun Sc hS => hS
 
 omit [Inhabited F] in
+/-- The simulator's signing round 1, `progSign1`, is the generic `sign1P` with the session point
+`sessPt`. -/
 theorem progSign1_eq_sign1P (m : M) :
     progSign1 (π := π) (Ctx := Ctx) S h hg m =
         sign1P S h (fun Y m sl hρ => sessPt S h hg Y m sl hρ) m := by
@@ -458,6 +470,8 @@ noncomputable def extKGB (pk : G) (st : EState d π F G Ctx M) :
   let v ← liftComp (Frost.DKG.Sim.simView S.g (ptsOf S h) pk) (BX d π F G Ctx M)
   kgFromViewB S h A Q N st pk v
 
+/-- The `ω`-game's KeyGen block `extKGW` samples the honest secret `x` and runs `extKGP` for the
+honest key `x • S.g`. -/
 theorem extKGW_eq (st : EState d π F G Ctx M) :
     extKGW S h A Q N st = (do
       let x ← ($ᵗ F : ProbComp F)
@@ -538,6 +552,8 @@ theorem extPrep0B_couple (σ : A.St) (st : EState d π F G Ctx M) :
   exact Couple.bind (Couple.lift _ fun _ _ Sc hS => hS) fun _ => Couple.pure' _ fun Sc hS => hS
 
 omit [Inhabited F] in
+/-- Signing round 1 with extracted keys, `sign1K`, is the generic `sign1P` with the session point
+`sessPtK` computed from the keys `ks`. -/
 theorem sign1K_eq_sign1P (ks : Fin (d + 1) → F × F) (m : M) :
     sign1K (π := π) (Ctx := Ctx) S h ks m =
       sign1P S h (fun Y m sl hρ => sessPtK (π := π) (Ctx := Ctx) h Y m ks sl hρ) m := by

@@ -139,6 +139,8 @@ section dom
 variable {Dh : Type} [DecidableEq Dh] (emb : D5 n π F G M → Dh)
 
 omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M] in
+/-- An outcome of `runE emb p` from `s` gives an outcome of the program: its answer and its
+program state are in the support of `p s.1`. -/
 theorem runE_mem {σ α : Type} (p : σ → OracleComp (RS5 n π F G M) (α × σ)) (s : σ × Ch Dh F) :
     ∀ z ∈ support ((runE emb p) s), (z.1, z.2.1) ∈ support (p s.1) := by
   intro z hz
@@ -148,6 +150,8 @@ theorem runE_mem {σ α : Type} (p : σ → OracleComp (RS5 n π F G M) (α × �
 
 omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
   [SampleableType F] [DecidableEq Dh] in
+/-- Coins lifted to the game's runtime `RS5` and translated by `embR` are the same coins lifted
+to the runtime on `Dh`. -/
 theorem simulateQ_embR_liftComp {α : Type} (p : ProbComp α) :
     simulateQ (embR (F := F) emb) (liftComp p (RS5 n π F G M)) = liftComp p (Rh Dh F) := by
   induction p using OracleComp.inductionOn with
@@ -205,6 +209,9 @@ theorem cnt_st1' (hπ : 0 < π) (st : St5 n π F G M) (i : Fin n) (sec : Secs π
   rw [this, Nat.add_div_right _ hπ]
 
 omit [DecidableEq F] [DecidableEq G] [DecidableEq M] in
+/-- Round 1 with coins on `Dh`, when its condition holds (`i` honest, no batch in progress): draw
+the batch secrets `sec` uniformly, query the random oracle at `emb (qThree (batch5 S sec))`, and
+move the honest state to `st1'` with the answer as round-1 value. -/
 theorem runE_prep1G (i : Fin n) (s : St5 n π F G M × Ch Dh F)
     (hc : i ∉ corrSet e ∧ s.1.pend i = none) :
     runE emb (prep1G S e (π := π) (M := M) i) s = (($ᵗ (Fin π → Sec F) : ProbComp _) >>= fun sec =>
@@ -227,6 +234,9 @@ section inter2
 variable {Dh : Type} [DecidableEq Dh] (emb : D5 n π F G M → Dh)
 
 omit [DecidableEq F] [DecidableEq G] [DecidableEq M] in
+/-- Round 1 with the secrets from the list (`fb = true`) on `Dh`, when its condition holds: take
+the secrets from `nextSecs`, query the random oracle at the batch's point, move the honest state
+to `st1'` with the answer as round-1 value, and drop the head of the list. -/
 theorem runE_prep1L (i : Fin n) (s : (St5 n π F G M × List (Secs π F)) × Ch Dh F)
     (hc : i ∉ corrSet e ∧ s.1.1.pend i = none) :
     runE emb (prep1L S e true i) s = (simulateQ (Dh →ₒ F).romImpl (simulateQ (embR emb)
@@ -320,6 +330,8 @@ theorem intertwinesL [Finite F] (hπ : 0 < π) (len : ℕ) (sh : Fin n → F) (Y
 end inter2
 
 omit [DecidableEq M] in
+/-- On every request but `prep1`, `honest5L` is `honest5` on the honest state; the list is
+unchanged. -/
 theorem honest5L_ne (fb : Bool) (sh : Fin n → F) (Y : G) (q : Q5 n π F G M) (hq : ∀ i, q ≠ .prep1 i)
     (s : St5 n π F G M × List (Secs π F)) :
     (honest5L S e fb sh Y q).run s = (fun z => (z.1, (z.2, s.2))) <$>

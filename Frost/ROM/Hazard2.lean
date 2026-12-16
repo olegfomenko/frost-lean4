@@ -17,6 +17,8 @@ open scoped ENNReal
 
 namespace Frost.ROM
 
+/-- A query bound for the predicate `p` is also a bound for any predicate `q` that implies `p`:
+fewer queries are counted. -/
 theorem isQueryBoundP_mono_pred {ι : Type} {spec : OracleSpec ι} {α : Type} {p q : ι → Prop}
     [DecidablePred p] [DecidablePred q] (hpq : ∀ t, q t → p t) {oa : OracleComp spec α} {n : ℕ}
     (h : oa.IsQueryBoundP p n) : oa.IsQueryBoundP q n := by

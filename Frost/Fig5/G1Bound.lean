@@ -103,6 +103,9 @@ section red
 variable [SampleableType F] [Fintype F] [Fintype G] [Fintype M]
 
 omit [DecidableEq G] [DecidableEq M] [DecidableEq F] [Fintype F] [Fintype G] [Fintype M] in
+/-- Monotonicity of an event over five independent draws: if `P` implies `Q` pointwise, the
+probability of `P` is at most that of `Q`. Used in `omdl_ge5` to pass from the good event to the
+reduction's success. -/
 theorem prEvent_mono5 {α₁ α₂ α₃ α₄ α₅ : Type} (m₁ : ProbComp α₁) (m₂ : ProbComp α₂)
     (m₃ : ProbComp α₃) (m₄ : ProbComp α₄) (m₅ : ProbComp α₅)
     (P Q : α₁ → α₂ → α₃ → α₄ → α₅ → Prop) (hPQ : ∀ a b c d e, P a b c d e → Q a b c d e) :

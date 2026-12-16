@@ -36,13 +36,7 @@ open Frost.Plain.PedPoP
 
 variable {F G M Ctx : Type} [Field F] [AddCommGroup G] [Module F G] {n d π K : ℕ} {α β : Type}
 
-section program
-
-variable [DecidableEq G] [DecidableEq M] (e : Fin d ↪ Fin n)
-
-variable [SampleableType F] [Fintype F] [Fintype G]
-
-end program
+/-! ## The PedPoP experiment for fixed signing hashes, as a seeded run -/
 
 section inner
 
@@ -50,6 +44,9 @@ variable [DecidableEq F] [DecidableEq G] [DecidableEq M] [Finite F] [SampleableT
   [Inhabited M] (S : Setup n F G Ctx) (e : Fin d ↪ Fin n) (h : Fin n)
 
 omit [DecidableEq F] [Finite F] [SampleableType F] [Inhabited M] [DecidableEq M] in
+/-- The honest proof challenges, evaluated eagerly. Against the KeyGen proof oracle `Hk` (signing
+hashes `Hp`), the queries of `hChal` for the participants `xs`, followed by `g`, have the output of
+`g` on the list of the values `Hk (hpt S a k i)` (`0` for corrupted `i`). -/
 theorem outH_hChal (Hp : IDom n π F G M → F) (Hk : KD n G → F) (a : Fin n → Fin (d + 1) → F)
     (k : Fin n → F) (xs : List (Fin n)) (g : List F → OracleComp (QH n π F G M) α) :
     outH Hk (subP Hp ((xs.mapM fun i => if i ∈ corrSet e then pure 0 else kq (M := M)
@@ -76,6 +73,10 @@ noncomputable def innerK [Fintype G] (A : PPForger n d π F G M) (ω : A.Tape)
   pure (outH (Sum.elim Hk Hp) (ppOA S e A ω a k nk.1 nk.2))
 
 omit [DecidableEq F] [SampleableType F] [Inhabited M] [DecidableEq G] [DecidableEq M] in
+/-- For honest `h`, the honest broadcasts of the PedPoP run with polynomials `aOf h f τ`, proof
+nonce `τ.μ - f 0 * τ.c` for `h` and challenges `τ.cT` with `τ.c` for `h` (masked) are the
+reduction's broadcasts `hbT`: `h`'s interpolated commitment is the commitment to `f`
+(`commitB_eq`), and its simulated proof is the honest one for that nonce. -/
 theorem hbOf_eq {A : PPForger n d π F G M} (hh : h ∉ corrSet e) (f : Fin (d + 1) → F)
     (τ : BTape A) :
     hbOf S e (aOf h f τ) (Function.update τ.kT h (τ.μ - f 0 * τ.c))
@@ -95,6 +96,9 @@ theorem hbOf_eq {A : PPForger n d π F G M} (hh : h ∉ corrSet e) (f : Fin (d +
     · simp [hi, aOf]
 
 omit [DecidableEq F] [Finite F] [SampleableType F] [Inhabited M] [DecidableEq M] in
+/-- The cache programming the honest proof points of the same PedPoP run (polynomials
+`aOf h f τ`, proof nonce `τ.μ - f 0 * τ.c` for `h`) with the challenges `τ.cT`, `τ.c` for `h`, is
+the reduction's programmed cache `c0T`. -/
 theorem cacheP_eq {A : PPForger n d π F G M} (f : Fin (d + 1) → F) (τ : BTape A) :
     cacheP e (hpt S (aOf h f τ) (Function.update τ.kT h (τ.μ - f 0 * τ.c)))
       (Function.update τ.cT h τ.c) = c0T S e h f τ := by
@@ -171,6 +175,8 @@ theorem innerK_eq [Fintype G] {A : PPForger n d π F G M} {q₁ q₂ qM qS : ℕ
   simp only [hpp]
   exact (bind_const_evalDistEq _ _).symm
 
+/-! ## The inner hop: the reduction wins or the extraction fails -/
+
 /-- The reduction's win, for fixed signing hashes. -/
 def BWin (A : PPForger n d π F G M) (Q N : ℕ) (f : Fin (d + 1) → F) (nk : NK n K F)
     (Hp : IDom n π F G M → F) (τ : BTape A) : Prop :=
@@ -184,6 +190,8 @@ noncomputable instance (A : PPForger n d π F G M) (Q N : ℕ) (f : Fin (d + 1) 
 
 omit [DecidableEq G] [DecidableEq M] [Finite F] [Inhabited M] [Field F] [AddCommGroup G]
   [Module F G] [DecidableEq F] in
+/-- Every tape that `seedRest A Q N ω aT` can draw has a main seed of length `Q` and rerun seeds of
+length `Q`. `inner_le` passes these lengths to `extFail_of_pp`. -/
 theorem mem_support_seedRest {A : PPForger n d π F G M} {Q N : ℕ} {ω : A.Tape}
     {aT : Fin n → Fin (d + 1) → F} {τ : BTape A} (hτ : τ ∈ support (seedRest A Q N ω aT)) :
     τ.u.length = Q ∧ ∀ v ∈ τ.vs, v.length = Q := by
@@ -221,6 +229,8 @@ theorem inner_le [Fintype F] [Fintype G] {A : PPForger n d π F G M} {q₁ q₂ 
   refine le_trans (le_of_eq ?_) this
   simp only [map_eq_bind_pure_comp, Function.comp_def, bind_assoc, pure_bind]
   rfl
+
+/-! ## Reordering the randomness of the two games -/
 
 omit [DecidableEq F] [DecidableEq M] [Finite F] [Inhabited M] [Field F] [AddCommGroup G]
   [Module F G] [DecidableEq G] in
@@ -369,6 +379,8 @@ theorem realGameB_evalDistEq [Fintype F] [Fintype G] [Fintype M] (A : PPForger n
     EvalDistEq.bind_right _ fun aT => ?_
   rw [map_eq_bind_pure_comp]
   exact EvalDistEq.refl _
+
+/-! ## The hop -/
 
 /-- **The hop to the trusted-dealer game.** -/
 theorem ppGame_le [Fintype F] [Finite G] [Finite M] {A : PPForger n d π F G M}

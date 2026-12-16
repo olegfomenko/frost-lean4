@@ -29,6 +29,8 @@ variable {F G Ctx M : Type} [Field F] [AddCommGroup G] [Module F G] {d π : ℕ}
   [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F]
   (S : Setup (d + 1) F G Ctx) (h : Fin (d + 1)) (hg : IsGenerator F S.g)
 
+/-! ## The early fill and program steps -/
+
 /-- The points of the programmed sessions. -/
 def progPts (gh : Ghost d π F G Ctx M) : List (HDom d π F G Ctx M) :=
   (gh.ses.filter (·.prog)).map (·.pt)
@@ -69,8 +71,11 @@ theorem fillEarly_progStep {α : Type} (p : HState d π F G M →
   exact romImpl_comp_swap (p st.1.2) (queryPts (progPts st.2)) st.1.1
     fun z _ c ↦ pure (z.1, ((c, z.2), st.2))
 
+/-! ## The handlers, one step at a time -/
 
 omit [Field F] [AddCommGroup G] [Module F G] in
+/-- `progStep` of the one-query program `ro x` is a lazy random-oracle query at `x` on the cache;
+the honest state and the ghost are unchanged. -/
 theorem progStep_ro (x : HDom d π F G Ctx M) (st : XState d π F G Ctx M) :
     progStep (fun hs => (fun v => (v, hs)) <$> ro x) st = (do
       let z ← ((OracleSpec.randomOracle (spec := HSpec d π F G Ctx M)) x).run st.1.1
@@ -123,6 +128,8 @@ theorem ghostImpl_run_inr (q : GQuery d π F G M) (hq : ∀ m, q ≠ .sign1 m)
 
 
 omit [Field F] [AddCommGroup G] [Module F G] in
+/-- On a hash query `x`, an analysis-game handler `hybridImpl prog sign1` is `progStep` of the
+one-query program `ro x`. -/
 theorem hybridImpl_run_inl (prog : (x : GQuery d π F G M) → HState d π F G M →
       OracleComp (RSpec d π F G Ctx M) (GQuery.Range x × HState d π F G M))
     (sign1 : M → StateT (XState d π F G Ctx M) ProbComp (Option F))
@@ -136,6 +143,8 @@ theorem hybridImpl_run_inl (prog : (x : GQuery d π F G M) → HState d π F G M
   simp [roImpl_run]
 
 omit [Field F] [AddCommGroup G] [Module F G] in
+/-- On an honest step `q` other than signing round 1, `hybridImpl prog sign1` is `progStep` of
+the program `prog q`. -/
 theorem hybridImpl_run_inr (prog : (x : GQuery d π F G M) → HState d π F G M →
       OracleComp (RSpec d π F G Ctx M) (GQuery.Range x × HState d π F G M))
     (sign1 : M → StateT (XState d π F G Ctx M) ProbComp (Option F))
@@ -149,11 +158,13 @@ theorem hybridImpl_run_inr (prog : (x : GQuery d π F G M) → HState d π F G M
   simp [progStep]
 
 omit [Field F] [AddCommGroup G] [Module F G] in
+/-- On signing round 1, `hybridImpl prog sign1` is `sign1 m`. -/
 theorem hybridImpl_run_sign1 (prog : (x : GQuery d π F G M) → HState d π F G M →
       OracleComp (RSpec d π F G Ctx M) (GQuery.Range x × HState d π F G M))
     (sign1 : M → StateT (XState d π F G Ctx M) ProbComp (Option F)) (m : M) :
     hybridImpl prog sign1 (.inr (.sign1 m)) = sign1 m := rfl
 
+/-! ## Cached points after the fill; collisions -/
 
 omit [Field F] [AddCommGroup G] [Module F G] in
 /-- After a random-oracle query at `x`, the cached points are the old ones and `x`. -/
@@ -218,6 +229,8 @@ theorem collides_iff (c : (HSpec d π F G Ctx M).QueryCache) (gh : Ghost d π F 
     · exact Or.inl hc
     · exact Or.inr ⟨g, hg, hp, rfl⟩
 
+/-! ## Signing round 1 under the early fill -/
+
 /-- The ghost game's signing round 1, unfolded. -/
 theorem ghostImpl_run_sign1 (m : M) (st : XState d π F G Ctx M) :
     (ghostImpl S h hg (.inr (.sign1 m))).run st =
@@ -259,6 +272,9 @@ theorem run_queryPts_snoc (xs : List (HDom d π F G Ctx M)) (x : HDom d π F G C
   refine bind_congr fun w => ?_
   cases b <;> simp [queryPts, ro]
 
+/-- Signing round 1 with bookkeeping, `sign1With`, unfolded: after KeyGen and with a tuple
+available, query `H_ρ`, compute the session point, apply `act` to the cache unless the point
+collides, open the session and append the ghost record. -/
 theorem sign1With_run
     (act : (HSpec d π F G Ctx M).QueryCache → Slot d F G → HDom d π F G Ctx M →
       ProbComp (HSpec d π F G Ctx M).QueryCache) (m : M) (st : XState d π F G Ctx M) :
@@ -343,6 +359,7 @@ theorem fillEarly_sign1 (m : M) (st : XState d π F G Ctx M) :
         _ = _ := by simp only [K, newHs, X, ρpt, hr]
   · simp [hr]
 
+/-! ## Hop (b): the ghost game and the early game -/
 
 /-- **Hop (b), step-wise**: the early fill intertwines the ghost game with the early game. -/
 theorem intertwines_ghost_early :
@@ -392,6 +409,7 @@ theorem ghost_early_evalDist {α : Type} (oa : OracleComp (Spec d π F G Ctx M) 
   rw [hfill] at key
   simpa [map_eq_bind_pure_comp] using key
 
+/-! ## Hop (a): the real game and the ghost game -/
 
 /-- **Hop (a)**: the ghost bookkeeping is passive, so the ghost game has the real game's output
 distribution. -/

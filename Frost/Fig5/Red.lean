@@ -7,10 +7,10 @@ import Frost.Plain.PedPoP.Valid
 
   The reduction gets `m + 1` challenges: `X` (the group key) and one challenge per honest nonce
   (`d` or `e`) of a fresh honest tuple. It runs the hybrid `G1` itself: it samples the random oracle
-  lazily on every point but the honest nonces, and answers a nonce point `Hs(i, b, Ks', k, d | e)`
-  by
-  its **position** among the nonce points seen so far (`seedStep` over the naturals): the nonce
-  commitment is the challenge at that position. Each completed session costs one discrete-log
+  lazily on every point but the honest nonces, and answers a nonce point
+  `Hs(i, b, Ks', k, d | e)` by its **position** among the nonce points seen so far (`seedStep`
+  over the naturals): the nonce commitment is the challenge at that position. Each completed
+  session costs one discrete-log
   query at `D + ρ E + (λ c) • shareG X σ i`. It runs the forger twice (local fork at the forgery's
   `H₂` point), the second run continuing the position assignment of the first, and solves every
   challenge.
@@ -46,9 +46,12 @@ def roR (o : Oth n π NB F G M) : OracleComp (RSp n π NB F G M) F := roD o
 /-- The reduction's state. -/
 abbrev RSt (n π NB : ℕ) (F G M : Type) := St1 n π NB F G M × PS n π NB F
 
-/-- The points of `Oth`. -/
+/-- A point of `Oth`: a hash point of the real game. -/
 def oF (x : D5 n π F G M) : Oth n π NB F G M := .inl x
+/-- A point of `Oth`: the round-1 value `Hk(i, b)` of batch `b` of participant `i`. -/
 def oK (i : Fin n) (b : Fin NB) : Oth n π NB F G M := .inr (.inl (i, b))
+/-- A point of `Oth`: a batch secret `Hs(i, b, K, k, c)` other than the two nonces (the VRF keys
+and the proof nonces, `c : Fin 4`). -/
 def oO (i : Fin n) (b : Fin NB) (K : Fin n → F) (k : Fin π) (c : Fin 4) : Oth n π NB F G M :=
   .inr (.inr (i, b, K, k, c))
 

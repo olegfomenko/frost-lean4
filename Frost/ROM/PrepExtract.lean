@@ -71,6 +71,7 @@ theorem optAll_spec {α : Type} {n : ℕ} {f : Fin n → Option α} {g : Fin n �
   cases h
   simp
 
+/-- `optAll f` is defined when every entry of `f` is. -/
 theorem optAll_isSome {α : Type} {n : ℕ} {f : Fin n → Option α} (hf : ∀ j, (f j).isSome) :
     (optAll f).isSome := by
   simp [optAll, hf]

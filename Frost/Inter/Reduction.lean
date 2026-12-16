@@ -176,6 +176,9 @@ noncomputable def oaRI (A : IForger n π F G M) (ω : A.Tape) (xs : Fin (2 * (n 
   oaI S e A ω (shareF S e (xs 0) σ) (xs 0 • S.g) (nsI xs τ) κ
 
 omit [Fintype G] [Fintype M] [SampleableType F] in
+/-- Against a fixed function `H`, the output of the real game for the reduction's secrets (`oaRI`)
+is the result `resPI` of the reduction's pure run `runPI` on the challenges `xs i • g`
+(`oaI_out`, then `runPI_eq`). `outBI_good` uses it for both runs of the fork. -/
 theorem outH_oaRI [Finite M] [Finite G] (hinj : Function.Injective (· • S.g : F → G))
     (A : IForger n π F G M)
     (ω : A.Tape) (H : IDom n π F G M → F) (xs : Fin (2 * (n * K) + 1) → F) (σ : Fin d → F)

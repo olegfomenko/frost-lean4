@@ -432,12 +432,16 @@ theorem isQueryBoundP_prepSeg_kg2 (σ : A.St) :
               isQueryBoundP_pure _ _ _).mono (by omega)).mono (by omega)).mono
                 (by omega)).mono (by omega)).mono (by omega)
 
+/-- A batch step of the empty-seed game `extImplK0`: after KeyGen it is the batch block
+`extPrep0`, before KeyGen it is the batch step of `simPImpl`, lifted. -/
 theorem extImplK0_prep_run (σ : A.St) (st : EState d π F G Ctx M) :
     (extImplK0 S h hg A Q N (.inr (.inr (.prep σ)))).run st =
       if st.1.1.1.2.ready then extPrep0 S h A Q N σ st
       else (liftExt (simPImpl S h hg A (.inr (.inr (.prep σ))))).run st := rfl
 
 omit [Inhabited F] in
+/-- Before KeyGen has finished (`ready = false`), the batch step of `simPImpl` is the signing
+simulator `simImpl` run on the forger's batch segment `A.prepSeg σ`, counted as one step. -/
 theorem liftExt_simP_prep_notReady (σ : A.St) (st : EState d π F G Ctx M)
     (hr : ¬st.1.1.1.2.ready = true) :
     (liftExt (simPImpl S h hg A (.inr (.inr (.prep σ))))).run st =
@@ -448,6 +452,9 @@ theorem liftExt_simP_prep_notReady (σ : A.St) (st : EState d π F G Ctx M)
         ite_eq_right hr]
   rfl
 
+/-- On an honest step `q` other than signing round 1, the empty-seed game `extImplK0` runs the
+signing simulator `simImpl`, counted as one step; if `q` is `Standalone` it also marks the
+extraction as failed. -/
 theorem extImplK0_inr_inl (q : GQuery d π F G M) (hq : ∀ m, q ≠ .sign1 m) :
     extImplK0 S h hg A Q N (.inr (.inl q)) =
       if Standalone q then failExt (liftExt (liftAux (simImpl S h hg (.inr q))))
@@ -520,6 +527,8 @@ noncomputable def extImplW :
     else extKGW S h A Q N st
   | t => extImplK0 S h hg A Q N t
 
+/-- Two handlers that agree on every query satisfying `good` simulate alike any computation that
+makes only `good` queries. -/
 theorem simulateQ_congr_good {ι : Type} {spec : OracleSpec ι} {σ α : Type}
     (impl₁ impl₂ : QueryImpl spec (StateT σ ProbComp)) (good : ι → Prop) [DecidablePred good]
     (h : ∀ t, good t → impl₁ t = impl₂ t) (oa : OracleComp spec α)
@@ -538,6 +547,8 @@ theorem simulateQ_congr_good {ι : Type} {spec : OracleSpec ι} {σ α : Type}
 
 omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F]
   [Inhabited F] in
+/-- A forger stage lifted into the block form makes only hash queries, so it makes no query
+satisfying a predicate `p` that no hash query satisfies. -/
 theorem isQueryBoundP_liftHB {α : Type} (oa : OracleComp (HSpec d π F G Ctx M) α)
     (p : (SpecB d π F G Ctx M A.St).Domain → Prop) [DecidablePred p] (hp : ∀ x, ¬p (.inl x)) :
     (liftHB A oa).IsQueryBoundP p 0 := by
@@ -585,12 +596,15 @@ def Forger.restB (p : A.St × Option (Fin (d + 1) → F)) :
 
 omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F]
   [Inhabited F] in
+/-- The block-form run `toCompB` is the KeyGen block followed by `restB`. -/
 theorem toCompB_eq : A.toCompB = bq A .kg >>= A.restB := by
   simp only [Forger.toCompB]
   congr 1
 
 omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F]
   [Inhabited F] in
+/-- After the KeyGen block, the block-form run makes no polynomial-sensitive query (`PolyQ`): no
+KeyGen block and no standalone release of the honest shares. -/
 theorem isQueryBoundP_restB_polyQ (p : A.St × Option (Fin (d + 1) → F)) :
     (A.restB p).IsQueryBoundP (PolyQ (A := A)) 0 := by
   classical

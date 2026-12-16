@@ -21,6 +21,8 @@ variable {F G Ctx M : Type} [Field F] [AddCommGroup G] [Module F G] {d π : ℕ}
   [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F]
   (S : Setup (d + 1) F G Ctx) (h : Fin (d + 1)) (hg : IsGenerator F S.g)
 
+/-! ## The state map `toCbar` -/
+
 /-- The honest secrets of the analysis game corresponding to the simulator's: `d = z̄ - c̄ s`. -/
 def toCbarSec (s : F) (x : NonceSecrets F) : NonceSecrets F :=
   { x with d := x.zbar - x.cbar * s, zbar := 0 }
@@ -46,6 +48,7 @@ theorem toCbarH_of_empty (hs : HState d π F G M) (hsl : hs.slots = []) (hp : hs
   simp only [toCbarH, hsl, hp, List.map_nil, Option.map_none]
   rw [← hsl, ← hp]
 
+/-! ## The real programs and signing round 1 commute with the state map -/
 
 omit [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
   [SampleableType F] in
@@ -167,6 +170,7 @@ theorem progSign1_toCbar (m : M) (st : XState d π F G Ctx M) :
       · simp only [map_pure, toCbar, pure_bind]; rfl
   · simp [hrd, toCbar]
 
+/-! ## Preprocessing round 1: the change of variables `d = z̄ - c̄ sₕ` -/
 
 omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq Ctx]
   [DecidableEq M] [SampleableType F] in
@@ -242,6 +246,7 @@ theorem prep1_dom (st : XState d π F G Ctx M)
   · have hr' : (toCbarH st.1.2).ready = false := by simpa [toCbarH] using hrd
     simp [progStep, progWith, hr', hrd, toCbar]
 
+/-! ## The invariant `InvD` and signing round 2 -/
 
 omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [SampleableType F] in
 /-- Verified corrupted `ρₗ` are the ones determined by the VRF keys. -/
@@ -347,6 +352,7 @@ theorem sign2_dom (sid : ℕ) (ρ : Fin (d + 1) → F) (st : XState d π F G Ctx
       · simp [ho, toCbarH]
   · simp [hrd]
 
+/-! ## The simulator preserves the invariant -/
 
 /-- What a session contributes to the invariant: its tuple, message and binding hash. -/
 def Session.key (ss : Session F M) : ℕ × M × F := (ss.slot, ss.m, ss.hρ)
@@ -738,6 +744,7 @@ theorem bad_simImpl : QueryImpl.PreservesInv (simImpl S h hg)
       rw [simImpl, hybridImpl_run_inr _ _ q hq1] at hz
       rw [(progStep_support _ st hz).1]; exact hbad
 
+/-! ## Hop (d): domination until a programming collision -/
 
 omit [DecidableEq Ctx] in
 theorem progWith_sim_eq (q : GQuery d π F G M) (hq1 : q ≠ .prep1)
@@ -805,6 +812,8 @@ open Frost.DKG
 variable {F G Ctx M : Type} [Field F] [AddCommGroup G] [Module F G] {d π : ℕ}
   [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F]
   (S : Setup (d + 1) F G Ctx) (h : Fin (d + 1)) (hg : IsGenerator F S.g)
+
+/-! ## The signing simulation from the initial state -/
 
 /-- The initial analysis state. -/
 def XState.init : XState d π F G Ctx M := ((∅, HState.init), Ghost.init)

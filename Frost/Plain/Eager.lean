@@ -36,14 +36,19 @@ def runH (H : D → F) (oa : OracleComp (D →ₒ F) α) : List D → α × List
     (fun a L => (a, L))
     (fun x _ r L => r (H x) (if x ∈ L then L else L ++ [x])) oa
 
+/-- A run of a pure computation returns its value and leaves the log unchanged. -/
 @[simp] theorem runH_pure (H : D → F) (a : α) (L : List D) :
     runH H (pure a : OracleComp (D →ₒ F) α) L = (a, L) := rfl
 
+/-- A run answers a query at `x` with `H x`, appends `x` to the log if it is new, and continues
+with the continuation. -/
 @[simp] theorem runH_query_bind (H : D → F) (x : D) (k : F → OracleComp (D →ₒ F) α)
     (L : List D) :
     runH H ((liftM (OracleSpec.query (spec := D →ₒ F) x) : OracleComp (D →ₒ F) F) >>= k) L =
       runH H (k (H x)) (if x ∈ L then L else L ++ [x]) := rfl
 
+/-- A run of `oa >>= ob` is the run of `oa` followed by the run of `ob` on its output, starting from
+the log that `oa` left. -/
 theorem runH_bind (H : D → F) (oa : OracleComp (D →ₒ F) α) (ob : α → OracleComp (D →ₒ F) β)
     (L : List D) :
     runH H (oa >>= ob) L = runH H (ob (runH H oa L).1) (runH H oa L).2 := by
@@ -192,10 +197,12 @@ def phiR (oa : OracleComp (D →ₒ F) α) (j : ℕ) (p : (D → F) × F) : (D �
   | some x => (Function.update p.1 x p.2, p.1 x)
   | none => p
 
+/-- If the log has no `j`-th point, resampling at position `j` leaves `H` unchanged. -/
 theorem rs_of_none (oa : OracleComp (D →ₒ F) α) {j : ℕ} {H : D → F} (hx : (logH H oa)[j]? = none)
     (c : F) : rs oa j H c = H := by
   simp [rs, hx]
 
+/-- If the `j`-th logged point is `x`, resampling at position `j` sets the answer at `x` to `c`. -/
 theorem rs_of_some (oa : OracleComp (D →ₒ F) α) {j : ℕ} {H : D → F} {x : D}
     (hx : (logH H oa)[j]? = some x) (c : F) : rs oa j H c = Function.update H x c := by
   simp [rs, hx]
@@ -355,6 +362,8 @@ noncomputable def pairS (S : ProbComp σ) : ProbComp (σ × (D → F)) :=
   S >>= fun s => ($ᵗ (D → F) : ProbComp _) >>= fun H => pure (s, H)
 
 omit [DecidableEq D] in
+/-- The probability of an event over a secret and a uniform function, rewritten over the single
+draw `pairS S`. -/
 theorem pr2_eq (S : ProbComp σ) (P : σ → (D → F) → Prop) :
     Pr{let s ← S; let H ← ($ᵗ (D → F) : ProbComp _)}[P s H] =
       Pr{let z ← pairS S}[P z.1 z.2] := by
@@ -489,6 +498,8 @@ theorem localFork [Fintype F] (S : ProbComp σ) (oa : σ → OracleComp (D →�
 
 /-! ## Collisions -/
 
+/-- An independent uniform value equals a given optional value with probability at most
+`1/|F|`. -/
 theorem prEvent_some_eq_uniform_le {γ : Type} [Fintype F] (mx : ProbComp γ) (f : γ → Option F) :
     Pr{let z ← mx; let c ← ($ᵗ F : ProbComp F)}[f z = some c] ≤ (Fintype.card F : ℝ≥0∞)⁻¹ := by
   classical
@@ -611,6 +622,10 @@ theorem runH_fst (H : D → F) (oa : OracleComp (D →ₒ F) α) (L L' : List D)
   | query_bind x k ih => simp only [runH_query_bind]; exact ih _ _ _
 
 omit [Fintype D] [SampleableType F] in
+/-- Running `oa` with the answer at `x` overridden by `c` (`ovImpl x c`) against `H` gives the
+output of running `oa` against `Function.update H x c`, for any starting logs `L` and `L'`. Every
+point the first run logs is in `L` or in the second run's log, and every point other than `x`
+that the second run adds to `L'` is in the first run's log. -/
 theorem runH_ov (H : D → F) (x : D) (c : F) (oa : OracleComp (D →ₒ F) α) :
     ∀ L L', (runH H (simulateQ (ovImpl x c) oa) L).1 = (runH (Function.update H x c) oa L').1 ∧
       (∀ y ∈ (runH H (simulateQ (ovImpl x c) oa) L).2,
@@ -756,6 +771,8 @@ theorem crossCollision [Fintype F] (S : ProbComp σ) (oa : σ → OracleComp (D 
 def merge (c : (D →ₒ F).QueryCache) (H : D → F) : D → F := fun x => (c x).getD (H x)
 
 omit [Fintype D] [SampleableType F] in
+/-- Caching the answer `v` at an uncached point `x` changes the merged function exactly as
+updating `H` at `x` to `v` does. -/
 theorem merge_cacheQuery (c : (D →ₒ F).QueryCache) (H : D → F) {x : D} (hx : c x = none)
     (v : F) : merge (c.cacheQuery x v) H = merge c (Function.update H x v) := by
   funext y

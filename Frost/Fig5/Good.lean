@@ -64,6 +64,9 @@ noncomputable def hdeR : DEp n π NB F → F :=
 noncomputable def hR : D1 n π NB F G M → F := Sum.elim Kf (hdeR S e Kf xs σ A ω c')
 
 omit [DecidableEq F] [DecidableEq G] [DecidableEq M] in
+/-- The forger's run in the reduction is its run in the game with shares `shareF S e (xs 0) σ` and
+group key `xs 0 • S.g`: `csB e σ` are the corrupted shares and `shareG` the verification shares
+of that share vector. -/
 theorem mainR_eq :
     mainR S e xs σ A ω = A.main ω (corrupt e (shareF S e (xs 0) σ)) (xs 0 • S.g)
       (fun i => shareF S e (xs 0) σ i • S.g) := by
@@ -133,14 +136,20 @@ def Good5 (H : D1 n π NB F G M → F) (c' : F) : Prop :=
 
 variable (Kf : Oth n π NB F G M → F) (c' : F)
 
+/-- The output of the analysis run `oaG` against `hR` is the result `resP1` of the reduction's
+first run `run₁`. -/
 theorem outH_oaG₁ : outH (hR S e Kf xs σ A ω c') (oaG S e (NB := NB) A ω xs σ) =
     resP1 S (hR S e Kf xs σ A ω c') (xs 0 • S.g) (run₁ S e Kf xs σ A ω).1 := by
   unfold oaG; rw [oa1_out, run₁_eq S e Kf xs σ A ω c']
 
+/-- The forgery's `H₂` point `tgt1` of the analysis run `oaG` against `hR` is `xR`, the forgery's
+point in the reduction's first run. -/
 theorem tgt_oaG : tgt1 (outH (hR S e Kf xs σ A ω c') (oaG S e (NB := NB) A ω xs σ)) =
     .inl (xR S e Kf xs σ A ω) := by
   rw [outH_oaG₁]; rfl
 
+/-- The output of the analysis run `oaG` against `hR` changed to `c'` at the forgery's point `xR`
+is the result `resP1` of the reduction's second run `run₂`. -/
 theorem outH_oaG₂ : outH (Function.update (hR S e Kf xs σ A ω c') (.inl (xR S e Kf xs σ A ω)) c')
     (oaG S e (NB := NB) A ω xs σ) =
     resP1 S (Function.update (hR S e Kf xs σ A ω c') (.inl (xR S e Kf xs σ A ω)) c') (xs 0 • S.g)

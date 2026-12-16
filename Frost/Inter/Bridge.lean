@@ -165,6 +165,10 @@ theorem runH_allM (H : IDom n π F G M → F) (Φ : F) (Ks : Fin n → F)
     · have hd := decide_eq_false h1
       rw [ite_eq_right (by rw [hd]; simp), hd, Bool.false_and, runH_pure]
 
+/-- One request of the real game against a fixed function `H`: the answer and new state of `gameI`
+evaluated by `runH H` (from any log `L`) are those of the pure handler `implPI` with the real
+tuple data `honR` and the real responses `respRI`. It is the step hypothesis of `runH_sim_fst` in
+`oaI_out`. -/
 theorem runH_gameStepI (H : IDom n π F G M → F) (sh : Fin n → F) (Y : G)
     (ns : Fin n → Fin K → F × F × F × F) (ks : Fin n → Fin K → F × F)
     (t : (ISp n π F G M).Domain) (st : ISt n F G M) (L : List (IDom n π F G M)) :

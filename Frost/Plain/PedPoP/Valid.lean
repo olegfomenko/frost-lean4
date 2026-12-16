@@ -17,6 +17,7 @@ open Frost.DKG Frost.Plain Frost.ROM
 
 variable {D F α : Type} [DecidableEq D] [Zero F]
 
+/-- A seeded step keeps every cached answer. -/
 theorem seedStep_cache_mono (x : D) (st : SeedState D F) {y : D} {v : F} (hy : st.1 y = some v) :
     (seedStep x st).2.1 y = some v := by
   unfold seedStep
@@ -28,6 +29,7 @@ theorem seedStep_cache_mono (x : D) (st : SeedState D F) {y : D} {v : F} (hy : s
     | nil => simp [QueryCache.cacheQuery_of_ne _ _ hne, hy]
     | cons w rest => simp [QueryCache.cacheQuery_of_ne _ _ hne, hy]
 
+/-- After a seeded step at `x`, the cache holds at `x` the answer that the step returned. -/
 theorem seedStep_cache_self (x : D) (st : SeedState D F) :
     (seedStep x st).2.1 x = some (seedStep x st).1 := by
   unfold seedStep
@@ -38,6 +40,7 @@ theorem seedStep_cache_self (x : D) (st : SeedState D F) :
     | nil => simp
     | cons w rest => simp
 
+/-- A seeded run keeps every cached answer. -/
 theorem runSeed_cache_mono (oa : OracleComp (D →ₒ F) α) :
     ∀ (st : SeedState D F) {y : D} {v : F}, st.1 y = some v → (runSeed oa st).2.1 y = some v := by
   induction oa using OracleComp.inductionOn with
@@ -51,6 +54,7 @@ theorem runSeed_cache_mono (oa : OracleComp (D →ₒ F) α) :
 def LogInv (c0 : (D →ₒ F).QueryCache) (st : SeedState D F) : Prop :=
   ∀ y, (st.1 y).isSome → c0 y = none → y ∈ st.2.2
 
+/-- A seeded step preserves `LogInv c0`. -/
 theorem logInv_seedStep (c0 : (D →ₒ F).QueryCache) (x : D) (st : SeedState D F)
     (hI : LogInv c0 st) : LogInv c0 (seedStep x st).2 := by
   rcases st with ⟨cache, seed, lg⟩
@@ -72,6 +76,8 @@ theorem logInv_seedStep (c0 : (D →ₒ F).QueryCache) (x : D) (st : SeedState D
         simp only [QueryCache.cacheQuery_of_ne _ _ hyx] at hy ⊢
         exact List.mem_append_left _ (hI y hy hc)
 
+/-- A seeded run preserves `LogInv c0`: every point cached at its end and not in `c0` is in the
+final log, if this held at its start. -/
 theorem logInv_runSeed (c0 : (D →ₒ F).QueryCache) (oa : OracleComp (D →ₒ F) α) :
     ∀ st, LogInv c0 st → LogInv c0 (runSeed oa st).2 := by
   induction oa using OracleComp.inductionOn with
@@ -81,6 +87,7 @@ theorem logInv_runSeed (c0 : (D →ₒ F).QueryCache) (oa : OracleComp (D →ₒ
     rw [runSeed_query_bind]
     exact ih _ _ (logInv_seedStep c0 x st hI)
 
+/-- A seeded step extends the log by at most one point. -/
 theorem seedStep_log_length (x : D) (st : SeedState D F) :
     (seedStep x st).2.2.2.length ≤ st.2.2.length + 1 := by
   unfold seedStep
@@ -88,6 +95,8 @@ theorem seedStep_log_length (x : D) (st : SeedState D F) :
   | some w => simp
   | none => cases st.2.1 <;> simp
 
+/-- A seeded run of a computation making at most `n` queries extends the log by at most `n`
+points. -/
 theorem runSeed_log_length (oa : OracleComp (D →ₒ F) α) :
     ∀ n, oa.IsQueryBoundP (fun _ => True) n → ∀ st : SeedState D F,
       (runSeed oa st).2.2.2.length ≤ st.2.2.length + n := by

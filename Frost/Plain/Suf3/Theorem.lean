@@ -117,6 +117,8 @@ theorem tsSuf3u_split (hcT : c = T) (A : PForger n π F G M) :
   exact hm.trans hor
 
 omit [DecidableEq G] [DecidableEq M] [DecidableEq F] [Fintype G] [Fintype M] in
+/-- A draw whose value is not used can be dropped: `X >>= fun _ => pure y` is distributed as
+`pure y`. -/
 theorem bind_const_pureB {β γ : Type} (X : ProbComp β) (y : γ) :
     (X >>= fun _ => pure y) =ᵈ (pure y : ProbComp γ) := by
   let : MeasurableSpace γ := ⊤
@@ -126,6 +128,7 @@ theorem bind_const_pureB {β γ : Type} (X : ProbComp β) (y : γ) :
   rw [OracleComp.evalDist_map_const]; simp
 
 omit [DecidableEq G] [DecidableEq M] [DecidableEq F] [Fintype G] [Fintype M] in
+/-- The same before any computation `c`: `X >>= fun _ => c` is distributed as `c`. -/
 theorem bind_const_evalDistEqB {β γ : Type} (X : ProbComp β) (c : ProbComp γ) :
     (X >>= fun _ => c) =ᵈ c := by
   have e1 : (X >>= fun _ => c) = (X >>= fun _ => c >>= fun y => pure y) := by simp

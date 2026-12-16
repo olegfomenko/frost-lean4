@@ -42,20 +42,28 @@ noncomputable def evalKD (g : G) (Kf : D → F) {α : Type}
       | .inr P, r => r (dlogOf (F := F) g P) (insert P T)) oa
 
 omit [DecidableEq D] in
+/-- `evalKD` of a result: it is returned with the recorded set `T` of discrete-log queries
+unchanged. -/
 @[simp] theorem evalKD_pure (g : G) (Kf : D → F) {α : Type} (a : α) (T : Finset G) :
     evalKD g Kf (pure a : OracleComp (CSpecD D F G) α) T = (a, T) := rfl
 
 omit [DecidableEq D] in
+/-- `evalKD` of a hash query `roD y` followed by `k`: the query is answered by `Kf y` and the
+recorded set is unchanged. -/
 theorem evalKD_ro_bind (g : G) (Kf : D → F) {α : Type} (y : D)
     (k : F → OracleComp (CSpecD D F G) α) (T : Finset G) :
     evalKD g Kf (roD y >>= k) T = evalKD g Kf (k (Kf y)) T := rfl
 
 omit [DecidableEq D] in
+/-- `evalKD` of a discrete-log query `dlD P` followed by `k`: the query is answered by the true
+logarithm `dlogOf g P`, and `P` is added to the recorded set. -/
 theorem evalKD_dl_bind (g : G) (Kf : D → F) {α : Type} (P : G)
     (k : F → OracleComp (CSpecD D F G) α) (T : Finset G) :
     evalKD g Kf (dlD P >>= k) T = evalKD g Kf (k (dlogOf g P)) (insert P T) := rfl
 
 omit [DecidableEq D] in
+/-- `evalKD` of a bind: evaluate `oa` from `T`, then the continuation on its result, starting from
+the set of points `oa` recorded. -/
 theorem evalKD_bind (g : G) (Kf : D → F) {α β : Type} (oa : OracleComp (CSpecD D F G) α)
     (ob : α → OracleComp (CSpecD D F G) β) (T : Finset G) :
     evalKD g Kf (oa >>= ob) T = evalKD g Kf (ob (evalKD g Kf oa T).1) (evalKD g Kf oa T).2 := by

@@ -81,6 +81,8 @@ theorem progv_perm {A B : List ((Fin π → KT G) × F)} (h : A.Perm B) (hA : (A
 /-! ## Runs -/
 
 omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M] in
+/-- The output of a stateful simulation is a possible output of the computation: every outcome of
+`(simulateQ impl oa).run s` has its first component in the support of `oa`. -/
 theorem mem_support_run_fst {ι : Type} {spec : OracleSpec ι} {σ α : Type}
     (impl : QueryImpl spec (StateT σ ProbComp)) (oa : OracleComp spec α) :
     ∀ s, ∀ z ∈ support ((simulateQ impl oa).run s), z.1 ∈ support oa := by
@@ -105,6 +107,7 @@ def pendE (st : St5 n π F G M) (i : Fin n) : Option ((Fin π → KT G) × F) :=
   | none => none
 
 omit [DecidableEq F] [DecidableEq G] [DecidableEq M] in
+/-- The pending batches `pendPts` are the `filterMap` of `pendE` over the participants. -/
 theorem pendPts_eq (st : St5 n π F G M) : pendPts S st = (List.finRange n).filterMap (pendE S st) :=
   rfl
 
@@ -380,6 +383,9 @@ theorem f2_prep1 (NB : ℕ) (s : S2 n π F G M) (hs : ¬ bad2 S NB s) (i : Fin n
     · rfl
 
 omit [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M] in
+/-- G2's round 1 when its condition holds (`i` honest, no batch in progress, `nxt i < π · NB`):
+it draws the secrets `sec` and the round-1 value `Kh` uniformly and moves the honest state to
+`st1' s.1 i sec Kh`, leaving the cache and the programmed batches unchanged. -/
 theorem prep1G2_eq (NB : ℕ) (i : Fin n) (s : S2 n π F G M)
     (hc : i ∉ corrSet e ∧ s.1.pend i = none ∧ s.1.nxt i < π * NB) :
     prep1G2 e (π := π) (M := M) NB i s = (($ᵗ (Fin π → Sec F) : ProbComp _) >>= fun sec =>
@@ -400,6 +406,9 @@ theorem prep1G_run0 (i : Fin n) (s : St5 n π F G M × C5 n π F G M)
     StateT.run_pure, pure_bind, hq5, simulateQ_spec_query, OracleSpec.romImpl_apply_inr]
   rfl
 
+/-- **Round 1 is dominated.** From a state `s` without `bad2`, the probability that G2's `prep1 i`
+ends without `bad2` in an outcome that satisfies `Q` when read through `f2` is at most the
+probability of `Q` after G0's `prep1G` from `f2 S s`. This is the `prep1` case of `dom2`. -/
 theorem prep1_dom (NB : ℕ) (i : Fin n) (s : S2 n π F G M) (hs : ¬ bad2 S NB s)
     (Q : Option F × (St5 n π F G M × C5 n π F G M) → Prop) :
     Pr{let z ← prep1G2 e (π := π) (M := M) NB i s}[Q (z.1, f2 S z.2) ∧ ¬ bad2 S NB z.2] ≤
@@ -488,6 +497,7 @@ theorem prep1_dom (NB : ℕ) (i : Fin n) (s : S2 n π F G M) (hs : ¬ bad2 S NB 
 /-! ## `bad2` is preserved -/
 
 omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [SampleableType F] in
+/-- A batch has a programmed value exactly when it is a key of the list. -/
 theorem progOf_isSome (A : List ((Fin π → KT G) × F)) (Kb : Fin π → KT G) :
     (progOf A Kb).isSome ↔ Kb ∈ A.map Prod.fst := by
   unfold progOf
@@ -495,6 +505,8 @@ theorem progOf_isSome (A : List ((Fin π → KT G) × F)) (Kb : Fin π → KT G)
   simp [List.mem_map]
 
 omit [DecidableEq M] [DecidableEq F] [Field F] [AddCommGroup G] [Module F G] [SampleableType F] in
+/-- A point has a programmed value in `A` or in `B` exactly when it is the `H₃` point `qThree Kb`
+of a key `Kb` of `A ++ B`. -/
 theorem progv_or_isSome (A B : List ((Fin π → KT G) × F)) (x : D5 n π F G M) :
     ((progv A x).isSome ∨ (progv B x).isSome) ↔
       ∃ Kb, x = qThree Kb ∧ Kb ∈ (A ++ B).map Prod.fst := by
@@ -543,6 +555,9 @@ theorem bad2_mono (NB : ℕ) (s s' : S2 n π F G M)
   · exact Or.inr (Or.inr ⟨i, hi.trans (hn i)⟩)
 
 omit [SampleableType F] [DecidableEq F] [DecidableEq G] [DecidableEq M] in
+/-- Round 2 moves a batch from pending to programmed: for any outcome `y` of G0's `prep2G` from
+`st`, the programmed batches with `newProg S st i` appended, followed by the pending batches of
+`y.2`, are a permutation of `prog ++ pendPts S st`; and `nxt` does not change. -/
 theorem prep2_perm (i : Fin n) (Ks : Fin n → F) (st : St5 n π F G M)
     (y : Option ((Fin π → PT G) × (Fin π → F × F)) × St5 n π F G M)
     (hy : y ∈ support (prep2G S i Ks st)) (prog : List ((Fin π → KT G) × F)) :
@@ -666,6 +681,8 @@ theorem impl2_preserves :
     exact run2_bad S NB _ s (fun y hy => hq5_keep S _ _ y hy) hb z hz
 
 omit [DecidableEq M] in
+/-- The game's handler on a hash query `x`: the random-oracle query `hq5 x`, with the honest state
+unchanged. -/
 theorem game5_inl (x : D5 n π F G M) :
     (game5 S e (π := π) (M := M) sh Y (.inl x)).run = fun st => (fun c => (c, st)) <$> hq5 x := by
   funext st

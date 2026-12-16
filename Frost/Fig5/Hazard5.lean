@@ -576,6 +576,7 @@ theorem size_step (t : (SF5 n π F G M).Domain) (s : St1 n π NB F G M × C1 n �
 
 omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
   [SampleableType F] in
+/-- Every computation makes zero queries that satisfy the always-false predicate. -/
 theorem isQueryBoundP_false {ι : Type} {spec : OracleSpec ι} {α : Type} (oa : OracleComp spec α) :
     oa.IsQueryBoundP (fun _ => ¬ True) 0 := by
   induction oa using OracleComp.inductionOn with

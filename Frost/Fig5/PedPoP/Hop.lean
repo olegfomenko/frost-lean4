@@ -37,13 +37,7 @@ open Frost.Plain.PedPoP
 
 variable {F G M Ctx : Type} [Field F] [AddCommGroup G] [Module F G] {n d π : ℕ} {α β : Type}
 
-section program
-
-variable [DecidableEq G] [DecidableEq M] (e : Fin d ↪ Fin n)
-
-variable [SampleableType F] [Fintype F] [Fintype G]
-
-end program
+/-! ## The PedPoP experiment as a seeded run -/
 
 section inner
 
@@ -51,6 +45,9 @@ variable [DecidableEq F] [DecidableEq G] [DecidableEq M] [Finite F] [SampleableT
   [Inhabited M] (S : Setup n F G Ctx) (e : Fin d ↪ Fin n) (h : Fin n)
 
 omit [DecidableEq F] [Finite F] [SampleableType F] [Inhabited M] [DecidableEq M] in
+/-- The honest proof challenges against a fixed proof oracle `Hk`: in the eager run of the
+substituted computation, the proof queries over `xs` (`0` for a corrupted participant) return
+the values `Hk (hpt S a k i)`, and the continuation `g` runs on that list. -/
 theorem outH_hChal (Hp : D5 n π F G M → F) (Hk : KD n G → F) (a : Fin n → Fin (d + 1) → F)
     (k : Fin n → F) (xs : List (Fin n)) (g : List F → OracleComp (QH5 n π F G M) α) :
     outH Hk (subP Hp ((xs.mapM fun i => if i ∈ corrSet e then pure 0 else kq (M := M)
@@ -77,6 +74,9 @@ noncomputable def innerK [Fintype G] (A : PPForger5 n d π F G M) (ω : A.Tape)
   pure (outH (Sum.elim Hk Hp) (ppOA5L S e A ω a k L))
 
 omit [DecidableEq F] [SampleableType F] [Inhabited M] [DecidableEq G] [DecidableEq M] in
+/-- `h`'s simulated proof is a real one. For an honest `h`, the honest broadcasts `hbOf` for the
+polynomials `aOf h f τ`, the proof nonces `τ.kT` with `h`'s set to `τ.μ - f 0 * τ.c`, and the
+challenges `τ.cT` with `h`'s set to `τ.c` are the reduction's broadcasts `hbT`. -/
 theorem hbOf_eq {A : PPForger5 n d π F G M} (hh : h ∉ corrSet e) (f : Fin (d + 1) → F)
     (τ : BTape A) :
     hbOf S e (aOf h f τ) (Function.update τ.kT h (τ.μ - f 0 * τ.c))
@@ -96,6 +96,9 @@ theorem hbOf_eq {A : PPForger5 n d π F G M} (hh : h ∉ corrSet e) (f : Fin (d 
     · simp [hi, aOf]
 
 omit [DecidableEq F] [Finite F] [SampleableType F] [Inhabited M] [DecidableEq M] in
+/-- The cache `cacheP` that programs the honest proof points (polynomials `aOf h f τ`, nonces
+`τ.kT` with `h`'s set to `τ.μ - f 0 * τ.c`) with the challenges `τ.cT`, `h`'s set to `τ.c`, is
+the reduction's programmed cache `c0T`. -/
 theorem cacheP_eq {A : PPForger5 n d π F G M} (f : Fin (d + 1) → F) (τ : BTape A) :
     cacheP e (hpt S (aOf h f τ) (Function.update τ.kT h (τ.μ - f 0 * τ.c)))
       (Function.update τ.cT h τ.c) = c0T S e h f τ := by
@@ -170,6 +173,8 @@ theorem innerK_eq [Fintype G] {A : PPForger5 n d π F G M} {q₁ q₂ qM qS : �
   simp only [hpp]
   exact (bind_const_evalDistEq _ _).symm
 
+/-! ## The inner hop -/
+
 /-- The reduction's win, for fixed signing hashes. -/
 def BWin (A : PPForger5 n d π F G M) (Q N : ℕ) (f : Fin (d + 1) → F) (L : List (Secs π F))
     (Hp : D5 n π F G M → F) (τ : BTape A) : Prop :=
@@ -183,6 +188,7 @@ noncomputable instance (A : PPForger5 n d π F G M) (Q N : ℕ) (f : Fin (d + 1)
 
 omit [DecidableEq G] [DecidableEq M] [Finite F] [Inhabited M] [Field F] [AddCommGroup G]
   [Module F G] [DecidableEq F] in
+/-- Every tape drawn by `seedRest` has a main seed of length `Q` and rerun seeds of length `Q`. -/
 theorem mem_support_seedRest {A : PPForger5 n d π F G M} {Q N : ℕ} {ω : A.Tape}
     {aT : Fin n → Fin (d + 1) → F} {τ : BTape A} (hτ : τ ∈ support (seedRest A Q N ω aT)) :
     τ.u.length = Q ∧ ∀ v ∈ τ.vs, v.length = Q := by
@@ -220,6 +226,8 @@ theorem inner_le [Fintype F] [Fintype G] {A : PPForger5 n d π F G M} {q₁ q₂
   refine le_trans (le_of_eq ?_) this
   simp only [map_eq_bind_pure_comp, Function.comp_def, bind_assoc, pure_bind]
   rfl
+
+/-! ## The two games, reordered -/
 
 omit [DecidableEq F] [DecidableEq M] [Finite F] [Inhabited M] [Field F] [AddCommGroup G]
   [Module F G] [DecidableEq G] in
@@ -341,6 +349,8 @@ theorem realGameB_evalDistEq [Fintype F] [Fintype G] [Fintype M] (A : PPForger5 
     EvalDistEq.bind_right _ fun aT => ?_
   rw [map_eq_bind_pure_comp]
   exact EvalDistEq.refl _
+
+/-! ## The hop -/
 
 /-- **The hop to the trusted-dealer list game.** -/
 theorem ppGame_le [Fintype F] [Finite G] [Finite M] (hπ : 0 < π) {A : PPForger5 n d π F G M}

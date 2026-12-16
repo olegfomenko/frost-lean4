@@ -271,6 +271,9 @@ variable [Fintype G] [Fintype M]
 
 include he' in
 omit [Fintype G] [Fintype M] [DecidableEq M] [DecidableEq F] in
+/-- **The reduction's game is the real game** (the analogue of `runP_eq`), when `e'` extends `e`:
+the dealer's polynomial is the one through `(0, xs 0)`, the corrupted shares `σ` and the anchors'
+values `xsAnc xs`, and the nonces are `nsOf (xsMain xs)`. -/
 theorem runPA_eq (hinj : Function.Injective (· • S.g : F → G)) (A : PForger n π F G M)
     (ω : A.Tape) (H : PD n G M → F) (xs : Fin (2 * (n * K) + m + 1) → F) (σ : Fin c → F) :
     runPA S e e' A ω H (fun i => xs i • S.g) σ =

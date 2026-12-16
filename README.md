@@ -130,15 +130,25 @@ Known problems in FROST and related proofs (KG20's own gaps, ROS and Drijvers et
 keys, key bias, identifier and commitment-list checks, adaptive security) and how this
 formalization handles each are listed in [`docs/KnownPitfalls.md`](docs/KnownPitfalls.md).
 
-The plan is in [`PLAN.md`](PLAN.md); the step-by-step map from the paper to Lean is in
-[`docs/PaperMap.md`](docs/PaperMap.md).
+**New to the repository? Start with [`docs/Overview.md`](docs/Overview.md)**: what the repository
+contains and where to begin. [`docs/Theorems.md`](docs/Theorems.md) quotes the main statements and
+explains every symbol, [`docs/ProofGuide.md`](docs/ProofGuide.md) walks through each proof with
+the lemma and file for every step, and [`docs/ReadingLean.md`](docs/ReadingLean.md) explains the
+notation and naming conventions. This README is the complete list of claims and restrictions.
+
+The step-by-step map from the paper to Lean is in [`docs/PaperMap.md`](docs/PaperMap.md); the
+working notes of each phase are the `PLAN*.md` files.
 
 ## Build
 
 ```
 lake exe cache get     # Mathlib cache (first build only)
 lake build             # library, test vectors and axiom audit
+python3 scripts/gen_docs.py --check   # generated docs and quoted statements are current
 ```
+
+The documentation in `docs/` is also built into a site for GitHub Pages with mdBook (`book.toml`,
+`.github/workflows/docs.yml`; see [`docs/README.md`](docs/README.md)).
 
 Lean `v4.36.0`, VCVio `v4.36.0`. The first build compiles the VCVio modules used (about 2 min).
 
@@ -521,6 +531,10 @@ These hold for every hash function and **any** number of corruptions:
   * shares not transferring to another message;
   * the pair deleted in the state `signShare` returns, and the same request then refused;
   * non-signers and identity commitments refused.
+* `Tests/Instances.lean`: the main unforgeability theorems (`plainFrost_omdl`, `frostInter_omdl`,
+  `frostFig5_omdl`, `plainFrostPedPoP_omdl`, `theorem1_dlogFree`) applied to the toy setup
+  (`ZMod 101`, three participants) and a forger that asks nothing. Every instance argument and
+  hypothesis is supplied, so the hypotheses of these theorems can be met together.
 * `Tests/AxiomAudit.lean`:
   * `#assert_axioms` on every headline theorem, by name;
   * `#assert_all_axioms Frost`: the same check on every declaration of every `Frost` module, so a

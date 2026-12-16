@@ -17,6 +17,8 @@ variable {F G Ctx M : Type} [Field F] [AddCommGroup G] [Module F G] {d π : ℕ}
   (S : Setup (d + 1) F G Ctx) (h : Fin (d + 1)) (hg : IsGenerator F S.g)
   (A : Forger d π F G Ctx M) (Q N : ℕ)
 
+/-! ## Cache growth of a step -/
+
 /-- The per-step cache growth of the `ω`-game and of the CDH games. -/
 def KW (qA : ℕ) : ℕ := (2 * qA + 2 * d + 5) + (qA + d + 2) + (2 * qA + 3) * (2 * d + 5)
 
@@ -43,6 +45,8 @@ theorem kgExtract0_csize {qA : ℕ} (hA : A.Bounded qA) (c₁ : (HSpec d π F G 
   exact lazyP_csize_le _ _ hnp (kgComp_bound S h A hA hb) c₁ _ hy
 
 omit [Inhabited F] [SampleableType F] in
+/-- The second half of signing round 1, `sign1Post`, adds at most one point (the programmed
+session point) to the cache `z.2` left by the `H_ρ` query. -/
 theorem sign1Post_csize (ks : Fin (d + 1) → F × F) (m : M) (sl : Slot d F G)
     (x : XState d π F G Ctx M) (z : F × (HSpec d π F G Ctx M).QueryCache) :
     csize (sign1Post S h ks m sl x z).2.1.1 ≤ csize z.2 + 1 := by
@@ -52,6 +56,7 @@ theorem sign1Post_csize (ks : Fin (d + 1) → F × F) (m : M) (sl : Slot d F G)
   · exact csize_cacheQuery_le _ _ _
 
 omit [Field F] [AddCommGroup G] [Module F G] [Inhabited F] in
+/-- One query to the lazy random oracle adds at most one point to the cache. -/
 theorem ro_csize (x : HDom d π F G Ctx M) (c : (HSpec d π F G Ctx M).QueryCache) :
     ∀ z ∈ support (((HSpec d π F G Ctx M).randomOracle x).run c), csize z.2 ≤ csize c + 1 := by
   intro z hz
@@ -173,6 +178,8 @@ theorem W_csize {qA : ℕ} (hA : A.Bounded qA) (t : (SpecB d π F G Ctx M A.St).
           unfold KW; omega))
         (simSeg_csize S h hg _ _ (prepSeg_bound A hA σ) st.1.1) z hz
 
+/-! ## The step bookkeeping `StepF` -/
+
 /-- A step's bookkeeping: one more step, at most `KW` new cached points, at most one new ghost
 session. -/
 def StepF (qA : ℕ) (st st' : EState d π F G Ctx M) : Prop :=
@@ -195,6 +202,8 @@ theorem wrap_stepF {α : Type} {qA : ℕ} (m : StateT (XState d π F G Ctx M) Pr
   obtain ⟨v', ⟨w, hw, rfl⟩, rfl⟩ := hz
   obtain ⟨h1, h2⟩ := hm w hw
   exact ⟨rfl, h1.trans (add_le_add le_rfl hn), Or.inl (by simp [h2])⟩
+
+/-! ## Ghost sessions: only signing round 1 adds one -/
 
 omit [Inhabited F] in
 theorem sign1K_ghost (ks : Fin (d + 1) → F × F) (m : M) (x : XState d π F G Ctx M) :
@@ -282,6 +291,10 @@ theorem prepSeg_noBad (σ : A.St) : (A.prepSeg σ).IsQueryBoundP (fun t => ¬Pre
                   isQueryBoundP_pure _ _ _).mono (by omega)).mono (by omega)).mono
                     (by omega)).mono (by omega)).mono (by omega)
 
+/-! ## `StepF` for the batches and for the `ω`-game -/
+
+/-- A batch `extPrepF` (honest values transformed by `f`) is a `StepF` step: the step counter
+grows by one, the cache by at most `KW qA` points, and at most one ghost session is added. -/
 theorem extPrepF_stepF {qA : ℕ} (hA : A.Bounded qA)
     (f : (Fin π → F × F × F × F) → Fin π → F × F × F × F) (σ : A.St) (st : EState d π F G Ctx M) :
     ∀ z ∈ support (extPrepF S h A Q N f σ st), StepF qA st z.2 := by
@@ -292,6 +305,8 @@ theorem extPrepF_stepF {qA : ℕ} (hA : A.Bounded qA)
   exact ⟨rfl, hc.trans (add_le_add le_rfl (by exact_mod_cast (show 2 * qA + 2 * d + 5 ≤
     KW (d := d) qA by unfold KW; omega))), Or.inl rfl⟩
 
+/-- The reduction's batch `extPrepU` is a `StepF` step: the step counter grows by one, the cache
+by at most `KW qA` points, and at most one ghost session is added. -/
 theorem extPrepU_stepF {qA : ℕ} (hA : A.Bounded qA) (U V : G) (k : ℕ) (σ : A.St)
     (st : EState d π F G Ctx M) :
     ∀ z ∈ support (extPrepU S h A Q N U V k σ st), StepF qA st z.2 := by
@@ -356,6 +371,8 @@ theorem W_stepF {qA : ℕ} (hA : A.Bounded qA) (t : (SpecB d π F G Ctx M A.St).
           unfold KW; omega))
         (fun y hy => ⟨simSeg_csize S h hg _ _ (prepSeg_bound A hA σ) st.1.1 y hy,
           simSeg_ghost S h hg PrepSegQ prepSegQ_not_sign1 _ (prepSeg_noBad A σ) st.1.1 y hy⟩) z hz
+
+/-! ## Frames: what a step keeps of the ghost, the slots and the sessions -/
 
 /-- The honest public tuple of a slot matches its secret `e`. -/
 def HP (sl : Slot d F G) : Prop := (sl.pub h).E = sl.sec.e • S.g

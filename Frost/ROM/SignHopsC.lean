@@ -22,6 +22,8 @@ variable {F G Ctx M : Type} [Field F] [AddCommGroup G] [Module F G] {d π : ℕ}
   [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F]
   (S : Setup (d + 1) F G Ctx) (h : Fin (d + 1)) (hg : IsGenerator F S.g)
 
+/-! ## The deferred-sampling fill -/
+
 /-- The effective challenge that tuple `j` must carry because its session was programmed. -/
 noncomputable def derivedC (st : XState d π F G Ctx M) (j : ℕ) : Option F :=
   match st.2.ses[j]? with
@@ -94,6 +96,7 @@ theorem derivedC_eq_of_le (st z : XState d π F G Ctx M) (hgh : z.2 = st.2)
       simp [hp, hv, hle hv]
     · simp [hp]
 
+/-! ## Setting the `c̄` fields commutes with the real programs -/
 
 omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
   [SampleableType F] in
@@ -215,6 +218,8 @@ theorem realProg_setC (q : GQuery d π F G M) (hq : ∀ m, q ≠ .sign1 m) (hq1 
 
 
 omit [DecidableEq Ctx] in
+/-- A real honest program other than signing round 1, preprocessing round 1 and the
+preprocessing verification (`prep3`) leaves the list of usable tuples unchanged. -/
 theorem realProg_slots (q : GQuery d π F G M) (hq : ∀ m, q ≠ .sign1 m) (hq1 : q ≠ .prep1)
     (hq3 : ∀ LJ, q ≠ .prep3 LJ) (hs : HState d π F G M) :
     ∀ w ∈ support (realProg (Ctx := Ctx) S h q hs), w.2.slots = hs.slots := by
@@ -275,6 +280,7 @@ theorem realProg_slots (q : GQuery d π F G M) (hq : ∀ m, q ≠ .sign1 m) (hq1
       simp at hw; simp [hw]
     · simp at hw; simp [hw]
 
+/-! ## Hop (c) for program steps that keep the tuples -/
 
 omit [Field F] [AddCommGroup G] [Module F G] in
 /-- What a program step can change: the cache grows, the ghost is unchanged, and the honest state
@@ -313,8 +319,11 @@ theorem fillC_progStep {α : Type} (p : HState d π F G M →
           (derivedC_eq_of_le S h st z.2 hgh hle hst)]
     _ = _ := (fillCn_progStep p _ _ st (hcomm _)).evalDist_eq
 
+/-! ## Hop (c) for preprocessing round 1 -/
 
 omit [Field F] [AddCommGroup G] [Module F G] in
+/-- A uniform sample `samp X` of an honest program, run with `romImpl`, is a uniform sample and
+leaves the cache unchanged. -/
 theorem run_samp (X : Type) [SampleableType X] (c : (HSpec d π F G Ctx M).QueryCache) :
     (simulateQ (OracleSpec.romImpl (HSpec d π F G Ctx M)) (samp X)).run c =
       (fun x => (x, c)) <$> ($ᵗ X) := by
@@ -402,6 +411,7 @@ theorem prep1_step (st : XState d π F G Ctx M) (hst : ProgCached st) :
                 _ = _ := OracleComp.evalDist_bind_const _ _
       · simp [progStep, fillCn, fillC, realProg, progWith, hr]
 
+/-! ## Hop (c) for the preprocessing verification -/
 
 /-- The slot samples `cs` below `n`, then the pending samples `cp` at `n, …, n + π - 1`. -/
 def combine (n : ℕ) (cs : ℕ → F) (cp : Fin π → F) : ℕ → F := fun j =>
@@ -607,6 +617,7 @@ theorem prep3_step (LJ : Fin (d + 1) → (Fin π → PubTuple G) × (Fin π → 
   · simp only [progStep, fillC, fillCn, realProg, setC_ready, hr, Bool.false_eq_true, ite_false,
       simulateQ_pure, StateT.run_pure, pure_bind, bind_assoc]
 
+/-! ## Hop (c) for signing round 1 -/
 
 omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F] in
 /-- The honest Lagrange coefficient is nonzero: identifiers are nonzero and distinct. -/
@@ -810,8 +821,11 @@ theorem sign1_step [Finite F] (m : M) (st : XState d π F G Ctx M) (hinv : InvC 
             · simp [t, hjn]
   · simp [hr]
 
+/-! ## The early game preserves the invariant `InvC` -/
 
 omit [DecidableEq Ctx] in
+/-- With the real signing round 2 (`sign2Prog`), `progWith` differs from the real programs only at
+preprocessing round 1: for `q ≠ .prep1` it is `realProg S h q`. -/
 theorem progWith_sign2
     (p1 : HState d π F G M → OracleComp (RSpec d π F G Ctx M) (F × HState d π F G M))
     (q : GQuery d π F G M) (hq : q ≠ .prep1) :
@@ -971,8 +985,11 @@ theorem invC_earlyImpl : QueryImpl.PreservesInv (earlyImpl S h hg)
       rw [earlyImpl, hybridImpl_run_inr _ _ q hq] at hz
       exact invC_progStep _ (realProg_next S h q hq) st hinv z hz
 
+/-! ## Hop (c) -/
 
 omit [Field F] [AddCommGroup G] [Module F G] in
+/-- On an honest step `q` other than signing round 1, the handler `hybridImpl prog sign1` is
+`progStep (prog q)` (`hybridImpl_run_inr` as an equation of handlers). -/
 theorem hybridImpl_inr_eq (prog : (x : GQuery d π F G M) → HState d π F G M →
       OracleComp (RSpec d π F G Ctx M) (GQuery.Range x × HState d π F G M))
     (sign1 : M → StateT (XState d π F G Ctx M) ProbComp (Option F))
