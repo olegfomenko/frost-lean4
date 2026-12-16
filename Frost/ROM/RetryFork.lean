@@ -103,7 +103,8 @@ theorem prEvent_main_reps_le {β : Type} (f : OracleComp spec β) (p : β → Pr
     _ ≤ _ := mul_one_sub_pow_le _ hp1 N
 
 /-- The same bound after any common draw. -/
-theorem prEvent_source_main_reps_le {α β : Type} (source : OracleComp spec α) (f : α → OracleComp spec β)
+theorem prEvent_source_main_reps_le {α β : Type} (source : OracleComp spec α)
+    (f : α → OracleComp spec β)
     (p : β → Prop) (N : ℕ) :
     Pr{let x ← source; let a ← f x; let bs ← reps (f x) N}[p a ∧ ∀ b ∈ bs, ¬ p b] ≤
       ((N : ℝ≥0∞) + 1)⁻¹ := by
@@ -129,12 +130,10 @@ theorem prEvent_reps_exists_le {β : Type} (f : OracleComp spec β) (q : β → 
       simp only [c, reps, prEvent_norm, List.mem_cons, exists_eq_or_imp]
     have h1 := prEvent_bind_and_eq_mul f (fun _ => reps f N) (fun _ => True) q
       (fun _ => prEvent_true_eq_one _)
-    have h2 := prEvent_bind_and_eq_mul f (fun _ => reps f N) (fun bs => ∃ b ∈ bs, q b)
-      (fun _ => True) (fun _ => rfl)
     have e1 : Pr{let r ← c}[q r.1] = Pr{let b ← f}[q b] := by
       simpa [c, prEvent_norm] using h1
     have e2 : Pr{let r ← c}[∃ b ∈ r.2, q b] = Pr{let bs ← reps f N}[∃ b ∈ bs, q b] := by
-      simpa [c, prEvent_norm] using h2
+      simp [c, prEvent_norm]
     rw [e0]
     refine (prEvent_or_le _ _ _).trans ?_
     rw [e1, e2, Nat.cast_succ, add_mul, one_mul, add_comm]

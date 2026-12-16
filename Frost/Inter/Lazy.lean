@@ -41,17 +41,21 @@ noncomputable def evalKD (g : G) (Kf : D → F) {α : Type}
       | .inl y, r => r (Kf y) T
       | .inr P, r => r (dlogOf (F := F) g P) (insert P T)) oa
 
+omit [DecidableEq D] in
 @[simp] theorem evalKD_pure (g : G) (Kf : D → F) {α : Type} (a : α) (T : Finset G) :
     evalKD g Kf (pure a : OracleComp (CSpecD D F G) α) T = (a, T) := rfl
 
+omit [DecidableEq D] in
 theorem evalKD_ro_bind (g : G) (Kf : D → F) {α : Type} (y : D)
     (k : F → OracleComp (CSpecD D F G) α) (T : Finset G) :
     evalKD g Kf (roD y >>= k) T = evalKD g Kf (k (Kf y)) T := rfl
 
+omit [DecidableEq D] in
 theorem evalKD_dl_bind (g : G) (Kf : D → F) {α : Type} (P : G)
     (k : F → OracleComp (CSpecD D F G) α) (T : Finset G) :
     evalKD g Kf (dlD P >>= k) T = evalKD g Kf (k (dlogOf g P)) (insert P T) := rfl
 
+omit [DecidableEq D] in
 theorem evalKD_bind (g : G) (Kf : D → F) {α β : Type} (oa : OracleComp (CSpecD D F G) α)
     (ob : α → OracleComp (CSpecD D F G) β) (T : Finset G) :
     evalKD g Kf (oa >>= ob) T = evalKD g Kf (ob (evalKD g Kf oa T).1) (evalKD g Kf oa T).2 := by

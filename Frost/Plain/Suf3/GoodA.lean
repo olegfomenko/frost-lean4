@@ -43,7 +43,7 @@ section lemmas
 variable [DecidableEq G] [DecidableEq M] [DecidableEq F] (S : Setup n F G Ctx)
   (e : Fin c ↪ Fin n) (e' : Fin (c + m) ↪ Fin n)
 
-omit [DecidableEq G] [DecidableEq M] in
+omit [DecidableEq G] [DecidableEq M] [DecidableEq F] in
 /-- The Lagrange coefficient of a listed signer is non-zero. -/
 theorem lamS_ne_zero (B : CL n G) (i : Fin n) : lamS S B i ≠ 0 := by
   unfold lamS lagrangeAtZero
@@ -51,13 +51,14 @@ theorem lamS_ne_zero (B : CL n G) (i : Fin n) : lamS S B i ≠ 0 := by
   have hji : j ≠ i := Finset.ne_of_mem_erase hj
   exact div_ne_zero (S.pt_ne_zero j) (sub_ne_zero.mpr fun h => hji (S.pt_injective h))
 
-omit [DecidableEq G] [DecidableEq M] in
+omit [DecidableEq G] [DecidableEq M] [DecidableEq F] in
 /-- **A double reveals the share.** -/
 theorem dShare_eq (ns : Fin n → Fin K → F × F) (sh : Fin n → F) (a b : Rec n F G M)
     (hi : a.i = b.i) (hj : a.j = b.j) (hB : a.B = b.B) (hd : isDbl a b)
     (ha : a.z = respR S ns sh a.i a.j a.B a.ρ a.c a.δ)
     (hb : b.z = respR S ns sh b.i b.j b.B b.ρ b.c b.δ) :
     dShare S a b = sh a.i := by
+  classical
   obtain ⟨hρ, hc⟩ := hd
   have hla := lamS_ne_zero S a.B a.i
   have hc' : a.c - b.c ≠ 0 := sub_ne_zero.mpr hc
@@ -68,6 +69,7 @@ theorem dShare_eq (ns : Fin n → Fin K → F × F) (sh : Fin n → F) (a b : Re
   field_simp
   ring
 
+omit [DecidableEq G] [DecidableEq M] in
 /-- Correct values at a node set of size `c + m + 1` determine the polynomial. -/
 theorem recon_eq (y : F) (σ : Fin c → F) (av : Fin m → F)
     (L₁ L₂ : List (Rec n F G M)) (f : Fin (c + m + 1) → F)
@@ -86,7 +88,7 @@ theorem recon_eq (y : F) (σ : Fin c → F) (av : Fin m → F)
   · rw [hcard]; exact_mod_cast degree_toPoly_lt f
   · rw [eval_toPoly]; exact hval o ho
 
-omit [DecidableEq G] [DecidableEq M] in
+omit [DecidableEq G] [DecidableEq M] [DecidableEq F] in
 theorem wOfA_eq (xs : Fin (2 * (n * K) + 1) → F) (sh : Fin n → F) {i : Fin n} {j : ℕ}
     (hj : j < K) (r : Rec n F G M) (hri : r.i = i) (hrj : r.j = j)
     (hz : r.z = respR S (nsOf xs) sh r.i r.j r.B r.ρ r.c r.δ) :
@@ -95,10 +97,10 @@ theorem wOfA_eq (xs : Fin (2 * (n * K) + 1) → F) (sh : Fin n → F) {i : Fin n
   unfold wOfA
   rw [hz, hri, hrj]
   unfold respR nonce nsOf
-  rw [dif_pos hj]
+  rw [dite_eq_left hj]
   ring
 
-omit [DecidableEq M] in
+omit [DecidableEq M] [DecidableEq G] in
 /-- **Each pair is solved correctly**, given the true shares. -/
 theorem solvePA_correct (hinj : Function.Injective (· • S.g : F → G))
     (xs : Fin (2 * (n * K) + 1) → F) (sh : Fin n → F) (i : Fin n) {j : ℕ} (hj : j < K)
@@ -137,7 +139,7 @@ theorem solvePA_correct (hinj : Function.Injective (· • S.g : F → G))
     | some b =>
       simp only [solvePA]
       by_cases hρ : a.ρ ≠ b.ρ
-      · rw [if_pos hρ, hw L₁ h₁ a ha, hw L₂ h₂ b hb]
+      · rw [ite_eq_left hρ, hw L₁ h₁ a ha, hw L₂ h₂ b hb]
         have hρ' : a.ρ - b.ρ ≠ 0 := sub_ne_zero.mpr hρ
         have e' : (xs ⟨2 * (i.val * K + j) + 1, by have := pidx_lt i hj; omega⟩ +
             xs ⟨2 * (i.val * K + j) + 2, by have := pidx_lt i hj; omega⟩ * a.ρ -
@@ -146,7 +148,7 @@ theorem solvePA_correct (hinj : Function.Injective (· • S.g : F → G))
             (a.ρ - b.ρ) = xs ⟨2 * (i.val * K + j) + 2, by have := pidx_lt i hj; omega⟩ := by
           rw [div_eq_iff hρ']; ring
         rw [e']; congr 1; ring
-      · rw [if_neg hρ, hw L₁ h₁ a ha, he]
+      · rw [ite_eq_right hρ, hw L₁ h₁ a ha, he]
         congr 1; ring
 
 omit [DecidableEq G] [DecidableEq M] [DecidableEq F] in
@@ -191,6 +193,7 @@ def dblP (L₁ L₂ : List (Rec n F G M)) (p : Fin n × ℕ) : Bool :=
 def dblPairs (K : ℕ) (L₁ L₂ : List (Rec n F G M)) : Finset (Fin n × ℕ) :=
   (allPairs K).filter fun p => dblP L₁ L₂ p = true
 
+omit [DecidableEq M] in
 /-- **The distinct query points** are at most `2nK` plus the number of pairs with a double plus
 the anchors queried, when records of the same pair with the same binding factor and the same
 challenge share their point. -/
@@ -204,6 +207,7 @@ theorem card_leA (chal : Fin (2 * (n * K) + m + 1) → G) (σ : Fin c → F) (st
     (ptsA S e' chal σ st₁ ∪ ptsA S e' chal σ st₂ ∪ (allPairs K).biUnion (fun p =>
       compP (cmA chal) (findR st₁.recs p.1 p.2) (findR st₂.recs p.1 p.2) p.1 p.2) ∪ Q).card ≤
         2 * (n * K) + (dblPairs K st₁.recs st₂.recs).card + Q.card := by
+  classical
   set A : Fin n × ℕ → Finset G := fun p => optPtA S e' chal σ (findR st₁.recs p.1 p.2) ∪
     optPtA S e' chal σ (findR st₂.recs p.1 p.2) ∪
     compP (cmA chal) (findR st₁.recs p.1 p.2) (findR st₂.recs p.1 p.2) p.1 p.2 with hA
@@ -253,9 +257,9 @@ theorem card_leA (chal : Fin (2 * (n * K) + m + 1) → G) (σ : Fin c → F) (st
       | some b =>
         simp only [optPtA, compP, Option.elim_some]
         by_cases hρ : a.ρ ≠ b.ρ
-        · rw [if_pos hρ, Finset.union_empty]
+        · rw [ite_eq_left hρ, Finset.union_empty]
           exact (Finset.card_union_le _ _).trans (by simp)
-        · rw [if_neg hρ]
+        · rw [ite_eq_right hρ]
           push Not at hρ
           by_cases hc : a.c = b.c
           · have hpt := hsame a (List.mem_of_find?_eq_some ha) b (List.mem_of_find?_eq_some hb)
@@ -271,7 +275,7 @@ theorem card_leA (chal : Fin (2 * (n * K) + m + 1) → G) (σ : Fin c → F) (st
                 simp [allPairs, this]
               · simp only [dblP, ha, hb, decide_eq_true_eq]
                 exact ⟨hρ, hc⟩
-            rw [if_pos hdp]
+            rw [ite_eq_left hdp]
             refine (Finset.card_union_le _ _).trans ?_
             have := Finset.card_union_le ({ptA S e' chal σ a.i a.j a.B a.ρ a.c} : Finset G)
               {ptA S e' chal σ b.i b.j b.B b.ρ b.c}
@@ -305,7 +309,7 @@ theorem csB_node (e : Fin c ↪ Fin n) (σ : Fin c → F) (j : Fin c) : csB e σ
 theorem ancA_injective (e' : Fin (c + m) ↪ Fin n) : Function.Injective (ancA (c := c) e') := by
   intro a b h
   have := congrArg Fin.val (e'.injective h)
-  simp at this
+  simp only [Fin.val_natAdd, Nat.add_left_cancel_iff] at this
   exact Fin.ext this
 
 theorem ancIdx_ancA (e' : Fin (c + m) ↪ Fin n) (a : Fin m) : ancIdx e' (ancA e' a) = some a := by
@@ -331,13 +335,15 @@ noncomputable def oaRA (A : PForger n π F G M) (ω : A.Tape) (xs : Fin (2 * (n 
 variable [Fintype G] [Fintype M]
 
 include he' in
-omit [Fintype G] [Fintype M] in
+omit [Fintype G] [Fintype M] [DecidableEq F] in
 theorem outH_oaRA (hinj : Function.Injective (· • S.g : F → G)) (A : PForger n π F G M)
     (ω : A.Tape) (H : PD n G M → F) (xs : Fin (2 * (n * K) + m + 1) → F) (σ : Fin c → F) :
     outH H (oaRA S e e' A ω xs σ) =
       resP S.g H (xs 0 • S.g) (runPA S e e' A ω H (fun i => xs i • S.g) σ) := by
+  classical
   unfold oaRA; rw [oaGame_out, runPA_eq S e e' he' hinj]
 
+omit [Fintype G] [Fintype M] in
 include he' in
 /-- **On a successful local fork without cross collisions, and with distinct signers (at most
 `m`) on the forged message and commitment, the reduction wins.** -/
@@ -355,7 +361,8 @@ theorem outBA_good (hinj : Function.Injective (· • S.g : F → G)) (A : PForg
   set z₁ := runPA S e e' A ω H chal σ with hz₁
   have hY0 : cmA chal 0 = Y := rfl
   set x : PD n G M := .inr (z₁.1.2.1, Y + z₁.2.off.1 • S.g, z₁.1.1) with hx
-  have hout1 : outH H (oaRA S e e' A ω xs σ) = resP S.g H Y z₁ := outH_oaRA S e e' he' hinj A ω H xs σ
+  have hout1 : outH H (oaRA S e e' A ω xs σ) = resP S.g H Y z₁ :=
+      outH_oaRA S e e' he' hinj A ω H xs σ
   have htgt : tgtP (outH H (oaRA S e e' A ω xs σ)) = x := by rw [hout1]; rfl
   set z₂ := runPA S e e' A ω (Function.update H x c') chal σ with hz₂
   have hout2 : outH (Function.update H x c') (oaRA S e e' A ω xs σ) =
@@ -432,7 +439,7 @@ theorem outBA_good (hinj : Function.Injective (· • S.g : F → G)) (A : PForg
     obtain ⟨-, hmab, hBab⟩ := hpt
     have hrho : rhoOf (Function.update H x c') b.m b.B = rhoOf H a.m a.B := by
       unfold rhoOf; rw [← hmab, ← hBab]
-      exact List.map_congr_left fun l _ => by split_ifs <;> simp [hupd]
+      exact List.map_congr_left fun l _ => by split_ifs <;> simp
     have hRab : b.R = a.R := by rw [hb5, ha5, hrho, ← hBab]
     refine ⟨hmab, hBab, hRab.symm, fun hc => ?_⟩
     rw [hb6, ha6, hRab, ← hmab, hYe] at hc
@@ -473,7 +480,8 @@ theorem outBA_good (hinj : Function.Injective (· • S.g : F → G)) (A : PForg
     exact List.mem_toFinset.2 (hdval i v hv).2.2
   have hDm : (Dset S (K := K) z₁.2.recs z₂.2.recs).card ≤ m :=
     (Finset.card_le_card hDsub).trans ((List.toFinset_card_le _).trans hW1.2.2)
-  have hdbl : (dblPairs K z₁.2.recs z₂.2.recs).card ≤ (Dset S (K := K) z₁.2.recs z₂.2.recs).card := by
+  have hdbl : (dblPairs K z₁.2.recs z₂.2.recs).card ≤
+      (Dset S (K := K) z₁.2.recs z₂.2.recs).card := by
     refine Finset.card_le_card_of_injOn (fun p => p.1) (fun p hp => ?_) (fun p hp p' hp' hpp => ?_)
     · rw [Finset.mem_coe] at hp ⊢
       simp only [dblPairs, Finset.mem_filter] at hp
@@ -486,11 +494,11 @@ theorem outBA_good (hinj : Function.Injective (· • S.g : F → G)) (A : PForg
         exact mem_pairsL.2 hp.1
       · have h2 := hp.2
         simp only [dblP] at h2
-        simp only [if_true]
+        simp only [ite_true]
         split at h2
         · rename_i a b ha hb
           simp only [decide_eq_true_eq] at h2
-          simp only [ha, hb, if_pos h2]; rfl
+          simp only [ha, hb, ite_eq_left h2]; rfl
         · exact absurd h2 (by simp)
     · -- two doubles of one signer would be two records on the forged message
       rw [Finset.mem_coe] at hp hp'
@@ -545,7 +553,7 @@ theorem outBA_good (hinj : Function.Injective (· • S.g : F → G)) (A : PForg
         _ ≤ D.card := Finset.card_le_card this
     have hsplit := List.length_eq_length_filter_add (l := List.finRange m)
       (fun a => decide (ancA e' a ∈ D))
-    simp only [List.length_finRange, decide_not] at hsplit
+    simp only [List.length_finRange] at hsplit
     have : ((List.finRange m).filter fun a => ancA e' a ∉ D).length =
         ((List.finRange m).filter fun a => !decide (ancA e' a ∈ D)).length := by
       congr 1
@@ -604,12 +612,12 @@ theorem outBA_good (hinj : Function.Injective (· • S.g : F → G)) (A : PForg
       simp only [nodeO, Option.elim_some, Function.Embedding.some_apply, valsA]
       rw [← hshf]
       by_cases hic : i ∈ corrSet e
-      · rw [if_pos hic]
+      · rw [ite_eq_left hic]
         simp only [corrSet, Finset.mem_map, Finset.mem_univ, true_and] at hic
         obtain ⟨j, rfl⟩ := hic
         rw [csB_node, hsh, ← he', shareF_node]
         simp [hσT, sigF]
-      · rw [if_neg hic]
+      · rw [ite_eq_right hic]
         cases hdv : dval S (K := K) z₁.2.recs z₂.2.recs i with
         | some v => exact (hdval i v hdv).2.1.symm
         | none =>

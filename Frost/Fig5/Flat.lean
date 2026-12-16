@@ -44,7 +44,8 @@ variable [SampleableType F]
 abbrev C5 (n π : ℕ) (F G M : Type) := (H5 n π F G M).QueryCache
 
 /-- Run an honest program on G0's state. -/
-noncomputable def run0 {α : Type} (p : St5 n π F G M → OracleComp (RS5 n π F G M) (α × St5 n π F G M)) :
+noncomputable def run0 {α : Type}
+    (p : St5 n π F G M → OracleComp (RS5 n π F G M) (α × St5 n π F G M)) :
     StateT (St5 n π F G M × C5 n π F G M) ProbComp α := fun s => do
   let z ← (simulateQ (H5 n π F G M).romImpl (p s.1)).run s.2
   pure (z.1.1, (z.1.2, z.2))
@@ -93,7 +94,7 @@ theorem oa5_flat (A : Forger5 n π F G M) (ω : A.Tape) (sh : Fin n → F) (Y : 
         (St5.init, ∅) := by
   unfold oa5 oaF
   rw [StateT.run'_eq]
-  simp only [simulateQ_bind, StateT.run_bind, QueryImpl.simulateQ_add_liftComp_left,
+  simp only [simulateQ_bind, StateT.run_bind,
     simulateQ_spec_query, map_bind, simulateQ_pure, StateT.run_pure]
   have hl : simulateQ (impl0 S e sh Y)
       (simulateQ embF (A.main ω (corrupt e sh) Y fun i => sh i • S.g)) =
@@ -101,7 +102,7 @@ theorem oa5_flat (A : Forger5 n π F G M) (ω : A.Tape) (sh : Fin n → F) (Y : 
     QueryImpl.simulateQ_simulateQ_eq_of_apply (fun t => by
       simp only [embF, simulateQ_spec_query]; rfl) _
   rw [hl, flat0]
-  simp only [map_bind, bind_map_left, map_pure, bind_assoc, pure_bind]
+  simp only [bind_map_left, map_pure]
   refine bind_congr fun z => ?_
   have h2 : ((impl0 S e sh Y) (Sum.inr (z.1.1, z.1.2.1))).run z.2 =
       (do
@@ -113,15 +114,17 @@ theorem oa5_flat (A : Forger5 n π F G M) (ω : A.Tape) (sh : Fin n → F) (Y : 
     unfold run0
     simp [simulateQ_map]
   rw [h2]
-  simp only [map_bind, bind_map_left, map_pure, bind_assoc, pure_bind]
+  simp only [bind_assoc, pure_bind]
   rfl
 
-theorem realGame5_eq [Fintype G] [Fintype M] (A : Forger5 n π F G M) :
+theorem realGame5_eq [Finite G] [Finite M] (A : Forger5 n π F G M) :
     Pr{let b ← realGame5 S e A}[b = true] =
       Pr{let f ← ($ᵗ (Fin (d + 1) → F) : ProbComp _); let ω ← A.gen;
           let z ← (simulateQ (impl0 S e (fun i => evalCoeffs f (S.pt i)) (f 0 • S.g))
             (oaF S e A ω (fun i => evalCoeffs f (S.pt i)) (f 0 • S.g))).run (St5.init, ∅)}[
         Win5 S (res5 (f 0 • S.g) S.g z) z.1.2] := by
+  have := Fintype.ofFinite G
+  have := Fintype.ofFinite M
   unfold realGame5
   simp only [oa5_flat, bind_map_left]
   simp only [map_eq_bind_pure_comp, Function.comp_def, bind_assoc, pure_bind, decide_eq_true_eq]
@@ -199,7 +202,7 @@ theorem oa1_flat (A : Forger5 n π F G M) (ω : A.Tape) (sh : Fin n → F) (Y : 
     QueryImpl.simulateQ_simulateQ_eq_of_apply (fun t => by
       simp only [embF, simulateQ_spec_query]; rfl) _
   rw [hl, flat1]
-  simp only [bind_map_left, map_pure, pure_bind]
+  simp only [bind_map_left, map_pure]
   refine bind_congr fun z => ?_
   have h2 : ((implG1 S e (NB := NB) sh Y) (Sum.inr (z.1.1, z.1.2.1))).run z.2 =
       (do
@@ -216,6 +219,7 @@ theorem oa1_flat (A : Forger5 n π F G M) (ω : A.Tape) (sh : Fin n → F) (Y : 
 
 variable [Fintype F] [Fintype G] [Fintype M]
 
+omit [SampleableType F] [Fintype F] [Fintype G] [Fintype M] in
 theorem acc_oaS1 (A : Forger5 n π F G M) (s : (Fin (d + 1) → F) × A.Tape)
     (H : D1 n π NB F G M → F) :
     Plain.Acc (oaS1 S e (NB := NB) A s) tgt1 (Win1 S) H ↔

@@ -40,36 +40,47 @@ section pos
 
 variable (Kf : Oth n π NB F G M → F) (xs : Fin (Lc + 1) → F)
 
+omit [AddCommGroup G] [Module F G] [DecidableEq G] [DecidableEq M] in
 @[simp] theorem runPos_pure {α : Type} (a : α) (ss : PS n π NB F) :
     runPos Kf xs (pure a : OracleComp (H1 n π NB F G M) α) ss = (a, ss) := rfl
 
+omit [AddCommGroup G] [Module F G] [DecidableEq G] [DecidableEq M] in
 theorem runPos_bind {α β : Type} (oa : OracleComp (H1 n π NB F G M) α)
     (ob : α → OracleComp (H1 n π NB F G M) β) (ss : PS n π NB F) :
-    runPos Kf xs (oa >>= ob) ss = runPos Kf xs (ob (runPos Kf xs oa ss).1) (runPos Kf xs oa ss).2 := by
+    runPos Kf xs (oa >>= ob) ss =
+        runPos Kf xs (ob (runPos Kf xs oa ss).1) (runPos Kf xs oa ss).2 := by
   unfold runPos; rw [simulateQ_bind, runSeed_bind]
 
+omit [DecidableEq G] [DecidableEq M] [AddCommGroup G] [Module F G] in
 theorem runPos_oth {β : Type} (o : Oth n π NB F G M) (k : F → OracleComp (H1 n π NB F G M) β)
     (ss : PS n π NB F) : runPos Kf xs (q1 (.inl o) >>= k) ss = runPos Kf xs (k (Kf o)) ss := by
+  classical
   rw [runPos_bind]; rfl
 
+omit [DecidableEq G] [DecidableEq M] [AddCommGroup G] [Module F G] in
 theorem runPos_de {β : Type} (p : DEp n π NB F) (k : F → OracleComp (H1 n π NB F G M) β)
     (ss : PS n π NB F) :
     runPos Kf xs (q1 (.inr p) >>= k) ss =
       runPos Kf xs (k (xsAt xs (seedStep p ss).1)) (seedStep p ss).2 := by
+  classical
   rw [runPos_bind]
   unfold runPos q1
   simp only [simulateQ_spec_query, hybPos]
   rw [map_eq_bind_pure_comp, runSeed_query_bind]
   rfl
 
+omit [DecidableEq G] [DecidableEq M] [AddCommGroup G] [Module F G] in
 theorem runPos_q1_oth (o : Oth n π NB F G M) (ss : PS n π NB F) :
     runPos Kf xs (q1 (F := F) (.inl o : D1 n π NB F G M)) ss = (Kf o, ss) := by
+  classical
   rw [show q1 (F := F) (.inl o : D1 n π NB F G M) = q1 (.inl o) >>= pure from (bind_pure _).symm,
     runPos_oth]; rfl
 
+omit [DecidableEq G] [DecidableEq M] [AddCommGroup G] [Module F G] in
 theorem runPos_q1_de (p : DEp n π NB F) (ss : PS n π NB F) :
     runPos Kf xs (q1 (F := F) (G := G) (M := M) (.inr p : D1 n π NB F G M)) ss =
       (xsAt xs (seedStep p ss).1, (seedStep p ss).2) := by
+  classical
   rw [show q1 (F := F) (G := G) (M := M) (.inr p : D1 n π NB F G M) = q1 (.inr p) >>= pure from
     (bind_pure _).symm, runPos_de]; rfl
 
@@ -103,6 +114,7 @@ section eval
 
 variable (Kf : Oth n π NB F G M → F) (xs : Fin (Lc + 1) → F)
 
+omit [DecidableEq M] in
 theorem secRL_eval (i : Fin n) (b : Fin NB) (K : Fin n → F) (ks : List (Fin π))
     (ss : PS n π NB F) (T : Finset G) :
     evalKD S.g Kf (secRL (fun i => xs i • S.g) i b K ks ss) T =
@@ -122,6 +134,7 @@ theorem secRL_eval (i : Fin n) (b : Fin NB) (K : Fin n → F) (ks : List (Fin π
           let ka ← q1 (oPt i b K k 2)
           let kb ← q1 (oPt i b K k 3)
           pure ((d, e, a, b'), (ka, kb))) ss).2), T) := by
+  classical
   induction ks generalizing ss with
   | nil => rfl
   | cons k ks ih =>
@@ -134,6 +147,7 @@ theorem secRL_eval (i : Fin n) (b : Fin NB) (K : Fin n → F) (ks : List (Fin π
     simp only [List.map_cons, toR, chalAt_smul]
     rfl
 
+omit [DecidableEq M] in
 theorem secTR_eval (i : Fin n) (t : Fin NB × (Fin n → F) × Fin π) (ss : PS n π NB F)
     (T : Finset G) :
     evalKD S.g Kf (secTR (G := G) (M := M) (fun i => xs i • S.g) i t ss) T =
@@ -142,6 +156,7 @@ theorem secTR_eval (i : Fin n) (t : Fin NB × (Fin n → F) × Fin π) (ss : PS 
         (runPos Kf xs (secQ (π := π) (G := G) (M := M) i t) ss).1.2.2.1,
         (runPos Kf xs (secQ (π := π) (G := G) (M := M) i t) ss).1.2.2.2),
         (runPos Kf xs (secQ (π := π) (G := G) (M := M) i t) ss).2), T) := by
+  classical
   simp only [secTR, roR, secQ]
   rw [evalKD_ro_bind, evalKD_ro_bind, evalKD_pure]
   simp only [dePt, oPt]
@@ -163,7 +178,8 @@ def valK (Kf : Oth n π NB F G M → F) (prog : List ((Fin π → KT G) × F)) (
   | _ => Kf (oF x)
 
 /-- The response points of the reduction's records. -/
-noncomputable def ptsR (chal : Fin (Lc + 1) → G) (σ : Fin d → F) (s : RSt n π NB F G M) : Finset G :=
+noncomputable def ptsR (chal : Fin (Lc + 1) → G) (σ : Fin d → F)
+    (s : RSt n π NB F G M) : Finset G :=
   (s.1.recs.map fun r => ptR S e chal σ r.i
     (chalAt chal (posOf s.2 (r.i, r.tag.1, r.tag.2.1, r.tag.2.2, 0)))
     (chalAt chal (posOf s.2 (r.i, r.tag.1, r.tag.2.1, r.tag.2.2, 1))) r.B r.ρ r.c).toFinset
@@ -176,8 +192,10 @@ section step
 
 variable (Kf : Oth n π NB F G M → F) (xs : Fin (Lc + 1) → F) (σ : Fin d → F)
 
+omit [DecidableEq M] [AddCommGroup G] [Module F G] in
 theorem runPos_valM (prog : List ((Fin π → KT G) × F)) (x : D5 n π F G M) (ss : PS n π NB F) :
     runPos Kf xs (valM (NB := NB) prog x) ss = (valK Kf prog x, ss) := by
+  classical
   rcases x with x | x | x | x | x
   · unfold valM valK; exact runPos_q1_oth Kf xs _ ss
   · unfold valM valK; exact runPos_q1_oth Kf xs _ ss
@@ -189,17 +207,19 @@ theorem runPos_valM (prog : List ((Fin π → KT G) × F)) (x : D5 n π F G M) (
   · unfold valM valK; exact runPos_q1_oth Kf xs _ ss
   · unfold valM valK; exact runPos_q1_oth Kf xs _ ss
 
-omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq G] [DecidableEq M] in
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq G] [DecidableEq M] [DecidableEq F] in
 theorem posOf_mono {ss ss' : PS n π NB F}
     (h : ∀ y v, ss.1 y = some v → ss'.1 y = some v) {p : DEp n π NB F}
     (hp : (ss.1 p).isSome = true) : posOf ss' p = posOf ss p := by
   obtain ⟨v, hv⟩ := Option.isSome_iff_exists.mp hp
   unfold posOf; rw [hv, h p v hv]
 
+omit [DecidableEq M] [DecidableEq F] in
 theorem ptsR_eq_of (chal : Fin (Lc + 1) → G) {st st' : St1 n π NB F G M} {ss ss' : PS n π NB F}
     (hrecs : st'.recs = st.recs) (h : ∀ y v, ss.1 y = some v → ss'.1 y = some v)
     (hC : Cached ((st, ss) : RSt n π NB F G M)) :
     ptsR S e chal σ (st', ss') = ptsR S e chal σ (st, ss) := by
+  classical
   unfold ptsR
   rw [hrecs]
   congr 1
@@ -207,6 +227,7 @@ theorem ptsR_eq_of (chal : Fin (Lc + 1) → G) {st st' : St1 n π NB F G M} {ss 
   simp only
   rw [posOf_mono h (hC r hr 0), posOf_mono h (hC r hr 1)]
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M] in
 theorem cached_of {st st' : St1 n π NB F G M} {ss ss' : PS n π NB F}
     (hrecs : st'.recs = st.recs) (h : ∀ y v, ss.1 y = some v → ss'.1 y = some v)
     (hC : Cached ((st, ss) : RSt n π NB F G M)) : Cached ((st', ss') : RSt n π NB F G M) := by
@@ -215,6 +236,7 @@ theorem cached_of {st st' : St1 n π NB F G M} {ss ss' : PS n π NB F}
   obtain ⟨v, hv⟩ := Option.isSome_iff_exists.mp (hC r hr c)
   simp [h _ v hv]
 
+omit [AddCommGroup G] [Module F G] [DecidableEq G] [DecidableEq M] in
 theorem runPos_cache_mono {α : Type} (oa : OracleComp (H1 n π NB F G M) α) (ss : PS n π NB F) :
     ∀ y v, ss.1 y = some v → (runPos Kf xs oa ss).2.1 y = some v :=
   fun _ _ hy => Frost.Plain.PedPoP.runSeed_cache_mono _ ss hy
@@ -225,10 +247,13 @@ noncomputable def tgtStep (t : (S5 n π F G M).Domain) (st : St1 n π NB F G M) 
   let r := runPos Kf xs ((game1 S e (NB := NB) (shareF S e (xs 0) σ) (xs 0 • S.g) t).run st) ss
   ((r.1.1, (r.1.2, r.2)), T ∪ ptsR S e (fun i => xs i • S.g) σ (r.1.2, r.2))
 
+omit [DecidableEq M] in
 theorem step_prep1 (i : Fin n) (st : St1 n π NB F G M) (ss : PS n π NB F) (T : Finset G)
-    (hT : ptsR S e (fun i => xs i • S.g) σ (st, ss) ⊆ T) (hC : Cached ((st, ss) : RSt n π NB F G M)) :
+    (hT : ptsR S e (fun i => xs i • S.g) σ (st, ss) ⊆ T)
+        (hC : Cached ((st, ss) : RSt n π NB F G M)) :
     evalKD S.g Kf ((implR S e (fun i => xs i • S.g) σ roR (.inr (.prep1 i))).run (st, ss)) T =
       tgtStep S e Kf xs σ (.inr (.prep1 i)) st ss T := by
+  classical
   unfold tgtStep
   have hg : (game1 S e (NB := NB) (shareF S e (xs 0) σ) (xs 0 • S.g) (.inr (.prep1 i))).run st =
     prep1O e (π := π) (G := G) (M := M) i st := rfl
@@ -237,7 +262,7 @@ theorem step_prep1 (i : Fin n) (st : St1 n π NB F G M) (ss : PS n π NB F) (T :
   simp only [implR]
   unfold prep1O
   by_cases h : i ∉ corrSet e ∧ st.pend i = none ∧ st.nxt i < NB
-  · rw [dif_pos h, dif_pos h, roR, evalKD_ro_bind, evalKD_pure]
+  · rw [dite_eq_left h, dite_eq_left h, roR, evalKD_ro_bind, evalKD_pure]
     simp only [kPt]
     rw [runPos_oth, runPos_pure]
     simp only
@@ -247,12 +272,14 @@ theorem step_prep1 (i : Fin n) (st : St1 n π NB F G M) (ss : PS n π NB F) (T :
     rw [hp]
     · rw [Finset.union_eq_left.mpr hT]; rfl
     · rfl
-  · rw [dif_neg h, dif_neg h, evalKD_pure, runPos_pure]
+  · rw [dite_eq_right h, dite_eq_right h, evalKD_pure, runPos_pure]
     simp only
     rw [Finset.union_eq_left.mpr hT]
 
+omit [DecidableEq F] [DecidableEq M] in
 theorem evalKD_valR (prog : List ((Fin π → KT G) × F)) (x : D5 n π F G M) (T : Finset G) :
     evalKD S.g Kf (valR (NB := NB) prog x) T = (valK Kf prog x, T) := by
+  classical
   rcases x with x | x | x | x | x
   · unfold valR valK roR; rw [show roD (F := F) (G := G) (oF (n := n) (π := π) (NB := NB) (M := M)
       (.inl x)) = roD _ >>= pure from (bind_pure _).symm, evalKD_ro_bind]; rfl
@@ -270,6 +297,7 @@ theorem evalKD_valR (prog : List ((Fin π → KT G) × F)) (x : D5 n π F G M) (
   · unfold valR valK roR; rw [show roD (F := F) (G := G) (oF (n := n) (π := π) (NB := NB) (M := M)
       (.inr (.inr (.inr (.inr x))))) = roD _ >>= pure from (bind_pure _).symm, evalKD_ro_bind]; rfl
 
+omit [DecidableEq M] in
 theorem evalKD_allMR (prog : List ((Fin π → KT G) × F)) (Φ : F) (Ks : Fin n → F)
     (LJ : Fin n → (Fin π → PT G) × (Fin π → F × F)) (xs' : List (Fin n)) (T : Finset G) :
     evalKD S.g Kf (xs'.allM fun l => do
@@ -277,6 +305,7 @@ theorem evalKD_allMR (prog : List ((Fin π → KT G) × F)) (Φ : F) (Ks : Fin n
         let Kl ← valR (NB := NB) prog (qThree fun k => recomp S ((LJ l).1 k) ((LJ l).2 k) c)
         pure (decide ((∀ k, NZT ((LJ l).1 k)) ∧ Kl = Ks l))) T =
       (xs'.all (batchOk5 S (valK Kf prog) Φ Ks LJ), T) := by
+  classical
   induction xs' with
   | nil => rfl
   | cons x xs' ih =>
@@ -291,10 +320,11 @@ theorem evalKD_allMR (prog : List ((Fin π → KT G) × F)) (Φ : F) (Ks : Fin n
         valK Kf prog (qThree fun k => recomp S ((LJ x).1 k) ((LJ x).2 k) (Kf (oF (qFour x Φ)))) =
           Ks x
     · have hd := decide_eq_true h1
-      rw [if_pos hd, hd, Bool.true_and]; exact ih
+      rw [ite_eq_left hd, hd, Bool.true_and]; exact ih
     · have hd := decide_eq_false h1
-      rw [if_neg (by rw [hd]; simp), hd, Bool.false_and, evalKD_pure]
+      rw [ite_eq_right (by rw [hd]; simp), hd, Bool.false_and, evalKD_pure]
 
+omit [DecidableEq M] in
 theorem runPos_allM1 (prog : List ((Fin π → KT G) × F)) (Φ : F) (Ks : Fin n → F)
     (LJ : Fin n → (Fin π → PT G) × (Fin π → F × F)) (xs' : List (Fin n)) (ss : PS n π NB F) :
     runPos Kf xs (xs'.allM fun l => do
@@ -302,6 +332,7 @@ theorem runPos_allM1 (prog : List ((Fin π → KT G) × F)) (Φ : F) (Ks : Fin n
         let Kl ← valM prog (qThree fun k => recomp S ((LJ l).1 k) ((LJ l).2 k) c)
         pure (decide ((∀ k, NZT ((LJ l).1 k)) ∧ Kl = Ks l))) ss =
       (xs'.all (batchOk5 S (valK Kf prog) Φ Ks LJ), ss) := by
+  classical
   induction xs' with
   | nil => rfl
   | cons x xs' ih =>
@@ -313,17 +344,20 @@ theorem runPos_allM1 (prog : List ((Fin π → KT G) × F)) (Φ : F) (Ks : Fin n
     have hv : valK Kf prog (qFour x Φ) = Kf (Sum.inl (qFour x Φ)) := rfl
     rw [hv]
     by_cases h1 : (∀ k, NZT ((LJ x).1 k)) ∧
-        valK Kf prog (qThree fun k => recomp S ((LJ x).1 k) ((LJ x).2 k) (Kf (Sum.inl (qFour x Φ)))) =
+        valK Kf prog
+            (qThree fun k => recomp S ((LJ x).1 k) ((LJ x).2 k) (Kf (Sum.inl (qFour x Φ)))) =
           Ks x
     · have hd := decide_eq_true h1
-      rw [if_pos hd, hd, Bool.true_and]; exact ih
+      rw [ite_eq_left hd, hd, Bool.true_and]; exact ih
     · have hd := decide_eq_false h1
-      rw [if_neg (by rw [hd]; simp), hd, Bool.false_and, runPos_pure]
+      rw [ite_eq_right (by rw [hd]; simp), hd, Bool.false_and, runPos_pure]
 
+omit [DecidableEq M] in
 theorem step_hash (x : D5 n π F G M) (st : St1 n π NB F G M) (ss : PS n π NB F) (T : Finset G)
     (hT : ptsR S e (fun i => xs i • S.g) σ (st, ss) ⊆ T) :
     evalKD S.g Kf ((implR S e (fun i => xs i • S.g) σ roR (.inl x)).run (st, ss)) T =
       tgtStep S e Kf xs σ (.inl x) st ss T := by
+  classical
   unfold tgtStep
   have hg : (game1 S e (NB := NB) (shareF S e (xs 0) σ) (xs 0 • S.g) (.inl x)).run st =
     (valM st.prog x >>= fun v => pure (v, st)) := rfl
@@ -341,22 +375,27 @@ theorem step_hash (x : D5 n π F G M) (st : St1 n π NB F G M) (ss : PS n π NB 
   simp only
   rw [Finset.union_eq_left.mpr hT]
 
+omit [DecidableEq M] in
 theorem step_setOff (Δ : F) (δ : Fin n → F) (st : St1 n π NB F G M) (ss : PS n π NB F)
     (T : Finset G) (hT : ptsR S e (fun i => xs i • S.g) σ (st, ss) ⊆ T)
     (hC : Cached ((st, ss) : RSt n π NB F G M)) :
     evalKD S.g Kf ((implR S e (fun i => xs i • S.g) σ roR (.inr (.setOff Δ δ))).run (st, ss)) T =
       tgtStep S e Kf xs σ (.inr (.setOff Δ δ)) st ss T := by
+  classical
   unfold tgtStep
   change ((((), (setOff1 st Δ δ, ss)), T) : _) = _
   have hr : (setOff1 st Δ δ).recs = st.recs := by unfold setOff1; split_ifs <;> rfl
-  change _ = ((((), (setOff1 st Δ δ, ss)), T ∪ ptsR S e (fun i => xs i • S.g) σ (setOff1 st Δ δ, ss)))
+  change _ =
+      ((((), (setOff1 st Δ δ, ss)), T ∪ ptsR S e (fun i => xs i • S.g) σ (setOff1 st Δ δ, ss)))
   rw [ptsR_eq_of S e σ _ hr (fun _ _ h => h) hC, Finset.union_eq_left.mpr hT]
 
+omit [DecidableEq M] in
 theorem step_prep2 (i : Fin n) (Ks : Fin n → F) (st : St1 n π NB F G M) (ss : PS n π NB F)
     (T : Finset G) (hT : ptsR S e (fun i => xs i • S.g) σ (st, ss) ⊆ T)
     (hC : Cached ((st, ss) : RSt n π NB F G M)) :
     evalKD S.g Kf ((implR S e (fun i => xs i • S.g) σ roR (.inr (.prep2 i Ks))).run (st, ss)) T =
       tgtStep S e Kf xs σ (.inr (.prep2 i Ks)) st ss T := by
+  classical
   unfold tgtStep
   have hg : (game1 S e (NB := NB) (shareF S e (xs 0) σ) (xs 0 • S.g) (.inr (.prep2 i Ks))).run st =
     prep2O S i Ks st := rfl
@@ -368,13 +407,13 @@ theorem step_prep2 (i : Fin n) (Ks : Fin n → F) (st : St1 n π NB F G M) (ss :
   · simp only [evalKD_pure, runPos_pure]; rw [Finset.union_eq_left.mpr hT]
   · simp only
     by_cases hΦ : p.Φ = none
-    · rw [if_pos hΦ, if_pos hΦ]
+    · rw [ite_eq_left hΦ, ite_eq_left hΦ]
       rw [evalKD_bind, secRL_eval S Kf xs, roR, evalKD_ro_bind, roR, evalKD_ro_bind, evalKD_pure]
       unfold secM
       rw [runPos_bind]
       simp only [fwd]
       rw [runPos_oth, runPos_oth, runPos_pure]
-      simp only [secFnR_map, batchR_map, pubR_toR]
+      simp only [secFnR_map, pubR_toR]
       have hp' : ∀ st' : St1 n π NB F G M, st'.recs = st.recs → ∀ ss' : PS n π NB F,
           (∀ y v, ss.1 y = some v → ss'.1 y = some v) →
           ptsR S e (fun i => xs i • S.g) σ (st', ss') = ptsR S e (fun i => xs i • S.g) σ (st, ss) :=
@@ -383,16 +422,18 @@ theorem step_prep2 (i : Fin n) (Ks : Fin n → F) (st : St1 n π NB F G M) (ss :
       · rw [Finset.union_eq_left.mpr hT]; rfl
       · rfl
       · exact runPos_cache_mono Kf xs _ ss
-    · rw [if_neg hΦ, if_neg hΦ, evalKD_pure, runPos_pure]
+    · rw [ite_eq_right hΦ, ite_eq_right hΦ, evalKD_pure, runPos_pure]
       simp only
       rw [Finset.union_eq_left.mpr hT]
 
+omit [DecidableEq M] in
 theorem step_prep3 (i : Fin n) (LJ : Fin n → (Fin π → PT G) × (Fin π → F × F))
     (st : St1 n π NB F G M) (ss : PS n π NB F) (T : Finset G)
     (hT : ptsR S e (fun i => xs i • S.g) σ (st, ss) ⊆ T)
     (hC : Cached ((st, ss) : RSt n π NB F G M)) :
     evalKD S.g Kf ((implR S e (fun i => xs i • S.g) σ roR (.inr (.prep3 i LJ))).run (st, ss)) T =
       tgtStep S e Kf xs σ (.inr (.prep3 i LJ)) st ss T := by
+  classical
   unfold tgtStep
   have hg : (game1 S e (NB := NB) (shareF S e (xs 0) σ) (xs 0 • S.g) (.inr (.prep3 i LJ))).run st =
     prep3O S i LJ st := rfl
@@ -422,27 +463,31 @@ theorem step_prep3 (i : Fin n) (LJ : Fin n → (Fin π → PT G) × (Fin π → 
       · rfl
       · exact runPos_cache_mono Kf xs _ ss
 
+omit [DecidableEq M] in
 theorem step_sign1 (i : Fin n) (m : M) (B : CL n G) (st : St1 n π NB F G M) (ss : PS n π NB F)
     (T : Finset G) (hT : ptsR S e (fun i => xs i • S.g) σ (st, ss) ⊆ T)
     (hC : Cached ((st, ss) : RSt n π NB F G M)) :
     evalKD S.g Kf ((implR S e (fun i => xs i • S.g) σ roR (.inr (.sign1 i m B))).run (st, ss)) T =
       tgtStep S e Kf xs σ (.inr (.sign1 i m B)) st ss T := by
+  classical
   unfold tgtStep
   have hg : (game1 S e (NB := NB) (shareF S e (xs 0) σ) (xs 0 • S.g) (.inr (.sign1 i m B))).run st =
     sign1O e (NB := NB) i m B st := rfl
   rw [hg]
-  change evalKD S.g Kf ((implR S e (fun i => xs i • S.g) σ roR (.inr (.sign1 i m B))) (st, ss)) T = _
+  change evalKD S.g Kf ((implR S e (fun i => xs i • S.g) σ roR (.inr (.sign1 i m B))) (st, ss)) T =
+      _
   simp only [implR]
   unfold sign1O
   by_cases hc : i ∈ corrSet e
-  · rw [if_pos hc, if_pos hc, evalKD_pure, runPos_pure]
+  · rw [ite_eq_left hc, ite_eq_left hc, evalKD_pure, runPos_pure]
     simp only; rw [Finset.union_eq_left.mpr hT]
-  rw [if_neg hc, if_neg hc]
+  rw [ite_eq_right hc, ite_eq_right hc]
   rcases hsl : (st.slots i)[st.next i]? with _ | sl
   · simp only [evalKD_pure, runPos_pure]; rw [Finset.union_eq_left.mpr hT]
   · simp only
     by_cases hok : RowOk1 i sl B
-    · rw [if_pos hok, if_pos hok, evalKD_bind, secTR_eval S Kf xs, roR, evalKD_ro_bind, evalKD_pure,
+    · rw [ite_eq_left hok, ite_eq_left hok, evalKD_bind, secTR_eval S Kf xs, roR, evalKD_ro_bind,
+        evalKD_pure,
         runPos_bind]
       simp only [fwd]
       rw [runPos_oth, runPos_pure]
@@ -455,7 +500,7 @@ theorem step_sign1 (i : Fin n) (m : M) (B : CL n G) (st : St1 n π NB F G M) (ss
       · rw [Finset.union_eq_left.mpr hT]; rfl
       · rfl
       · exact runPos_cache_mono Kf xs _ ss
-    · rw [if_neg hok, if_neg hok, evalKD_pure, runPos_pure]
+    · rw [ite_eq_right hok, ite_eq_right hok, evalKD_pure, runPos_pure]
       simp only; rw [Finset.union_eq_left.mpr hT]
 
 omit [DecidableEq F] [DecidableEq G] [DecidableEq M] in
@@ -466,7 +511,7 @@ theorem ptR_eq (dd ee : F) (i : Fin n) (B : CL n G) (ρ c : F) :
   rw [show (fun i => xs i • S.g) 0 = xs 0 • S.g from rfl, shareG_eq]
   simp only [add_smul, smul_smul]
   congr 2
-  · ring
+  · ring_nf
   · ring
 
 omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq G] [DecidableEq M] in
@@ -480,6 +525,7 @@ theorem posOf_seedStep_of_some (p q : DEp n π NB F) (ss : PS n π NB F)
   obtain ⟨v, hv⟩ := Option.isSome_iff_exists.mp h
   unfold posOf; rw [Frost.Plain.PedPoP.seedStep_cache_mono _ _ hv, hv]
 
+omit [DecidableEq M] [DecidableEq F] in
 theorem ptsR_append (chal : Fin (Lc + 1) → G) {st st' : St1 n π NB F G M} {ss ss' : PS n π NB F}
     (r : Rec1 n π NB F G M) (hrecs : st'.recs = st.recs ++ [r])
     (h : ∀ y v, ss.1 y = some v → ss'.1 y = some v)
@@ -487,6 +533,7 @@ theorem ptsR_append (chal : Fin (Lc + 1) → G) {st st' : St1 n π NB F G M} {ss
     ptsR S e chal σ (st', ss') = ptsR S e chal σ (st, ss) ∪
       {ptR S e chal σ r.i (chalAt chal (posOf ss' (r.i, r.tag.1, r.tag.2.1, r.tag.2.2, 0)))
         (chalAt chal (posOf ss' (r.i, r.tag.1, r.tag.2.1, r.tag.2.2, 1))) r.B r.ρ r.c} := by
+  classical
   unfold ptsR
   rw [hrecs, List.map_append, List.toFinset_append]
   congr 1
@@ -495,23 +542,27 @@ theorem ptsR_append (chal : Fin (Lc + 1) → G) {st st' : St1 n π NB F G M} {ss
     simp only
     rw [posOf_mono h (hC r hr 0), posOf_mono h (hC r hr 1)]
 
+omit [DecidableEq G] [DecidableEq M] [AddCommGroup G] [Module F G] in
 theorem runPos_secQ (i : Fin n) (t : Fin NB × (Fin n → F) × Fin π) (ss : PS n π NB F) :
     runPos Kf xs (secQ (π := π) (G := G) (M := M) i t) ss =
       ((xsAt xs (seedStep (i, t.1, t.2.1, t.2.2, 0) ss).1,
         xsAt xs (seedStep (i, t.1, t.2.1, t.2.2, 1) (seedStep (i, t.1, t.2.1, t.2.2, 0) ss).2).1,
         Kf (oO i t.1 t.2.1 t.2.2 0), Kf (oO i t.1 t.2.1 t.2.2 1)),
         (seedStep (i, t.1, t.2.1, t.2.2, 1) (seedStep (i, t.1, t.2.1, t.2.2, 0) ss).2).2) := by
+  classical
   unfold secQ
   simp only [dePt, oPt]
   rw [runPos_de, runPos_de, runPos_oth, runPos_oth, runPos_pure]
   rfl
 
+omit [DecidableEq M] in
 theorem step_sign2 (hinj : Function.Injective (· • S.g : F → G)) (i : Fin n) (j : ℕ)
     (ρs : Fin n → F) (st : St1 n π NB F G M) (ss : PS n π NB F) (T : Finset G)
     (hT : ptsR S e (fun i => xs i • S.g) σ (st, ss) ⊆ T)
     (hC : Cached ((st, ss) : RSt n π NB F G M)) :
     evalKD S.g Kf ((implR S e (fun i => xs i • S.g) σ roR (.inr (.sign2 i j ρs))).run (st, ss)) T =
       tgtStep S e Kf xs σ (.inr (.sign2 i j ρs)) st ss T := by
+  classical
   unfold tgtStep
   have hg : (game1 S e (NB := NB) (shareF S e (xs 0) σ) (xs 0 • S.g)
       (.inr (.sign2 i j ρs))).run st = sign2O S (shareF S e (xs 0) σ) (xs 0 • S.g) i j ρs st := rfl
@@ -526,14 +577,15 @@ theorem step_sign2 (hinj : Function.Injective (· • S.g : F → G)) (i : Fin n
   · simp only [evalKD_pure, runPos_pure]; rw [Finset.union_eq_left.mpr hT]
   · simp only
     by_cases hv : Vrf5 S i sl.row B hρ ρs
-    · rw [if_pos hv, if_pos hv]
+    · rw [ite_eq_left hv, ite_eq_left hv]
       rw [evalKD_bind, secTR_eval S Kf xs, roR, evalKD_ro_bind, evalKD_dl_bind, evalKD_pure,
         runPos_bind, runPos_secQ]
       simp only [fwd]
       rw [runPos_oth, runPos_pure]
       simp only
       rw [ptR_eq, dlogOf_smul hinj]
-      have hz : ∀ a b r l s δ c : F, a + b * r + l * s * c + l * δ * c = a + b * r + l * (s + δ) * c :=
+      have hz : ∀ a b r l s δ c : F, a + b * r + l * s * c + l * δ * c = a + b * r + l * (s + δ) *
+          c :=
         fun a b r l s δ c => by ring
       simp only [hz]
       refine Prod.ext rfl ?_
@@ -554,11 +606,12 @@ theorem step_sign2 (hinj : Function.Injective (· • S.g : F → G)) (i : Fin n
         ← Finset.union_assoc, Finset.union_eq_left.mpr hT, Finset.union_comm,
         Finset.singleton_union]
       rfl
-    · rw [if_neg hv, if_neg hv, evalKD_pure, runPos_pure]
+    · rw [ite_eq_right hv, ite_eq_right hv, evalKD_pure, runPos_pure]
       simp only
       have hr : (close1 st i j).recs = st.recs := rfl
       rw [ptsR_eq_of S e σ _ hr (fun _ _ h => h) hC, Finset.union_eq_left.mpr hT]
 
+omit [DecidableEq M] in
 /-- A step adds at most one record, whose nonce points have positions. -/
 theorem step_recs (t : (S5 n π F G M).Domain) (st : St1 n π NB F G M) (ss : PS n π NB F) :
     (runPos Kf xs ((game1 S e (NB := NB) (shareF S e (xs 0) σ) (xs 0 • S.g) t).run st)
@@ -566,6 +619,7 @@ theorem step_recs (t : (S5 n π F G M).Domain) (st : St1 n π NB F G M) (ss : PS
         (xs 0 • S.g) t).run st) ss).1.2.recs = st.recs ++ [r] ∧ ∀ c,
         ((runPos Kf xs ((game1 S e (NB := NB) (shareF S e (xs 0) σ) (xs 0 • S.g) t).run st)
           ss).2.1 (r.i, r.tag.1, r.tag.2.1, r.tag.2.2, c)).isSome = true := by
+  classical
   rcases t with x | q
   · left
     change (runPos Kf xs (valM st.prog x >>= fun v => pure (v, st)) ss).1.2.recs = st.recs
@@ -611,7 +665,8 @@ theorem step_recs (t : (S5 n π F G M).Domain) (st : St1 n π NB F G M) (ss : PS
           · rw [runPos_bind, runPos_secQ]; simp only [fwd]; rw [runPos_oth, runPos_pure]
           · rfl
     | sign2 i j ρs =>
-      rw [show (game1 S e (NB := NB) (shareF S e (xs 0) σ) (xs 0 • S.g) (.inr (.sign2 i j ρs))).run st =
+      rw [show (game1 S e (NB := NB) (shareF S e (xs 0) σ) (xs 0 • S.g) (.inr (.sign2 i j ρs))).run
+          st =
         sign2O S (shareF S e (xs 0) σ) (xs 0 • S.g) i j ρs st from rfl]
       unfold sign2O
       rcases st.sess i j with _ | ⟨m, B, hρ⟩ <;> rcases (st.slots i)[j]? with _ | sl
@@ -640,12 +695,14 @@ theorem step_recs (t : (S5 n π F G M).Domain) (st : St1 n π NB F G M) (ss : PS
       change (setOff1 st Δ δ).recs = st.recs
       unfold setOff1; split_ifs <;> rfl
 
+omit [DecidableEq M] in
 /-- **Every record keeps positions for its nonce points.** -/
 theorem cached_step (t : (S5 n π F G M).Domain) (st : St1 n π NB F G M) (ss : PS n π NB F)
     (hC : Cached ((st, ss) : RSt n π NB F G M)) :
     Cached (((runPos Kf xs ((game1 S e (NB := NB) (shareF S e (xs 0) σ) (xs 0 • S.g) t).run st)
       ss).1.2, (runPos Kf xs ((game1 S e (NB := NB) (shareF S e (xs 0) σ) (xs 0 • S.g) t).run st)
       ss).2) : RSt n π NB F G M) := by
+  classical
   have hmono := runPos_cache_mono (G := G) (M := M) Kf xs
     ((game1 S e (NB := NB) (shareF S e (xs 0) σ) (xs 0 • S.g) t).run st) ss
   rcases step_recs S e Kf xs σ t st ss with h | ⟨r, h, hr⟩
@@ -657,23 +714,29 @@ theorem cached_step (t : (S5 n π F G M).Domain) (st : St1 n π NB F G M) (ss : 
       simp [hmono _ v hv]
     · simp only [List.mem_singleton] at hr'; subst hr'; exact hr c
 
+omit [DecidableEq M] in
 theorem ptsR_step_mono (t : (S5 n π F G M).Domain) (st : St1 n π NB F G M) (ss : PS n π NB F)
     (hC : Cached ((st, ss) : RSt n π NB F G M)) :
     ptsR S e (fun i => xs i • S.g) σ (st, ss) ⊆ ptsR S e (fun i => xs i • S.g) σ
       ((runPos Kf xs ((game1 S e (NB := NB) (shareF S e (xs 0) σ) (xs 0 • S.g) t).run st) ss).1.2,
-       (runPos Kf xs ((game1 S e (NB := NB) (shareF S e (xs 0) σ) (xs 0 • S.g) t).run st) ss).2) := by
+       (runPos Kf xs
+           ((game1 S e (NB := NB) (shareF S e (xs 0) σ) (xs 0 • S.g) t).run st) ss).2) := by
+  classical
   have hmono := runPos_cache_mono (G := G) (M := M) Kf xs
     ((game1 S e (NB := NB) (shareF S e (xs 0) σ) (xs 0 • S.g) t).run st) ss
   rcases step_recs S e Kf xs σ t st ss with h | ⟨r, h, -⟩
   · rw [ptsR_eq_of S e σ _ h hmono hC]
   · rw [ptsR_append S e σ _ r h hmono hC]; exact Finset.subset_union_left
 
+omit [DecidableEq M] in
 /-- **One step of the reduction is the hybrid's step run with positions.** -/
 theorem implR_step (hinj : Function.Injective (· • S.g : F → G)) (t : (S5 n π F G M).Domain)
     (st : St1 n π NB F G M) (ss : PS n π NB F) (T : Finset G)
-    (hT : ptsR S e (fun i => xs i • S.g) σ (st, ss) ⊆ T) (hC : Cached ((st, ss) : RSt n π NB F G M)) :
+    (hT : ptsR S e (fun i => xs i • S.g) σ (st, ss) ⊆ T)
+        (hC : Cached ((st, ss) : RSt n π NB F G M)) :
     evalKD S.g Kf ((implR S e (fun i => xs i • S.g) σ roR t).run (st, ss)) T =
       tgtStep S e Kf xs σ t st ss T := by
+  classical
   rcases t with x | q
   · exact step_hash S e Kf xs σ x st ss T hT
   · cases q with
@@ -684,17 +747,21 @@ theorem implR_step (hinj : Function.Injective (· • S.g : F → G)) (t : (S5 n
     | sign2 i j ρs => exact step_sign2 S e Kf xs σ hinj i j ρs st ss T hT hC
     | setOff Δ δ => exact step_setOff S e Kf xs σ Δ δ st ss T hT hC
 
+omit [DecidableEq M] in
 /-- **A run of the reduction is the hybrid's run with positions**, plus the response points. -/
 theorem implR_run (hinj : Function.Injective (· • S.g : F → G)) {α : Type}
     (oa : OracleComp (S5 n π F G M) α) :
     ∀ (st : St1 n π NB F G M) (ss : PS n π NB F) (T : Finset G),
       ptsR S e (fun i => xs i • S.g) σ (st, ss) ⊆ T → Cached ((st, ss) : RSt n π NB F G M) →
       evalKD S.g Kf ((simulateQ (implR S e (fun i => xs i • S.g) σ roR) oa).run (st, ss)) T =
-        (((runPos Kf xs ((simulateQ (game1 S e (NB := NB) (shareF S e (xs 0) σ) (xs 0 • S.g)) oa).run
+        (((runPos Kf xs
+            ((simulateQ (game1 S e (NB := NB) (shareF S e (xs 0) σ) (xs 0 • S.g)) oa).run
             st) ss).1.1,
-          ((runPos Kf xs ((simulateQ (game1 S e (NB := NB) (shareF S e (xs 0) σ) (xs 0 • S.g)) oa).run
+          ((runPos Kf xs
+              ((simulateQ (game1 S e (NB := NB) (shareF S e (xs 0) σ) (xs 0 • S.g)) oa).run
             st) ss).1.2,
-           (runPos Kf xs ((simulateQ (game1 S e (NB := NB) (shareF S e (xs 0) σ) (xs 0 • S.g)) oa).run
+           (runPos Kf xs
+               ((simulateQ (game1 S e (NB := NB) (shareF S e (xs 0) σ) (xs 0 • S.g)) oa).run
             st) ss).2)),
           T ∪ ptsR S e (fun i => xs i • S.g) σ
             ((runPos Kf xs ((simulateQ (game1 S e (NB := NB) (shareF S e (xs 0) σ) (xs 0 • S.g))
@@ -710,6 +777,7 @@ theorem implR_run (hinj : Function.Injective (· • S.g : F → G)) {α : Type}
           st) ss).1.2,
          (runPos Kf xs ((simulateQ (game1 S e (NB := NB) (shareF S e (xs 0) σ) (xs 0 • S.g)) oa).run
           st) ss).2) := by
+  classical
   induction oa using OracleComp.inductionOn with
   | pure a =>
     intro st ss T hT hC
@@ -770,10 +838,12 @@ noncomputable def comp5 (y : F) (L₁ L₂ : List (Rec1 n π NB F G M)) (log : L
     (pos : DEp n π NB F → ℕ) (t : ℕ) : Finset G :=
   (evalKD S.g Kf (solve5 S e (fun i => xs i • S.g) σ y L₁ L₂ log pos t) ∅).2
 
+omit [DecidableEq M] in
 theorem evalKD_solve5 (y : F) (L₁ L₂ : List (Rec1 n π NB F G M)) (log : List (DEp n π NB F))
     (pos : DEp n π NB F → ℕ) (t : ℕ) (T : Finset G) :
     evalKD S.g Kf (solve5 S e (fun i => xs i • S.g) σ y L₁ L₂ log pos t) T =
       (solve5P S e Kf xs σ y L₁ L₂ log pos t, T ∪ comp5 S e Kf xs σ y L₁ L₂ log pos t) := by
+  classical
   unfold solve5P comp5 solve5
   rcases log[t]? with _ | ⟨i, b, K, k, c⟩
   · simp only
@@ -791,10 +861,12 @@ theorem evalKD_solve5 (y : F) (L₁ L₂ : List (Rec1 n π NB F G M)) (log : Lis
     · simp only
       split_ifs <;> (try simp only [evalKD_dl_bind]) <;> simp only [evalKD_pure] <;> simp
 
+omit [DecidableEq F] [DecidableEq M] in
 theorem evalKD_mapM5 {α β : Type} [DecidableEq α] (f : α → OracleComp (RSp n π NB F G M) β)
     (fP : α → β) (cP : α → Finset G)
     (hf : ∀ a T, evalKD S.g Kf (f a) T = (fP a, T ∪ cP a)) (l : List α) :
     ∀ T, evalKD S.g Kf (l.mapM f) T = (l.map fP, T ∪ l.toFinset.biUnion cP) := by
+  classical
   induction l with
   | nil => intro T; simp
   | cons a as ih =>

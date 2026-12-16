@@ -60,6 +60,13 @@ review, so the revision history of ePrint 2020/852 (KG20) was not compared.
 * **Plain-FROST game vs. signing library.** The game's response, group commitment, Lagrange
   coefficients and verification are the library's (`signH_response_eq`, `groupR_toCL`,
   `lamS_toCL`, `win_check_iff`).
-* **No discrete logarithm in the named reductions** of Theorem 1 (`theorem1_dlogFree`).
-* **Axioms.** Every constant of the `Frost` modules (7478 after the review) depends only
-  on `propext`, `Classical.choice` and `Quot.sound`.
+* **No discrete logarithm in the named reductions.** For Theorem 1 this is a theorem
+  (`theorem1_dlogFree`). For every phase the build checks it structurally (`#assert_no_dlog` in
+  `Tests/AxiomAudit.lean`): the DL, CDH and OMDL adversaries and the wrappers are not built from
+  `dlogOf`, `IsGenerator.dlog`, the generator hypothesis or a generic classical inverse, and no
+  definition inside them uses a classical choice operator directly, except `Sim.interp` (inverse
+  of the public evaluation map) and `domList` (a finite cache as a list). This matters because
+  an adversary in these experiments is any Lean function, including a non-constructive one.
+* **Axioms.** Every declaration of the `Frost` modules depends only on `propext`,
+  `Classical.choice` and `Quot.sound`. The build checks this for all of them
+  (`#assert_all_axioms Frost`), not only for the theorems listed by name.

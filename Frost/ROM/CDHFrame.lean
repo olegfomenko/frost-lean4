@@ -42,6 +42,7 @@ theorem kgExtract0_csize {qA : ℕ} (hA : A.Bounded qA) (c₁ : (HSpec d π F G 
       fun _ => NoProg.pure _
   exact lazyP_csize_le _ _ hnp (kgComp_bound S h A hA hb) c₁ _ hy
 
+omit [Inhabited F] [SampleableType F] in
 theorem sign1Post_csize (ks : Fin (d + 1) → F × F) (m : M) (sl : Slot d F G)
     (x : XState d π F G Ctx M) (z : F × (HSpec d π F G Ctx M).QueryCache) :
     csize (sign1Post S h ks m sl x z).2.1.1 ≤ csize z.2 + 1 := by
@@ -50,6 +51,7 @@ theorem sign1Post_csize (ks : Fin (d + 1) → F × F) (m : M) (sl : Slot d F G)
   · exact le_self_add
   · exact csize_cacheQuery_le _ _ _
 
+omit [Field F] [AddCommGroup G] [Module F G] [Inhabited F] in
 theorem ro_csize (x : HDom d π F G Ctx M) (c : (HSpec d π F G Ctx M).QueryCache) :
     ∀ z ∈ support (((HSpec d π F G Ctx M).randomOracle x).run c), csize z.2 ≤ csize c + 1 := by
   intro z hz
@@ -64,6 +66,7 @@ theorem ro_csize (x : HDom d π F G Ctx M) (c : (HSpec d π F G Ctx M).QueryCach
     obtain ⟨v, -, rfl⟩ := hz
     exact csize_cacheQuery_le _ _ _
 
+omit [Inhabited F] in
 theorem sign1K_csize (ks : Fin (d + 1) → F × F) (m : M) (x : XState d π F G Ctx M) :
     ∀ z ∈ support ((sign1K (π := π) (Ctx := Ctx) S h ks m).run x),
       csize z.2.1.1 ≤ csize x.1.1 + 2 := by
@@ -73,23 +76,25 @@ theorem sign1K_csize (ks : Fin (d + 1) → F × F) (m : M) (x : XState d π F G 
     | none =>
       change z ∈ support (sign1K S h ks m x) at hz
       unfold sign1K at hz
-      rw [if_pos hr, hsl] at hz
+      rw [ite_eq_left hr, hsl] at hz
       simp only [support_pure, Set.mem_singleton_iff] at hz
       subst hz; exact le_self_add
     | some sl =>
       rw [sign1K_post S h ks m x sl hr hsl] at hz
       simp only [mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at hz
       obtain ⟨w, hw, rfl⟩ := hz
-      calc csize (sign1Post S h ks m sl x w).2.1.1 ≤ csize w.2 + 1 := sign1Post_csize S h ks m sl x w
+      calc csize (sign1Post S h ks m sl x w).2.1.1 ≤ csize w.2 + 1 :=
+          sign1Post_csize S h ks m sl x w
         _ ≤ csize x.1.1 + 1 + 1 := add_le_add (ro_csize _ _ w hw) le_rfl
         _ = csize x.1.1 + 2 := by rw [add_assoc]; norm_num
   · change z ∈ support (sign1K S h ks m x) at hz
     unfold sign1K at hz
-    rw [if_neg hr] at hz
+    rw [ite_eq_right hr] at hz
     simp only [support_pure, Set.mem_singleton_iff] at hz
     subst hz; exact le_self_add
 
-theorem extPrepF_csize {qA : ℕ} (hA : A.Bounded qA) (f : (Fin π → F × F × F × F) → Fin π → F × F × F × F)
+theorem extPrepF_csize {qA : ℕ} (hA : A.Bounded qA)
+    (f : (Fin π → F × F × F × F) → Fin π → F × F × F × F)
     (σ : A.St) (st : EState d π F G Ctx M) :
     ∀ z ∈ support (extPrepF S h A Q N f σ st),
       csize z.2.1.1.1.1 ≤ csize st.1.1.1.1 + (2 * qA + 2 * d + 5 : ℕ) := by
@@ -135,11 +140,12 @@ theorem W_csize {qA : ℕ} (hA : A.Bounded qA) (t : (SpecB d π F G Ctx M A.St).
         (by exact_mod_cast (show 2 ≤ KW (d := d) qA by unfold KW; omega)))
     · push Not at hs1
       have e : extImplW S h hg A Q N (.inr (.inl q)) = extImplK0 S h hg A Q N (.inr (.inl q)) := rfl
-      rw [e, extImplK0_inr_inl S h hg A Q N q hs1, if_neg (show ¬Standalone q from ht)]
+      rw [e, extImplK0_inr_inl S h hg A Q N q hs1, ite_eq_right (show ¬Standalone q from ht)]
       exact hwrap _ _ hK1 (simImpl_csize S h hg (.inr q) st.1.1)
   · intro z hz
     change z ∈ support (if st.1.1.1.2.ready then
-      (liftExt (liftAux (simulateQ (simImpl S h hg) A.kgSeg))).run st else extKGW S h A Q N st) at hz
+      (liftExt (liftAux (simulateQ (simImpl S h hg) A.kgSeg))).run st else
+          extKGW S h A Q N st) at hz
     split_ifs at hz
     · exact hwrap _ _ (by exact_mod_cast (show (qA + 2) * (2 * d + 5) ≤ KW (d := d) qA by
           unfold KW; nlinarith))
@@ -173,6 +179,8 @@ def StepF (qA : ℕ) (st st' : EState d π F G Ctx M) : Prop :=
   st'.1.2.steps = st.1.2.steps + 1 ∧ csize st'.1.1.1.1 ≤ csize st.1.1.1.1 + (KW (d := d) qA : ℕ) ∧
     (st'.1.1.2.ses = st.1.1.2.ses ∨ ∃ g, st'.1.1.2.ses = st.1.1.2.ses ++ [g])
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq Ctx]
+  [DecidableEq M] [SampleableType F] [Inhabited F] in
 theorem wrap_stepF {α : Type} {qA : ℕ} (m : StateT (XState d π F G Ctx M) ProbComp α)
     (st : EState d π F G Ctx M) {n : ℕ∞} (hn : n ≤ (KW (d := d) qA : ℕ))
     (hm : ∀ y ∈ support (m.run st.1.1), csize y.2.1.1 ≤ csize st.1.1.1.1 + n ∧ y.2.2 = st.1.1.2) :
@@ -188,6 +196,7 @@ theorem wrap_stepF {α : Type} {qA : ℕ} (m : StateT (XState d π F G Ctx M) Pr
   obtain ⟨h1, h2⟩ := hm w hw
   exact ⟨rfl, h1.trans (add_le_add le_rfl hn), Or.inl (by simp [h2])⟩
 
+omit [Inhabited F] in
 theorem sign1K_ghost (ks : Fin (d + 1) → F × F) (m : M) (x : XState d π F G Ctx M) :
     ∀ z ∈ support ((sign1K (π := π) (Ctx := Ctx) S h ks m).run x),
       z.2.2.ses = x.2.ses ∨ ∃ g, z.2.2.ses = x.2.ses ++ [g] := by
@@ -197,7 +206,7 @@ theorem sign1K_ghost (ks : Fin (d + 1) → F × F) (m : M) (x : XState d π F G 
     | none =>
       change z ∈ support (sign1K S h ks m x) at hz
       unfold sign1K at hz
-      rw [if_pos hr, hsl] at hz
+      rw [ite_eq_left hr, hsl] at hz
       simp only [support_pure, Set.mem_singleton_iff] at hz
       subst hz; exact Or.inl rfl
     | some sl =>
@@ -207,10 +216,11 @@ theorem sign1K_ghost (ks : Fin (d + 1) → F × F) (m : M) (x : XState d π F G 
       exact Or.inr ⟨_, rfl⟩
   · change z ∈ support (sign1K S h ks m x) at hz
     unfold sign1K at hz
-    rw [if_neg hr] at hz
+    rw [ite_eq_right hr] at hz
     simp only [support_pure, Set.mem_singleton_iff] at hz
     subst hz; exact Or.inl rfl
 
+omit [Inhabited F] in
 theorem simImpl_ghost_csize (t : (Spec d π F G Ctx M).Domain) (ht : ∀ m, t ≠ .inr (.sign1 m))
     (x : XState d π F G Ctx M) :
     ∀ z ∈ support ((simImpl S h hg t).run x), z.2.2 = x.2 := by
@@ -222,6 +232,7 @@ theorem simImpl_ghost_csize (t : (Spec d π F G Ctx M).Domain) (ht : ∀ m, t �
     rw [simImpl, hybridImpl_run_inr _ _ q hq1] at hz
     exact (Frost.ROM.Interactive.progStep_supp _ x z hz).choose_spec.2.2
 
+omit [Inhabited F] in
 theorem simSeg_ghost {α : Type} (G0 : (Spec d π F G Ctx M).Domain → Prop) [DecidablePred G0]
     (hG0 : ∀ t, G0 t → ∀ m, t ≠ .inr (.sign1 m)) (oa : OracleComp (Spec d π F G Ctx M) α)
     (hoa : oa.IsQueryBoundP (fun t => ¬G0 t) 0) (x : XState d π F G Ctx M) :
@@ -229,16 +240,24 @@ theorem simSeg_ghost {α : Type} (G0 : (Spec d π F G Ctx M).Domain → Prop) [D
   simulateQ_run_inv_of_good (simImpl S h hg) G0 (fun y => y.2 = x.2)
     (fun t ht y hy z hz => (simImpl_ghost_csize S h hg t (hG0 t ht) y z hz).trans hy) oa hoa x rfl
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq Ctx]
+  [DecidableEq M] [SampleableType F] [Inhabited F] in
 theorem kgSegQ_not_sign1 : ∀ t, KgSegQ (d := d) (π := π) (F := F) (G := G) (Ctx := Ctx) (M := M) t →
     ∀ m, t ≠ .inr (.sign1 m) := by
   intro t ht m e; subst e; exact ht
 
-theorem prepSegQ_not_sign1 : ∀ t, PrepSegQ (d := d) (π := π) (F := F) (G := G) (Ctx := Ctx) (M := M) t →
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq Ctx]
+  [DecidableEq M] [SampleableType F] [Inhabited F] in
+theorem prepSegQ_not_sign1 : ∀ t,
+    PrepSegQ (d := d) (π := π) (F := F) (G := G) (Ctx := Ctx) (M := M) t →
     ∀ m, t ≠ .inr (.sign1 m) := by
   intro t ht m e; subst e; exact ht
 
+omit [Inhabited F] [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M]
+  [SampleableType F] in
 theorem kgSeg_noBad : A.kgSeg.IsQueryBoundP (fun t => ¬KgSegQ (d := d) (π := π) (F := F) (G := G)
     (Ctx := Ctx) (M := M) t) 0 := by
+  classical
   unfold Forger.kgSeg
   exact (isQueryBoundP_bind (n := 0) (m := 0) (isQueryBoundP_gq _ _ (by simp [KgSegQ]))
     fun _ _ => (isQueryBoundP_bind (n := 0) (m := 0)
@@ -246,8 +265,11 @@ theorem kgSeg_noBad : A.kgSeg.IsQueryBoundP (fun t => ¬KgSegQ (d := d) (π := �
         (isQueryBoundP_bind (n := 0) (m := 0) (isQueryBoundP_gq _ _ (by simp [KgSegQ]))
           fun _ _ => isQueryBoundP_pure _ _ _).mono (by omega)).mono (by omega)).mono (by omega)
 
+omit [Inhabited F] [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M]
+  [SampleableType F] in
 theorem prepSeg_noBad (σ : A.St) : (A.prepSeg σ).IsQueryBoundP (fun t => ¬PrepSegQ (d := d)
     (π := π) (F := F) (G := G) (Ctx := Ctx) (M := M) t) 0 := by
+  classical
   unfold Forger.prepSeg
   exact (isQueryBoundP_bind (n := 0) (m := 0) (isQueryBoundP_gq _ _ (by simp [PrepSegQ]))
     fun _ _ => (isQueryBoundP_bind (n := 0) (m := 0)
@@ -303,13 +325,14 @@ theorem W_stepF {qA : ℕ} (hA : A.Bounded qA) (t : (SpecB d π F G Ctx M A.St).
         sign1K_ghost S h _ m _ w hw⟩
     · push Not at hs1
       have e : extImplW S h hg A Q N (.inr (.inl q)) = extImplK0 S h hg A Q N (.inr (.inl q)) := rfl
-      rw [e, extImplK0_inr_inl S h hg A Q N q hs1, if_neg (show ¬Standalone q from ht)]
+      rw [e, extImplK0_inr_inl S h hg A Q N q hs1, ite_eq_right (show ¬Standalone q from ht)]
       exact wrap_stepF _ st hK1 fun y hy =>
         ⟨simImpl_csize S h hg (.inr q) st.1.1 y hy,
           simImpl_ghost_csize S h hg (.inr q) (fun m e => hs1 m (Sum.inr.inj e)) _ y hy⟩
   · intro z hz
     change z ∈ support (if st.1.1.1.2.ready then
-      (liftExt (liftAux (simulateQ (simImpl S h hg) A.kgSeg))).run st else extKGW S h A Q N st) at hz
+      (liftExt (liftAux (simulateQ (simImpl S h hg) A.kgSeg))).run st else
+          extKGW S h A Q N st) at hz
     split_ifs at hz
     · exact wrap_stepF _ st (by exact_mod_cast (show (qA + 2) * (2 * d + 5) ≤ KW (d := d) qA by
           unfold KW; nlinarith))
@@ -317,7 +340,7 @@ theorem W_stepF {qA : ℕ} (hA : A.Bounded qA) (t : (SpecB d π F G Ctx M A.St).
           simSeg_ghost S h hg KgSegQ kgSegQ_not_sign1 _ (kgSeg_noBad A) st.1.1 y hy⟩) z hz
     · have hc := W_csize S h hg A Q N hA (.inr (.inr .kg)) ht st z (by
         change z ∈ support (if st.1.1.1.2.ready then _ else extKGW S h A Q N st)
-        rw [if_neg (by assumption)]; exact hz)
+        rw [ite_eq_right (by assumption)]; exact hz)
       simp only [extKGW, kgFromView, mem_support_bind_iff, support_pure,
         Set.mem_singleton_iff] at hz
       obtain ⟨x, -, v', -, r, hr, rfl⟩ := hz
@@ -352,7 +375,7 @@ theorem W_XF (t : (SpecB d π F G Ctx M A.St).Domain) (ht : ¬StandQ (A := A) t)
   · exact hwrap _ (simImpl_XF S h hg (.inl x) st.1.1 (Or.inl ⟨x, rfl⟩))
   · have hq1 : ∀ m, q ≠ .sign1 m := fun m e => hs1 m (by rw [e])
     have e : extImplW S h hg A Q N (.inr (.inl q)) = extImplK0 S h hg A Q N (.inr (.inl q)) := rfl
-    rw [e, extImplK0_inr_inl S h hg A Q N q hq1, if_neg (show ¬Standalone q from ht)]
+    rw [e, extImplK0_inr_inl S h hg A Q N q hq1, ite_eq_right (show ¬Standalone q from ht)]
     refine hwrap _ (simImpl_XF S h hg (.inr q) st.1.1 ?_)
     cases q with
     | kg3 sh => exact Or.inr (Or.inl ⟨sh, rfl⟩)
@@ -366,7 +389,8 @@ theorem W_XF (t : (SpecB d π F G Ctx M A.St).Domain) (ht : ¬StandQ (A := A) t)
     | prep3 LJ => exact absurd trivial ht
   · intro z hz
     change z ∈ support (if st.1.1.1.2.ready then
-      (liftExt (liftAux (simulateQ (simImpl S h hg) A.kgSeg))).run st else extKGW S h A Q N st) at hz
+      (liftExt (liftAux (simulateQ (simImpl S h hg) A.kgSeg))).run st else
+          extKGW S h A Q N st) at hz
     split_ifs at hz with hr
     · exact hwrap _ (seg_XF S h hg _ true (by simpa using kgSeg_noBad A) st.1.1 hr) z hz
     · simp only [extKGW, kgFromView, mem_support_bind_iff, support_pure,
@@ -380,7 +404,7 @@ theorem W_XF (t : (SpecB d π F G Ctx M A.St).Domain) (ht : ¬StandQ (A := A) t)
   · intro z hz
     have hr := hp σ rfl
     change z ∈ support ((extImplK0 S h hg A Q N (.inr (.inr (.prep σ)))).run st) at hz
-    rw [extImplK0_prep_run, if_neg (by simp [hr]),
+    rw [extImplK0_prep_run, ite_eq_right (by simp [hr]),
       liftExt_simP_prep_notReady S h hg A σ st (by simp [hr])] at hz
     exact hwrap _ (seg_XF S h hg _ false (by simpa using prepSeg_noBad A σ) st.1.1 hr) z hz
 
@@ -391,7 +415,8 @@ theorem extPrepF_frame (f : (Fin π → F × F × F × F) → Fin π → F × F 
     ∀ z ∈ support (extPrepF S h A Q N f σ st),
       z.2.1.1.2 = st.1.1.2 ∧ z.2.1.1.1.2.next = st.1.1.1.2.next ∧
         z.2.1.1.1.2.sessions = st.1.1.1.2.sessions ∧
-        ∃ L : List (Slot d F G), z.2.1.1.1.2.slots = st.1.1.1.2.slots ++ L ∧ ∀ sl ∈ L, HP S h sl := by
+        ∃ L : List (Slot d F G), z.2.1.1.1.2.slots = st.1.1.1.2.slots ++ L ∧ ∀ sl ∈ L,
+            HP S h sl := by
   intro z hz
   simp only [extPrepF, mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at hz
   obtain ⟨r, -, cb, -, Kh, -, μ, -, x, -, rfl⟩ := hz

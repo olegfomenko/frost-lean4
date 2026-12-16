@@ -45,6 +45,7 @@ def hitC (prog : List ((Fin π → KT G) × F)) (pv : D5 n π F G M → Option F
     Prop :=
   ∃ x, ((progv prog x).isSome ∨ (pv x).isSome) ∧ (c x).isSome
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq M] [SampleableType F] in
 theorem ovl_apply (prog : List ((Fin π → KT G) × F)) (pv : D5 n π F G M → Option F)
     (c : C5 n π F G M) (x : D5 n π F G M) :
     ovl prog pv c x = (progv prog x).or ((pv x).or (c x)) := rfl
@@ -68,6 +69,7 @@ theorem pr_false_le {α σ τ : Type} (A : ProbComp (α × σ)) (B : ProbComp (�
   rw [prEvent_eq_zero_of_forall_mem_support _ _ fun z hz hq => h z hz hq.2]
   exact bot_le
 
+omit [Field F] [AddCommGroup G] [Module F G] [SampleableType F] in
 theorem ovl_cacheQuery (prog : List ((Fin π → KT G) × F)) (pv : D5 n π F G M → Option F)
     (c : C5 n π F G M) (x : D5 n π F G M) (u : F) (hp : progv prog x = none) (hv : pv x = none) :
     ovl prog pv (c.cacheQuery x u) = (ovl prog pv c).cacheQuery x u := by
@@ -78,6 +80,7 @@ theorem ovl_cacheQuery (prog : List ((Fin π → KT G) × F)) (pv : D5 n π F G 
     simp only [ovl_apply]
     rw [QueryCache.cacheQuery_of_ne _ _ hy]
 
+omit [Field F] [AddCommGroup G] [Module F G] in
 /-- **One query.** -/
 theorem valRO_step (prog : List ((Fin π → KT G) × F)) (pv : D5 n π F G M → Option F)
     (t : (RS5 n π F G M).Domain) (c : C5 n π F G M) (hc : ¬ hitC prog pv c)
@@ -125,13 +128,18 @@ theorem valRO_step (prog : List ((Fin π → KT G) × F)) (pv : D5 n π F G M �
       rw [hov]
       simp
 
-theorem valRO_hit_mono (prog : List ((Fin π → KT G) × F)) (pv : D5 n π F G M → Option F)
+omit [Field F] [AddCommGroup G] [Module F G] in
+theorem valRO_hit_mono (prog : List ((Fin π → KT G) × F))
     (t : (RS5 n π F G M).Domain) (c : C5 n π F G M) :
     ∀ z ∈ support ((valRO prog t).run c), ∀ x, (c x).isSome → (z.2 x).isSome := by
   intro z hz x hx
   rcases t with u | y
   · change z ∈ support (((H5 n π F G M).romImpl (.inl u)).run c) at hz
-    simp [OracleSpec.romImpl, unifFwdImpl] at hz
+    simp only [add_apply_inl, romImpl, unifFwdImpl, QueryImpl.ofLift_eq_id',
+        QueryImpl.add_apply_inl, PFunctor.Handler.liftTarget_apply, ofPFunctor_toPFunctor,
+        QueryImpl.id'_apply, StateT.run_monadLift, monadLift_self, bind_pure_comp,
+        MonadAttach.support_map, support_liftM, OracleQuery.input_query, OracleQuery.cont_query,
+        Set.range_id, Set.image_univ, Set.mem_range] at hz
     obtain ⟨_, rfl⟩ := hz
     exact hx
   · change z ∈ support ((match progv prog y with
@@ -154,11 +162,13 @@ theorem valRO_hit_mono (prog : List ((Fin π → KT G) × F)) (pv : D5 n π F G 
       simp only [StateT.run_pure, support_pure, Set.mem_singleton_iff] at hz
       subst hz; exact hx
 
+omit [Field F] [AddCommGroup G] [Module F G] in
 theorem valRO_preserves_hit (prog : List ((Fin π → KT G) × F)) (pv : D5 n π F G M → Option F) :
     QueryImpl.PreservesInv (valRO prog) (hitC prog pv) := by
   intro t c ⟨x, hx, hcx⟩ z hz
-  exact ⟨x, hx, valRO_hit_mono prog pv t c z hz x hcx⟩
+  exact ⟨x, hx, valRO_hit_mono prog t c z hz x hcx⟩
 
+omit [Field F] [AddCommGroup G] [Module F G] in
 /-- **A run with programmed batches is dominated by the run on the overlaid cache** until a cached
 point carries a programmed or extra value. -/
 theorem valRO_dominated (prog : List ((Fin π → KT G) × F)) (pv : D5 n π F G M → Option F)

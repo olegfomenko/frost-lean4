@@ -5,9 +5,12 @@ Schnorr Threshold Signatures*, SAC 2020), in Lean 4 with Mathlib and
 [VCVio](https://github.com/Verified-zkEVM/VCVio).
 
 **Phase 1 covers the distributed key generation (KeyGen, KG20 Fig. 1)** and **Phase 2 the
-preprocessing and signing protocol (Figs. 2–3)**, under the paper's own trust assumptions. Every headline theorem is checked by an axiom audit that fails the build on
-`sorry`, `native_decide`, or any axiom beyond `propext`, `Classical.choice` and `Quot.sound`.
-Cryptographic assumptions are hypotheses or explicit events, never axioms.
+preprocessing and signing protocol (Figs. 2–3)**, under the paper's own trust assumptions. Every
+declaration of the library is checked by an axiom audit that fails the build on `sorry`,
+`native_decide`, or any axiom beyond `propext`, `Classical.choice` and `Quot.sound`; the headline
+theorems are also registered by name. Cryptographic assumptions are hypotheses or explicit events,
+never axioms. The named reductions are checked, also at build time, not to be built from a
+classical discrete logarithm (`Tests/AxiomAudit.lean`).
 
 **Proved: a corrected variant of KG20 Theorem 1 (EUF-CMA of FROST-Interactive) under DL and CDH,
 in the random-oracle model** (`Frost.ROM.Interactive.theorem1`, `Frost/ROM/Theorem1Final.lean`),
@@ -423,7 +426,8 @@ These hold for every hash function and **any** number of corruptions:
     makes at most `2 (q_H + (n + 1) q_S) + 1` hash queries and `2 q_S + 2nK` discrete-log queries
     (before the cache);
   * honest signers do not check `|S| ≥ t` (a smaller signing set only helps the forger);
-  * hash domains are finite (`Fintype G`, `Fintype M`), as the analysis draws the oracle eagerly;
+  * hash domains are finite (`Fintype` or `Finite` instances on `G` and `M`; a theorem asks for
+    `Fintype` only where its statement needs one), as the analysis draws the oracle eagerly;
     the KeyGen proof hash leaves out the context string `Φ`, a constant of the setup; the PedPoP
     theorem needs an element of `M` (`Inhabited M`) for the reduction's dummy output;
   * nonces are drawn from `F`, not `F*`: a zero nonce only makes the honest participant refuse that
@@ -517,7 +521,19 @@ These hold for every hash function and **any** number of corruptions:
   * shares not transferring to another message;
   * the pair deleted in the state `signShare` returns, and the same request then refused;
   * non-signers and identity commitments refused.
-* `Tests/AxiomAudit.lean`: `#assert_axioms` on every headline theorem.
+* `Tests/AxiomAudit.lean`:
+  * `#assert_axioms` on every headline theorem, by name;
+  * `#assert_all_axioms Frost`: the same check on every declaration of every `Frost` module, so a
+    theorem missing from the list is audited too;
+  * `#assert_no_dlog`: the named reductions of every phase (the DL, CDH and OMDL adversaries and
+    the fewer-corruption wrappers) are not built from `dlogOf`, `IsGenerator.dlog`, the generator
+    hypothesis or a generic classical inverse, and no definition inside them uses a classical
+    choice operator directly. The two reviewed exceptions are `Sim.interp` (the inverse of the
+    public evaluation map, a fixed matrix of Lagrange coefficients) and `domList` (the points of
+    a finite random-oracle cache as a list, in an arbitrary order, from which the CDH adversary
+    picks a uniform entry). An adversary in the DL, CDH and OMDL experiments is any Lean
+    function, so this is what makes "the named adversary succeeds" meaningful without a cost
+    model. It is a check on what the definitions are built from, not a running-time bound.
 
 ### Phase 5: FROST-Interactive for any threshold under OMDL (`Frost/Inter/`)
 * **Model** (`Game.lean`): KG20 Figs. 4–5, with these changes in Fig. 5 signing (all but the
@@ -622,7 +638,8 @@ These hold for every hash function and **any** number of corruptions:
 * **Limitations**: those of Phase 4
   (static corruption of exactly `t − 1`, extended to any number in `Frost/Fewer/`; one KeyGen
   session, finite message and group types, no
-  running time: the theorem is meaningful because `red5` is efficient by inspection); serial
+  running time: the theorem is meaningful because `red5` is efficient by inspection and, checked
+  at build time, not built from a classical discrete logarithm); serial
   preprocessing per participant (`prep1` refuses while a batch is pending), as in Phase 5;
   `π ≥ 1`. The game is otherwise forger-friendly (no minimum signing-set size, a failed row check
   costs nothing, `Win5` excludes only completed honest sessions). Under PedPoP, those of Phase 5's
@@ -734,7 +751,10 @@ trusted dealer: `Suf3/`, Phase 4), under the same strong win condition, and Phas
     their efficiency is by inspection. The OMDL and DL experiments enforce their query limits
     themselves (`omdlExp` counts every discrete-log query). Phase 3's named reductions are proved
     equal to versions that do not take the generator hypothesis, so they compute no discrete
-    logarithm (`theorem1_dlogFree`).
+    logarithm (`theorem1_dlogFree`). For every phase the build checks that the named reductions
+    are not built from a classical discrete logarithm (`#assert_no_dlog` in
+    `Tests/AxiomAudit.lean`, see Interface and tests); the OMDL reductions get logarithms only
+    from the counted oracle.
 * **Concurrency of signing.** The unforgeability games (Phases 3–6) let the forger interleave
   any number of open signing sessions per honest signer, as the ROS / Drijvers et al. attacks
   require (Phase 3: sessions per tuple; Phase 4: any published, unused pair; Phases 5–6: open

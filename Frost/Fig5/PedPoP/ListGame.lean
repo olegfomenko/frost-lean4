@@ -55,6 +55,7 @@ variable [SampleableType F]
 
 /-! ## Runs without coins -/
 
+omit [Field F] [AddCommGroup G] [Module F G] in
 /-- A run without coin queries is the same under `embR` and `liftL`. -/
 theorem nocoin_run {α : Type} (p : OracleComp (RS5 n π F G M) α)
     (hp : p.IsQueryBoundP (fun t => t.isLeft = true) 0) (c : (QH5 n π F G M).QueryCache) :
@@ -68,7 +69,8 @@ theorem nocoin_run {α : Type} (p : OracleComp (RS5 n π F G M) α)
     · simp at hp
     · simp only [Sum.isLeft_inr, Bool.false_eq_true, ite_false] at hp
       simp only [simulateQ_bind, simulateQ_spec_query, StateT.run_bind]
-      have h1 : (simulateQ (QH5 n π F G M).romImpl (embR (Dh := QD5 n π F G M) Sum.inr (.inr x))).run c =
+      have h1 :
+          (simulateQ (QH5 n π F G M).romImpl (embR (Dh := QD5 n π F G M) Sum.inr (.inr x))).run c =
           ((QH5 n π F G M).randomOracle (.inr x)).run c := by
         simp [embR]
       have h2 : (simulateQ (QH5 n π F G M).randomOracle (liftL (.inr x))).run c =
@@ -77,6 +79,7 @@ theorem nocoin_run {α : Type} (p : OracleComp (RS5 n π F G M) α)
       rw [h1, h2]
       exact bind_congr fun w => ih w.1 (hp.2 w.1) w.2
 
+omit [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M] in
 theorem nocoin_nextSecs (L : List (Secs π F)) :
     ∀ {β : Type} (k : Secs π F → OracleComp (RS5 n π F G M) β),
       (∀ v, (k v).IsQueryBoundP (fun t => t.isLeft = true) 0) →
@@ -87,8 +90,11 @@ theorem nocoin_nextSecs (L : List (Secs π F)) :
   · simpa [nextSecs] using hk _
   · simpa [nextSecs] using hk v
 
-theorem honest5L_nocoin (sh : Fin n → F) (Y : G) (q : Q5 n π F G M) (s : St5 n π F G M × List (Secs π F)) :
+omit [DecidableEq M] in
+theorem honest5L_nocoin (sh : Fin n → F) (Y : G) (q : Q5 n π F G M)
+    (s : St5 n π F G M × List (Secs π F)) :
     ((honest5L S e false sh Y q).run s).IsQueryBoundP (fun t => t.isLeft = true) 0 := by
+  classical
   cases q with
   | prep1 i =>
     change (prep1L S e false i s).IsQueryBoundP _ _
@@ -147,7 +153,8 @@ theorem honest5L_nocoin (sh : Fin n → F) (Y : G) (q : Q5 n π F G M) (s : St5 
 theorem flatC (sh : Fin n → F) (Y : G) {α : Type} (oa : OracleComp (QSp5 n π F G M) α) :
     ∀ st c, (simulateQ (QH5 n π F G M).romImpl ((simulateQ (ppImpl5 S e sh Y) oa).run st)).run c =
       (fun z => ((z.1, z.2.1), z.2.2)) <$>
-        (simulateQ (implC S e (Dh := QD5 n π F G M) Sum.inr sh Y) (simulateQ embS oa)).run (st, c) := by
+        (simulateQ (implC S e (Dh := QD5 n π F G M) Sum.inr sh Y) (simulateQ embS oa)).run
+            (st, c) := by
   induction oa using OracleComp.inductionOn with
   | pure a => intro st c; simp
   | query_bind t k ih =>
@@ -187,7 +194,8 @@ theorem flatL (sh : Fin n → F) (Y : G) {α : Type} (oa : OracleComp (QSp5 n π
     intro st L c
     simp only [simulateQ_bind, simulateQ_spec_query, StateT.run_bind, map_bind]
     rcases t with x | r
-    · have h1 : (simulateQ (QH5 n π F G M).randomOracle ((ppImpl5L S e sh Y (.inl x)).run (st, L))).run c =
+    · have h1 :
+        (simulateQ (QH5 n π F G M).randomOracle ((ppImpl5L S e sh Y (.inl x)).run (st, L))).run c =
           ((QH5 n π F G M).randomOracle x).run c >>= fun w => pure ((w.1, (st, L)), w.2) := by
         rw [show (ppImpl5L S e sh Y (.inl x)).run (st, L) = (fun c => (c, (st, L))) <$>
           (liftM (OracleSpec.query (spec := QH5 n π F G M) x) : OracleComp _ F) from rfl,
@@ -241,27 +249,30 @@ theorem flatL (sh : Fin n → F) (Y : G) {α : Type} (oa : OracleComp (QSp5 n π
 
 /-! ## The game -/
 
-theorem romImpl_liftK {α : Type} (oa : OracleComp (QH5 n π F G M) α) (c : (QH5 n π F G M).QueryCache) :
+omit [Field F] [AddCommGroup G] [Module F G] in
+theorem romImpl_liftK {α : Type} (oa : OracleComp (QH5 n π F G M) α)
+    (c : (QH5 n π F G M).QueryCache) :
     (simulateQ (QH5 n π F G M).romImpl (liftK oa)).run c =
       (simulateQ (QH5 n π F G M).randomOracle oa).run c := by
   unfold liftK
   rw [QueryImpl.simulateQ_add_liftComp_right]
 
 /-- **The signing phase: coins are a list.** -/
-theorem sign_eq [Fintype F] (hπ : 0 < π) (sh : Fin n → F) (Y : G) {α : Type}
+theorem sign_eq [Finite F] (hπ : 0 < π) (sh : Fin n → F) (Y : G) {α : Type}
     (oa : OracleComp (QSp5 n π F G M) α) (len q : ℕ) (hql : q ≤ len)
     (hq : oa.IsQueryBoundP (fun t => t.isRight = true) q) (c : (QH5 n π F G M).QueryCache) :
     (simulateQ (QH5 n π F G M).romImpl ((simulateQ (ppImpl5 S e sh Y) oa).run St5.init)).run c =ᵈ
       (Frost.ROM.unifList (Secs π F) len >>= fun L =>
         (fun z => ((z.1.1, z.1.2.1), z.2)) <$> (simulateQ (QH5 n π F G M).randomOracle
           ((simulateQ (ppImpl5L S e sh Y) oa).run (St5.init, L))).run c) := by
+  have := Fintype.ofFinite F
   rw [flatC]
   have h := coins_eq_list S e (Dh := QD5 n π F G M) Sum.inr hπ sh Y (simulateQ embS oa) len q hql
     (embS_bound oa q hq) c
   have h2 := h.bind_left (fun z => (pure ((z.1, z.2.1), z.2.2)) : _ → ProbComp _)
   rw [map_eq_bind_pure_comp]
   refine h2.trans ?_
-  simp only [flatL, map_bind, Functor.map_map, bind_assoc, map_eq_bind_pure_comp,
+  simp only [flatL, bind_assoc, map_eq_bind_pure_comp,
     Function.comp_def, pure_bind]
   exact EvalDistEq.rfl
 
@@ -270,13 +281,14 @@ theorem swap_in {α β γ : Type} (P : ProbComp α) (X : ProbComp β) (K : α �
     (P >>= fun a => X >>= fun b => K a b) =ᵈ (X >>= fun b => P >>= fun a => K a b) :=
   EvalDistEq.bind_bind_swap _ _ _
 
-theorem ppBody_eq [Fintype F] (hπ : 0 < π) (A : PPForger5 n d π F G M) (len qS : ℕ)
+theorem ppBody_eq [Finite F] (hπ : 0 < π) (A : PPForger5 n d π F G M) (len qS : ℕ)
     (hql : qS ≤ len) (hS : ∀ st, (A.main st).IsQueryBoundP (fun t => t.isRight = true) qS)
     (ω : A.Tape) (a : Fin n → Fin (d + 1) → F) (hbs : Fin n → Round1Msg (d + 1) F G)
     (c : (QH5 n π F G M).QueryCache) :
     (simulateQ (QH5 n π F G M).romImpl (ppBody5 S e A ω a hbs)).run c =ᵈ
       (Frost.ROM.unifList (Secs π F) len >>= fun L =>
         (simulateQ (QH5 n π F G M).randomOracle (ppBody5L S e A ω a L hbs)).run c) := by
+  have := Fintype.ofFinite F
   unfold ppBody5 ppBody5L
   simp only [simulateQ_bind, StateT.run_bind, romImpl_liftK]
   refine EvalDistEq.trans ?_ (swap_in _ _ _).symm
@@ -286,17 +298,17 @@ theorem ppBody_eq [Fintype F] (hπ : 0 < π) (A : PPForger5 n d π F G M) (len q
     refine EvalDistEq.trans ?_ (swap_in _ _ _).symm
     refine EvalDistEq.bind_right _ fun w2 => ?_
     by_cases h2 : FeldOk S e w.1.2.1 w2.1.2
-    · simp only [h2, if_true, simulateQ_bind, StateT.run_bind, romImpl_liftK, bind_assoc]
+    · simp only [h2, ite_true, simulateQ_bind, StateT.run_bind, romImpl_liftK]
       refine ((sign_eq S e hπ _ _ (A.main w2.1.1) len qS hql (hS _) w2.2).bind_left _).trans ?_
       simp only [bind_assoc, bind_map_left]
       exact EvalDistEq.rfl
-    · simp only [h2, if_false, simulateQ_pure, StateT.run_pure]
+    · simp only [h2, ite_false, simulateQ_pure, StateT.run_pure]
       exact (Frost.Plain.PedPoP.bind_const_evalDistEq' _ _).symm
   · simp only [h1, Bool.false_eq_true, ite_false, simulateQ_pure, StateT.run_pure]
     exact (Frost.Plain.PedPoP.bind_const_evalDistEq' _ _).symm
 
 /-- **The PedPoP game with coins is the game with the batch secrets from a uniform list.** -/
-theorem ppGame5_list [Fintype F] (hπ : 0 < π) (A : PPForger5 n d π F G M) (len qS : ℕ)
+theorem ppGame5_list [Finite F] (hπ : 0 < π) (A : PPForger5 n d π F G M) (len qS : ℕ)
     (hql : qS ≤ len) (hS : ∀ st, (A.main st).IsQueryBoundP (fun t => t.isRight = true) qS) :
     ppGame5 S e A =ᵈ (do
       let ω ← A.gen
@@ -304,6 +316,7 @@ theorem ppGame5_list [Fintype F] (hπ : 0 < π) (A : PPForger5 n d π F G M) (le
       let k ← ($ᵗ (Fin n → F) : ProbComp _)
       let L ← Frost.ROM.unifList (Secs π F) len
       (simulateQ (QH5 n π F G M).randomOracle (ppOA5L S e A ω a k L)).run' ∅) := by
+  have := Fintype.ofFinite F
   unfold ppGame5
   refine EvalDistEq.bind_right _ fun ω => EvalDistEq.bind_right _ fun a =>
     EvalDistEq.bind_right _ fun k => ?_

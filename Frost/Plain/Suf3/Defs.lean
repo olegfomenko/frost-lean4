@@ -57,6 +57,7 @@ def WinSUF3u (S : Setup n F G Ctx) (T : ℕ) (cp : Fin n → ℕ → G × G) (r 
   r.z • S.g = r.R + v • r.Y ∧
     ¬ ∃ lr : LR n G M, lr.1 = r.m ∧ trivLRu e T cp r.st lr ∧ RofLR r.st lr = some r.R
 
+omit [Field F] [AddCommGroup G] [Module F G] in
 /-- `tf₃` (with `|CS| = c`, `t = T + 1`) implies `tf₃` with unused tokens. -/
 theorem trivLRu_of_tf3 (cp : Fin n → ℕ → G × G) (st : PSt n F G M) (lr : LR n G M)
     (h2 : T + 1 - c ≤ (S2 st lr).card) (h3 : S2 st lr = S3 e cp st lr) :
@@ -67,12 +68,13 @@ theorem trivLRu_of_tf3 (cp : Fin n → ℕ → G × G) (st : PSt n F G M) (lr : 
   simp only [S3, Finset.mem_filter, Finset.mem_univ, true_and]
   exact ⟨hi, jj, hjj, hB⟩
 
+omit [Field F] [AddCommGroup G] [Module F G] in
 /-- `tf₃` with unused tokens implies `tf₂`. -/
 theorem tf2_of_trivLRu (cp : Fin n → ℕ → G × G) (st : PSt n F G M) (lr : LR n G M)
     (h : trivLRu e T cp st lr) : T + 1 - c ≤ (S2 st lr).card :=
   h.1
 
-omit [DecidableEq M] in
+omit [DecidableEq M] [Field F] [AddCommGroup G] [Module F G] in
 theorem freshIdx_spec {cp : Fin n → ℕ → G × G} {st : PSt n F G M} {B : CL n G} {i : Fin n}
     {jj : ℕ} (h : freshIdx cp st B i = some jj) :
     jj < st.pub i ∧ B i = some (cp i jj) ∧ (i, jj) ∉ st.used := by
@@ -82,7 +84,7 @@ theorem freshIdx_spec {cp : Fin n → ℕ → G × G} {st : PSt n F G M} {B : CL
   simp only [decide_eq_true_eq] at hp
   exact ⟨List.mem_range.1 hm, hp⟩
 
-omit [DecidableEq M] in
+omit [DecidableEq M] [Field F] [AddCommGroup G] [Module F G] in
 theorem freshIdx_isSome {cp : Fin n → ℕ → G × G} {st : PSt n F G M} {B : CL n G} {i : Fin n}
     {jj : ℕ} (hjj : jj < st.pub i) (hB : B i = some (cp i jj)) (hu : (i, jj) ∉ st.used) :
     (freshIdx cp st B i).isSome := by
@@ -107,6 +109,7 @@ def pickB (cp : Fin n → ℕ → G × G) (r : PRes n F G M) : Option (Fin n × 
     | none => none
     | some j => some (j, a.B)
 
+omit [Field F] [AddCommGroup G] [Module F G] in
 /-- What `pickB` guarantees. -/
 theorem pickB_spec {cp : Fin n → ℕ → G × G} {r : PRes n F G M} {j : Fin n} {B : CL n G}
     (h : pickB e cp r = some (j, B)) :
@@ -151,6 +154,7 @@ section split
 
 variable [DecidableEq G] [DecidableEq M] [DecidableEq F] (S : Setup n F G Ctx) (e : Fin c ↪ Fin n)
 
+omit [DecidableEq F] in
 /-- **The case split** (with `c = T`): on a state satisfying the record invariant, a TS-SUF-3u
 win with the game's challenge either wins the strong game or is accepted in the second case. -/
 theorem win3u_split (g : G) (H : PD n G M → F) (cp : Fin n → ℕ → G × G)

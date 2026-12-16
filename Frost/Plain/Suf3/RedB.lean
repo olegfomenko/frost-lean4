@@ -59,13 +59,13 @@ theorem logInvAll_step (H : PD n G M → F) (sh : Fin n → F) (Y : G) (ns : Fin
     split_ifs <;> simp [this]
   · cases q with
     | prep i =>
-      show LogInvAll (runH H (pure (prepH e (π := π) K (cpair S ns) st i)) L).1.2
+      change LogInvAll (runH H (pure (prepH e (π := π) K (cpair S ns) st i)) L).1.2
         (runH H (pure (prepH e (π := π) K (cpair S ns) st i)) L).2
       rw [runH_pure]
       unfold prepH
       split_ifs <;> exact hI
     | setOff Δ δ =>
-      show LogInvAll (runH H (pure ((), setOffH st Δ δ)) L).1.2
+      change LogInvAll (runH H (pure ((), setOffH st Δ δ)) L).1.2
         (runH H (pure ((), setOffH st Δ δ)) L).2
       rw [runH_pure]
       unfold setOffH
@@ -75,8 +75,8 @@ theorem logInvAll_step (H : PD n G M → F) (sh : Fin n → F) (Y : G) (ns : Fin
         (runH H (signH S e sh Y ns i m B st) L).2
       unfold signH
       by_cases hc : i ∈ corrSet e
-      · rw [if_pos hc]; exact hI
-      rw [if_neg hc]
+      · rw [ite_eq_left hc]; exact hI
+      rw [ite_eq_right hc]
       cases hf : findPair (cpair S ns) st i B with
       | none => exact hI
       | some j =>
@@ -116,14 +116,17 @@ section attach
 
 variable {D α β : Type} [DecidableEq D]
 
+omit [Field F] in
 theorem runH_map (H : D → F) (f : α → β) (oa : OracleComp (D →ₒ F) α) (L : List D) :
     runH H (f <$> oa) L = (f (runH H oa L).1, (runH H oa L).2) := by
   rw [map_eq_bind_pure_comp, runH_bind, Function.comp_apply, runH_pure]
 
+omit [Field F] in
 theorem outH_map (H : D → F) (f : α → β) (oa : OracleComp (D →ₒ F) α) :
     outH H (f <$> oa) = f (outH H oa) := by
   unfold outH; rw [runH_map]
 
+omit [Field F] in
 theorem logH_map (H : D → F) (f : α → β) (oa : OracleComp (D →ₒ F) α) :
     logH H (f <$> oa) = logH H oa := by
   unfold logH; rw [runH_map]
@@ -289,7 +292,7 @@ section analysis
 
 variable [DecidableEq G] [DecidableEq M] [DecidableEq F] (S : Setup n F G Ctx) (e : Fin c ↪ Fin n)
 
-omit [DecidableEq M] in
+omit [DecidableEq M] [DecidableEq G] [DecidableEq F] in
 theorem respDB_eq (hinj : Function.Injective (· • S.g : F → G)) (xs : Fin (2 * (n * K) + 1) → F)
     (sh : Fin n → F) :
     respDB S (fun i => xs i • S.g) sh = respR S (nsOf xs) sh := by
@@ -317,7 +320,7 @@ theorem groupR_update (H : PD n G M → F) (j : Fin n) (m : M) (B : CL n G) (c' 
     rw [Function.update_of_ne hne, sub_self]
   · simp
 
-omit [DecidableEq G] [DecidableEq M] in
+omit [DecidableEq G] [DecidableEq M] [DecidableEq F] in
 theorem wOfB_eq (xs : Fin (2 * (n * K) + 1) → F) (sh : Fin n → F) {i : Fin n} {j : ℕ}
     (hj : j < K) (r : Rec n F G M) (hri : r.i = i) (hrj : r.j = j)
     (hz : r.z = respR S (nsOf xs) sh r.i r.j r.B r.ρ r.c r.δ) :
@@ -326,7 +329,7 @@ theorem wOfB_eq (xs : Fin (2 * (n * K) + 1) → F) (sh : Fin n → F) {i : Fin n
   unfold wOfB
   rw [hz, hri, hrj]
   unfold respR nonce nsOf
-  rw [dif_pos hj]
+  rw [dite_eq_left hj]
   ring
 
 omit [DecidableEq M] in
@@ -389,7 +392,7 @@ theorem solvePB_correct (hinj : Function.Injective (· • S.g : F → G))
       | some b =>
         simp only
         by_cases hρ : a.ρ ≠ b.ρ
-        · rw [if_pos hρ, hw L₁ h₁ a ha, hw L₂ h₂ b hb]
+        · rw [ite_eq_left hρ, hw L₁ h₁ a ha, hw L₂ h₂ b hb]
           have hρ' : a.ρ - b.ρ ≠ 0 := sub_ne_zero.mpr hρ
           have e' : (xs ⟨2 * (i.val * K + j) + 1, by have := pidx_lt i hj; omega⟩ +
               xs ⟨2 * (i.val * K + j) + 2, by have := pidx_lt i hj; omega⟩ * a.ρ -
@@ -398,13 +401,14 @@ theorem solvePB_correct (hinj : Function.Injective (· • S.g : F → G))
               (a.ρ - b.ρ) = xs ⟨2 * (i.val * K + j) + 2, by have := pidx_lt i hj; omega⟩ := by
             rw [div_eq_iff hρ']; ring
           rw [e']; congr 1; ring
-        · rw [if_neg hρ, hw L₁ h₁ a ha, he]
+        · rw [ite_eq_right hρ, hw L₁ h₁ a ha, he]
           congr 1; ring
 
 /-- The point of an optional record. -/
 def optPtB (chal : Fin (2 * (n * K) + 1) → G) (o : Option (Rec n F G M)) : Finset G :=
   o.elim ∅ fun a => {ptBB chal a.i a.j a.ρ}
 
+omit [DecidableEq M] in
 /-- **At most `2nK` distinct points are queried**, when some pair `p₀` with `E = Es` has no
 record in the first run. -/
 theorem card_leB (chal : Fin (2 * (n * K) + 1) → G) (Es : G) (st₁ st₂ : PSt n F G M)
@@ -416,6 +420,7 @@ theorem card_leB (chal : Fin (2 * (n * K) + 1) → G) (Es : G) (st₁ st₂ : PS
     ({chal 0} ∪ ptsB chal st₁ ∪ ptsB chal st₂ ∪ (allPairs K).biUnion fun p =>
       compPB chal Es (findR st₁.recs p.1 p.2) (findR st₂.recs p.1 p.2) p.1 p.2).card ≤
         2 * (n * K) := by
+  classical
   set A : Fin n × ℕ → Finset G := fun p => optPtB chal (findR st₁.recs p.1 p.2) ∪
     optPtB chal (findR st₂.recs p.1 p.2) ∪
     compPB chal Es (findR st₁.recs p.1 p.2) (findR st₂.recs p.1 p.2) p.1 p.2 with hA
@@ -467,7 +472,9 @@ theorem card_leB (chal : Fin (2 * (n * K) + 1) → G) (Es : G) (st₁ st₂ : PS
     · cases ha : findR st₁.recs p.1 p.2 with
       | none =>
         cases hb : findR st₂.recs p.1 p.2 with
-        | none => simp only [optPtB, compP, Option.elim_none, Finset.empty_union]; exact Finset.card_le_two
+        | none =>
+          simp only [optPtB, compP, Option.elim_none, Finset.empty_union]
+          exact Finset.card_le_two
         | some b =>
           simp only [optPtB, compP, Option.elim_none, Option.elim_some, Finset.empty_union]
           exact (Finset.card_union_le _ _).trans (by simp)
@@ -479,16 +486,16 @@ theorem card_leB (chal : Fin (2 * (n * K) + 1) → G) (Es : G) (st₁ st₂ : PS
         | some b =>
           simp only [optPtB, compP, Option.elim_some]
           by_cases hρ : a.ρ ≠ b.ρ
-          · rw [if_pos hρ, Finset.union_empty]
+          · rw [ite_eq_left hρ, Finset.union_empty]
             exact (Finset.card_union_le _ _).trans (by simp)
-          · rw [if_neg hρ]
+          · rw [ite_eq_right hρ]
             push Not at hρ
             have hc := hsame a b ((hpa p a ha).1.trans (hpb p b hb).1.symm)
               ((hpa p a ha).2.trans (hpb p b hb).2.symm) hρ
             rw [← hc, Finset.union_self]
             exact (Finset.card_union_le _ _).trans (by simp)
   have hA1 : (A p₀).card ≤ 1 := by
-    simp only [hA, compPB, if_pos hE₀, hr₀, optPtB, Option.elim_none, Finset.empty_union]
+    simp only [hA, compPB, ite_eq_left hE₀, hr₀, optPtB, Option.elim_none, Finset.empty_union]
     cases hb : findR st₂.recs p₀.1 p₀.2 with
     | none => simp
     | some b => simp
@@ -509,22 +516,25 @@ theorem card_leB (chal : Fin (2 * (n * K) + 1) → G) (Es : G) (st₁ st₂ : PS
 
 variable [Fintype G] [Fintype M]
 
-omit [Fintype G] [Fintype M] in
+omit [Fintype G] [Fintype M] [DecidableEq M] [DecidableEq F] in
 theorem runPB_eq (hinj : Function.Injective (· • S.g : F → G)) (A : PForger n π F G M)
     (ω : A.Tape) (H : PD n G M → F) (xs : Fin (2 * (n * K) + 1) → F) (f : Fin (T + 1) → F) :
     runPB S e A ω H (fun i => xs i • S.g) f =
       gameP e (K := K) S.g A ω H (cpair S (nsOf xs)) (respR S (nsOf xs) (shOf S f))
         (corrupt e (shOf S f)) (f 0 • S.g) (fun i => shOf S f i • S.g) := by
+  classical
   unfold runPB
   rw [chalPair_eq, respDB_eq S hinj]
 
-omit [Fintype G] [Fintype M] in
+omit [Fintype G] [Fintype M] [DecidableEq F] in
 theorem outH_oaSC (hinj : Function.Injective (· • S.g : F → G)) (A : PForger n π F G M)
     (ω : A.Tape) (H : PD n G M → F) (xs : Fin (2 * (n * K) + 1) → F) (f : Fin (T + 1) → F) :
     outH H (oaSC S e A ((f, nsOf xs), ω)) =
       resP S.g H (f 0 • S.g) (runPB S e A ω H (fun i => xs i • S.g) f) := by
+  classical
   unfold oaSC; rw [oaGame_out, runPB_eq S e hinj]
 
+omit [Fintype G] [Fintype M] in
 /-- **On a successful local fork at the binding factor, the reduction wins.** -/
 theorem outBB_good (hinj : Function.Injective (· • S.g : F → G)) (A : PForger n π F G M)
     (ω : A.Tape) (xs : Fin (2 * (n * K) + 1) → F) (f : Fin (T + 1) → F) (H : PD n G M → F)

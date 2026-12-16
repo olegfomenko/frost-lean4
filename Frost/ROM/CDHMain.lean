@@ -17,17 +17,24 @@ variable {F G Ctx M : Type} [Field F] [AddCommGroup G] [Module F G] {d π : ℕ}
   (S : Setup (d + 1) F G Ctx) (h : Fin (d + 1)) (hg : IsGenerator F S.g)
   (A : Forger d π F G Ctx M) (Q N : ℕ)
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq Ctx]
+  [DecidableEq M] [SampleableType F] [Inhabited F] in
 theorem liftR_run {α : Type} (m : StateT (EState d π F G Ctx M) ProbComp α)
     (s : EState d π F G Ctx M × Rec G) :
     (liftR m).run s = (fun z => (z.1, (z.2, s.2))) <$> m.run s.1 := rfl
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [Field F]
+  [AddCommGroup G] [Module F G] [SampleableType F] [Inhabited F] in
 theorem liftR_rec {α : Type} (m : StateT (EState d π F G Ctx M) ProbComp α)
     (s : EState d π F G Ctx M × Rec G) : ∀ z ∈ support ((liftR m).run s), z.2.2 = s.2 := by
+  classical
   intro z hz
   rw [liftR_run, support_map] at hz
   obtain ⟨w, -, rfl⟩ := hz
   rfl
 
+omit [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq Ctx]
+  [DecidableEq M] [SampleableType F] [Inhabited F] in
 theorem enterCond_subE (k : ℕ) (u v : F) (s : EState d π F G Ctx M × Rec G) :
     EnterCond k (subE k u v s.1, s.2) ↔ EnterCond k s := by
   unfold EnterCond
@@ -58,7 +65,7 @@ theorem implA_frozen (u v : F) (k : ℕ) (t : (SpecB d π F G Ctx M A.St).Domain
   by_cases ht : ∃ m, t = .inr (.inl (.sign1 m))
   · obtain ⟨m, rfl⟩ := ht
     change ∀ z ∈ support (if EnterCond k s then _ else _), _
-    rw [if_neg hE]
+    rw [ite_eq_right hE]
     exact liftR_rec _ s
   · push Not at ht
     rw [implA_ne_sign1 S h hg A Q N u v k t ht]
@@ -73,7 +80,7 @@ theorem implB_frozen (U V : G) (k : ℕ) (t : (SpecB d π F G Ctx M A.St).Domain
   · by_cases hq : ∃ m, q = .sign1 m
     · obtain ⟨m, rfl⟩ := hq
       change ∀ z ∈ support (if EnterCond k s then _ else _), _
-      rw [if_neg hE]
+      rw [ite_eq_right hE]
       exact liftR_rec _ s
     · push Not at hq
       have e : implB S h hg A Q N U V k (.inr (.inl q)) =
@@ -93,6 +100,7 @@ theorem implB_frozen (U V : G) (k : ℕ) (t : (SpecB d π F G Ctx M A.St).Domain
 def InvS (k : ℕ) (s : EState d π F G Ctx M × Rec G) : Prop :=
   s.2 = none → ∀ ss ∈ s.1.1.1.1.2.sessions, ss.slot ≠ k
 
+omit [Inhabited F] in
 theorem sign1K_sessions (ks : Fin (d + 1) → F × F) (m : M) (x : XState d π F G Ctx M) :
     ∀ z ∈ support ((sign1K (π := π) (Ctx := Ctx) S h ks m).run x),
       ∀ ss ∈ z.2.1.2.sessions, ss ∈ x.1.2.sessions ∨
@@ -103,7 +111,7 @@ theorem sign1K_sessions (ks : Fin (d + 1) → F × F) (m : M) (x : XState d π F
     | none =>
       change z ∈ support (sign1K S h ks m x) at hz
       unfold sign1K at hz
-      rw [if_pos hr, hsl] at hz
+      rw [ite_eq_left hr, hsl] at hz
       simp only [support_pure, Set.mem_singleton_iff] at hz
       subst hz; exact Or.inl hss
     | some sl =>
@@ -113,10 +121,10 @@ theorem sign1K_sessions (ks : Fin (d + 1) → F × F) (m : M) (x : XState d π F
       simp only [sign1Post, List.mem_append, List.mem_singleton] at hss
       rcases hss with h' | rfl
       · exact Or.inl h'
-      · exact Or.inr ⟨rfl, hr, by simp [hsl]⟩
+      · exact Or.inr ⟨rfl, hr, by simp⟩
   · change z ∈ support (sign1K S h ks m x) at hz
     unfold sign1K at hz
-    rw [if_neg hr] at hz
+    rw [ite_eq_right hr] at hz
     simp only [support_pure, Set.mem_singleton_iff] at hz
     subst hz; exact Or.inl hss
 
@@ -159,7 +167,8 @@ theorem implA_invS (u v : F) (k : ℕ) (t : (SpecB d π F G Ctx M A.St).Domain)
       · obtain ⟨-, -, e, -⟩ := extPrepF_frame S h A Q N _ σ s.1 w hw
         rw [show w.2.1.1.1.2.sessions = _ from e] at hss
         exact hI' ss hss
-      · obtain ⟨-, -, -, hsess⟩ := W_XF S h hg A Q N _ ht hsg s.1 (fun σ' _ => by simpa using hr) w hw
+      · obtain ⟨-, -, -, hsess⟩ :=
+          W_XF S h hg A Q N _ ht hsg s.1 (fun σ' _ => by simpa using hr) w hw
         obtain ⟨ss0, h0, e0⟩ := hsess ss hss
         rw [e0]; exact hI' ss0 h0
     · push Not at hp
@@ -168,11 +177,14 @@ theorem implA_invS (u v : F) (k : ℕ) (t : (SpecB d π F G Ctx M A.St).Domain)
       obtain ⟨ss0, h0, e0⟩ := hsess ss hss
       rw [e0]; exact hI' ss0 h0
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [AddCommGroup G]
+  [Module F G] [SampleableType F] [Inhabited F] in
 theorem liftR_comm {α : Type} (k : ℕ) (u v : F) (m m' : StateT (EState d π F G Ctx M) ProbComp α)
     (s : EState d π F G Ctx M × Rec G)
     (h' : m.run (subE k u v s.1) =ᵈ (fun z => (z.1, subE k u v z.2)) <$> m'.run s.1) :
     (fun z => (z.1, (subE k u v z.2.1, z.2.2))) <$> (liftR m').run s =ᵈ
       (liftR m).run (subE k u v s.1, s.2) := by
+  classical
   rw [liftR_run, liftR_run]
   have := h'.map (fun z => (z.1, (z.2, s.2)))
   simp only [Functor.map_map] at this ⊢
@@ -210,7 +222,7 @@ theorem AB_step (u v : F) (k : ℕ) (t : (SpecB d π F G Ctx M A.St).Domain) (ht
           (∀ z ∈ support (if EnterCond k (subE k u v s.1, s.2) then _ else _), _) ∧
           Pr{let z ← (if EnterCond k s then _ else _)}[_] =
             Pr{let z ← (if EnterCond k (subE k u v s.1, s.2) then _ else _)}[_]
-        rw [if_pos hEs, if_pos hEB]
+        rw [ite_eq_left hEs, ite_eq_left hEB]
         unfold enterGen
         rw [hsl, hslB]
         simp only
@@ -225,12 +237,12 @@ theorem AB_step (u v : F) (k : ℕ) (t : (SpecB d π F G Ctx M A.St).Domain) (ht
         have hA : (implA S h hg A Q N u v k (.inr (.inl (.sign1 m)))).run s =
             (liftR (extImplW S h hg A Q N (.inr (.inl (.sign1 m))))).run s := by
           change (if EnterCond k s then _ else _) = _
-          rw [if_neg hE]; rfl
+          rw [ite_eq_right hE]; rfl
         have hB : (implB S h hg A Q N (u • S.g) (v • S.g) k (.inr (.inl (.sign1 m)))).run
             (subE k u v s.1, s.2) =
             (liftR (extImplW S h hg A Q N (.inr (.inl (.sign1 m))))).run (subE k u v s.1, s.2) := by
           change (if EnterCond k (subE k u v s.1, s.2) then _ else _) = _
-          rw [if_neg (fun h' => hE (hE'.mp h'))]
+          rw [ite_eq_right (fun h' => hE (hE'.mp h'))]
         rw [hA, hB]
         refine liftR_comm k u v _ _ s (W_comm S h hg A Q N k u v _ ht s.1 ?_)
         exact fun h' => hE ⟨hs, h'⟩
@@ -260,33 +272,39 @@ theorem AB_step (u v : F) (k : ℕ) (t : (SpecB d π F G Ctx M A.St).Domain) (ht
        else (liftR (extImplW S h hg A Q N (.inr (.inr (.prep σ))))).run (subE k u v s.1, s.2))
     rw [show (subE k u v s.1).1.1.1.2.ready = s.1.1.1.1.2.ready from rfl]
     by_cases hr : s.1.1.1.1.2.ready = true
-    · rw [if_pos hr, liftR_run]
+    · rw [ite_eq_left hr, liftR_run]
       change (fun z => (z.1, (subE k u v z.2.1, z.2.2))) <$> ((fun z => (z.1, (z.2, s.2))) <$>
           (if s.1.1.1.1.2.ready then extPrepF S h A Q N (embedAt u v k s.1.1.1.1.2) σ s.1
            else _)) =ᵈ _
-      rw [if_pos hr, ← extPrepF_comm S h A Q N k u v σ s.1]
+      rw [ite_eq_left hr, ← extPrepF_comm S h A Q N k u v σ s.1]
       simp only [Functor.map_map]
       exact EvalDistEq.refl _
-    · rw [if_neg hr]
+    · rw [ite_eq_right hr]
       have hA : (liftR (implW' S h hg A Q N u v k (.inr (.inr (.prep σ))))).run s =
           (liftR (extImplW S h hg A Q N (.inr (.inr (.prep σ))))).run s := by
         rw [liftR_run, liftR_run]
         change _ <$> (if s.1.1.1.1.2.ready then _ else _) = _
-        rw [if_neg hr]
+        rw [ite_eq_right hr]
       rw [hA]
       exact liftR_comm k u v _ _ s (W_comm S h hg A Q N k u v _ ht s.1
         (by simp only [SafeK]; simpa using hr))
 
+omit [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M]
+  [SampleableType F] [Inhabited F] in
 theorem subE_init (k : ℕ) (u v : F) :
     subE k u v (EState.init (d := d) (π := π) (F := F) (G := G) (Ctx := Ctx) (M := M)) =
       EState.init := by
   simp [subE, subX, subK, EState.init, PState.init, XState.init, HState.init]
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F]
+  [Inhabited F] in
 theorem toCompB_noStand :
     A.toCompB.IsQueryBoundP (fun t => ¬¬StandQ (A := A) t) 0 := by
+  classical
   rw [toCompB_eq]
   have hp : ¬StandQ (A := A) (.inr (.inr .kg)) := id
-  refine (isQueryBoundP_bind (n := 0) (m := 0) (by simpa [bq] using hp) fun p _ => ?_).mono (by omega)
+  refine (isQueryBoundP_bind (n := 0) (m := 0) (by simpa [bq] using hp) fun p _ => ?_).mono
+      (by omega)
   refine isQueryBoundP_mono_pred (fun t ht => ?_) (isQueryBoundP_restB_badQ A p)
   rcases t with _ | q | _
   · simp [StandQ] at ht
@@ -353,7 +371,7 @@ theorem A_proj_W (u v : F) (k : ℕ) (t : (SpecB d π F G Ctx M A.St).Domain)
       · rw [extPrep0_eq_F]
         exact extPrepF_bij S h A Q N _ (embedAt_bijective u v k _) σ s.1
       · change (extImplK0 S h hg A Q N (.inr (.inr (.prep σ)))).run s.1 =ᵈ _
-        rw [extImplK0_prep_run, if_neg (by assumption)]
+        rw [extImplK0_prep_run, ite_eq_right (by assumption)]
     · push Not at hp
       rw [implW'_ne_prep S h hg A Q N u v k t hp]
 
@@ -372,6 +390,7 @@ theorem W_eq_A (u v : F) (k : ℕ) :
 
 /-! ## The algebra of the guess -/
 
+omit [DecidableEq F] [DecidableEq G] [SampleableType F] [Inhabited F] in
 theorem groupCommit_sub (pub : Fin (d + 1) → PubTuple G) (ρ ρ' : Fin (d + 1) → F) :
     groupCommit pub ρ - groupCommit pub ρ' = ∑ i, (ρ i - ρ' i) • (pub i).E := by
   unfold groupCommit
@@ -379,11 +398,13 @@ theorem groupCommit_sub (pub : Fin (d + 1) → PubTuple G) (ρ ρ' : Fin (d + 1)
   refine Finset.sum_congr rfl fun i _ => ?_
   rw [sub_smul]; abel
 
+omit [DecidableEq Ctx] [DecidableEq F] [DecidableEq G] [SampleableType F] [Inhabited F] in
 /-- **The guess from the colliding commitment is the CDH answer.** -/
 theorem guess_correct (u v : F) (ks : Fin (d + 1) → F × F) (sl : Slot d F G) (hHP : HP S h sl)
     (hρ : F) :
     guessF h (u • S.g) ks (shiftSl u v sl) hρ (groupCommit sl.pub (rhoK h ks sl hρ)) =
       (u * v) • S.g := by
+  classical
   unfold guessF
   have e1 : (shiftSl u v sl).pub = sl.pub := rfl
   rw [e1, sub_eq_iff_eq_add, groupCommit_sub]
@@ -394,24 +415,30 @@ theorem guess_correct (u v : F) (ks : Fin (d + 1) → F × F) (sl : Slot d F G) 
     · simp [rhoK, hi]
   simp only [e2, ite_smul, zero_smul, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
   rw [hHP]
-  simp only [shiftSl, smul_smul, sub_smul]
+  simp only [shiftSl, smul_smul]
   rw [← add_smul]
   congr 1
   ring
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq Ctx]
+  [DecidableEq M] [SampleableType F] [Inhabited F] in
 /-- The cached points are listed when there are finitely many. -/
-theorem mem_domList {c : (HSpec d π F G Ctx M).QueryCache} (hfin : csize c ≠ ⊤) {x : HDom d π F G Ctx M}
+theorem mem_domList {c : (HSpec d π F G Ctx M).QueryCache} (hfin : csize c ≠ ⊤)
+    {x : HDom d π F G Ctx M}
     (hx : (c x).isSome) : x ∈ domList c := by
   classical
   have hf : {y | (c y).isSome}.Finite := Set.encard_ne_top_iff.mp hfin
   unfold domList
-  rw [dif_pos hf]
+  rw [dite_eq_left hf]
   simpa using hx
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [Field F]
+  [AddCommGroup G] [Module F G] [SampleableType F] [Inhabited F] in
 /-- **A collision puts the session's commitment among the candidates.** -/
 theorem cands_of_collides {c : (HSpec d π F G Ctx M).QueryCache} (hfin : csize c ≠ ⊤)
     (gh : Ghost d π F G Ctx M) {R Y : G} {m : M} (hcol : Collides c gh (.two R Y m)) :
     R ∈ cands c gh := by
+  classical
   unfold cands
   rcases hcol with hc | ⟨g, hg, -, hpt⟩
   · exact List.mem_append_left _ (List.mem_filterMap.mpr ⟨_, mem_domList hfin hc, rfl⟩)
@@ -419,6 +446,7 @@ theorem cands_of_collides {c : (HSpec d π F G Ctx M).QueryCache} (hfin : csize 
 
 /-! ## The invariant of game A -/
 
+omit [Inhabited F] in
 theorem sign1K_cases (ks : Fin (d + 1) → F × F) (m : M) (x : XState d π F G Ctx M) :
     ∀ z ∈ support ((sign1K (π := π) (Ctx := Ctx) S h ks m).run x), z.2 = x ∨
       ∃ sl w, x.1.2.ready = true ∧ x.1.2.slots[x.1.2.next]? = some sl ∧
@@ -430,7 +458,7 @@ theorem sign1K_cases (ks : Fin (d + 1) → F × F) (m : M) (x : XState d π F G 
     | none =>
       change z ∈ support (sign1K S h ks m x) at hz
       unfold sign1K at hz
-      rw [if_pos hr, hsl] at hz
+      rw [ite_eq_left hr, hsl] at hz
       simp only [support_pure, Set.mem_singleton_iff] at hz
       subst hz; exact Or.inl rfl
     | some sl =>
@@ -440,7 +468,7 @@ theorem sign1K_cases (ks : Fin (d + 1) → F × F) (m : M) (x : XState d π F G 
       exact Or.inr ⟨sl, w, hr, rfl, hw, rfl⟩
   · change z ∈ support (sign1K S h ks m x) at hz
     unfold sign1K at hz
-    rw [if_neg hr] at hz
+    rw [ite_eq_right hr] at hz
     simp only [support_pure, Set.mem_singleton_iff] at hz
     subst hz; exact Or.inl rfl
 
@@ -450,18 +478,23 @@ def IA (u v : F) (k : ℕ) (s : EState d π F G Ctx M × Rec G) : Prop :=
     (s.2.isSome → k < s.1.1.1.1.2.next) ∧ (∀ sl ∈ s.1.1.1.1.2.slots, HP S h sl) ∧
     (∀ L, s.2 = some L → ColK k s.1 → (u * v) • S.g ∈ L) ∧ csize s.1.1.1.1.1 ≠ ⊤
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq Ctx]
+  [DecidableEq M] [SampleableType F] [Inhabited F] in
 theorem colK_append {k : ℕ} {st st' : EState d π F G Ctx M} (g : GhostSess d π F G Ctx M)
     (hlt : k < st.1.1.2.ses.length) (hses : st'.1.1.2.ses = st.1.1.2.ses ++ [g]) :
     ColK k st' ↔ ColK k st := by
   unfold ColK
   rw [hses, List.getElem?_append_left hlt]
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq Ctx]
+  [DecidableEq M] [SampleableType F] [Inhabited F] in
 theorem csize_ne_top_of_le {c c' : (HSpec d π F G Ctx M).QueryCache} {n : ℕ} (hc : csize c ≠ ⊤)
     (h' : csize c' ≤ csize c + n) : csize c' ≠ ⊤ :=
   ne_top_of_le_ne_top (by simpa using hc) h'
 
 /-- **Game A keeps its invariant.** -/
-theorem implA_IA {qA : ℕ} (hA : A.Bounded qA) (u v : F) (k : ℕ) (t : (SpecB d π F G Ctx M A.St).Domain)
+theorem implA_IA {qA : ℕ} (hA : A.Bounded qA) (u v : F) (k : ℕ)
+    (t : (SpecB d π F G Ctx M A.St).Domain)
     (ht : ¬StandQ (A := A) t) (s : EState d π F G Ctx M × Rec G) (hI : IA S h u v k s) :
     ∀ z ∈ support ((implA S h hg A Q N u v k t).run s), IA S h u v k z.2 := by
   obtain ⟨hlen, hnone, hsome, hHP, hcol, hfin⟩ := hI
@@ -485,7 +518,8 @@ theorem implA_IA {qA : ℕ} (hA : A.Bounded qA) (u v : F) (k : ℕ) (t : (SpecB 
         simp only [Option.some.injEq] at hL
         subst hL
         have hses : (sign1Post S h (nextKeys s.1) m sl s.1.1.1 w).2.2.ses =
-            s.1.1.1.2.ses ++ [⟨sessPtK (π := π) (Ctx := Ctx) h s.1.1.1.1.2.Y m (nextKeys s.1) sl w.1,
+            s.1.1.1.2.ses ++
+                [⟨sessPtK (π := π) (Ctx := Ctx) h s.1.1.1.1.2.Y m (nextKeys s.1) sl w.1,
               !decide (Collides w.2 s.1.1.1.2
                 (sessPtK (π := π) (Ctx := Ctx) h s.1.1.1.1.2.Y m (nextKeys s.1) sl w.1))⟩] := rfl
         obtain ⟨g, hg, hgp⟩ := hc
@@ -511,7 +545,8 @@ theorem implA_IA {qA : ℕ} (hA : A.Bounded qA) (u v : F) (k : ℕ) (t : (SpecB 
       rcases sign1K_cases S h _ m _ w' hw' with e | ⟨sl, w0, hr, hsl, hw0, rfl⟩
       · rw [show w'.2 = s.1.1.1 from e]
         exact ⟨hlen, hnone, hsome, hHP, hcol, hfin⟩
-      · refine ⟨by simp [sign1Post, hlen], fun h2 => ?_, fun h2 => ?_, by simpa [sign1Post] using hHP,
+      · refine ⟨by
+        simp [sign1Post, hlen], fun h2 => ?_, fun h2 => ?_, by simpa [sign1Post] using hHP,
           fun L hL hc => ?_, ?_⟩
         · have hnk : s.1.1.1.1.2.next ≠ k := fun e => hE ⟨h2, e, hr, by rw [← e]; simp [hsl]⟩
           have := hnone h2
@@ -528,7 +563,7 @@ theorem implA_IA {qA : ℕ} (hA : A.Bounded qA) (u v : F) (k : ℕ) (t : (SpecB 
     by_cases hp : ∃ σ, t = .inr (.inr (.prep σ)) ∧ s.1.1.1.1.2.ready = true
     · obtain ⟨σ, rfl, hr⟩ := hp
       change w ∈ support (if s.1.1.1.1.2.ready then _ else _) at hw
-      rw [if_pos hr] at hw
+      rw [ite_eq_left hr] at hw
       obtain ⟨hgh, hn, -, L, hsl, hL⟩ := extPrepF_frame S h A Q N _ σ s.1 w hw
       have hc := (extPrepF_stepF S h A Q N hA _ σ s.1 w hw).2.1
       refine ⟨by rw [hgh, hn]; exact hlen, fun h2 => hn ▸ hnone h2, fun h2 => hn ▸ hsome h2, ?_,
@@ -544,7 +579,7 @@ theorem implA_IA {qA : ℕ} (hA : A.Bounded qA) (u v : F) (k : ℕ) (t : (SpecB 
         by_cases hp' : ∃ σ, t = .inr (.inr (.prep σ))
         · obtain ⟨σ, rfl⟩ := hp'
           change w ∈ support (if s.1.1.1.1.2.ready then _ else _) at hw
-          rwa [if_neg (by simpa using hp σ rfl)] at hw
+          rwa [ite_eq_right (by simpa using hp σ rfl)] at hw
         · push Not at hp'
           rwa [implW'_ne_prep S h hg A Q N u v k t hp'] at hw
       obtain ⟨hgh, hn, hsl, -⟩ := W_XF S h hg A Q N t ht hsg s.1
@@ -555,8 +590,12 @@ theorem implA_IA {qA : ℕ} (hA : A.Bounded qA) (u v : F) (k : ℕ) (t : (SpecB 
         fun L' hL' hc' => hcol L' hL' (by unfold ColK at hc' ⊢; rwa [hgh] at hc'),
         csize_ne_top_of_le hfin hc⟩
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F]
+  [Inhabited F] in
 theorem IA_init (u v : F) (k : ℕ) :
-    IA S h u v k ((EState.init (d := d) (π := π) (F := F) (G := G) (Ctx := Ctx) (M := M)), none) := by
+    IA S h u v k
+        ((EState.init (d := d) (π := π) (F := F) (G := G) (Ctx := Ctx) (M := M)), none) := by
+  classical
   refine ⟨rfl, fun _ => Nat.zero_le _, fun h' => by simp at h', fun sl hsl => by
     simp [EState.init, PState.init, XState.init, HState.init] at hsl, fun L hL => by simp at hL, ?_⟩
   change csize (∅ : (HSpec d π F G Ctx M).QueryCache) ≠ ⊤
@@ -587,6 +626,8 @@ theorem A_col_le {qA : ℕ} (hA : A.Bounded qA) (u v : F) (k : ℕ) :
 
 /-! ## Bookkeeping of the reduction's game -/
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq Ctx]
+  [DecidableEq M] [SampleableType F] [Inhabited F] in
 theorem domList_length (c : (HSpec d π F G Ctx M).QueryCache) :
     ((domList c).length : ℕ∞) ≤ csize c := by
   classical
@@ -595,8 +636,11 @@ theorem domList_length (c : (HSpec d π F G Ctx M).QueryCache) :
   · rw [Finset.length_toList, hf.encard_eq_coe_toFinset_card]
   · simp
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [Field F]
+  [AddCommGroup G] [Module F G] [SampleableType F] [Inhabited F] in
 theorem cands_length (c : (HSpec d π F G Ctx M).QueryCache) (gh : Ghost d π F G Ctx M) :
     ((cands c gh).length : ℕ∞) ≤ csize c + gh.ses.length := by
+  classical
   unfold cands
   rw [List.length_append]
   push_cast
@@ -612,6 +656,8 @@ def IB (qA : ℕ) (s : EState d π F G Ctx M × Rec G) : Prop :=
     s.1.1.1.2.ses.length ≤ s.1.1.2.steps ∧
     ∀ L, s.2 = some L → (L.length : ℕ∞) ≤ (s.1.1.2.steps : ℕ∞) * ((KW (d := d) qA : ℕ) + 1)
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq Ctx]
+  [DecidableEq M] [SampleableType F] [Inhabited F] in
 theorem IB_step {qA : ℕ} (s : EState d π F G Ctx M × Rec G) (z : EState d π F G Ctx M)
     (hI : IB qA s) (hz : StepF qA s.1 z) : IB qA (z, s.2) := by
   obtain ⟨h1, h2, h3⟩ := hI
@@ -658,17 +704,22 @@ theorem size_run_le_good {ι : Type} {spec : OracleSpec ι} {σ : Type}
     have h2 := ih q.1 (hg.2 q.1) (n - 1) (hn.2 q.1) q.2 hi z hz
     omega
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F]
+  [Inhabited F] in
 theorem toCompB_total {qA : ℕ} (hA : A.Bounded qA) :
     A.toCompB.IsQueryBoundP (fun _ => True) (nR A qA + 1) := by
+  classical
   rw [toCompB_eq]
   exact qb_bind (isQueryBoundP_bq_total A _) (fun p => restB_bound A hA p) (by omega)
 
+omit [Inhabited F] in
 theorem enterGen_supp (k : ℕ) (U : G) (slF : Slot d F G → Slot d F G) (m : M)
     (s : EState d π F G Ctx M × Rec G) (sl : Slot d F G) (hsl : s.1.1.1.1.2.slots[k]? = some sl) :
     ∀ z ∈ support (enterGen S h k U slF m s), ∃ w ∈ support (((HSpec d π F G Ctx M).randomOracle
       (.rho m (commitList sl.pub))).run s.1.1.1.1.1),
       z = ((sign1Post S h (nextKeys s.1) m sl s.1.1.1 w).1,
-        (((sign1Post S h (nextKeys s.1) m sl s.1.1.1 w).2, ⟨s.1.1.2.badP, s.1.1.2.steps + 1⟩), s.1.2),
+        (((sign1Post S h (nextKeys s.1) m sl s.1.1.1 w).2, ⟨s.1.1.2.badP, s.1.1.2.steps + 1⟩),
+            s.1.2),
         some (recF h U s.1 (nextKeys s.1) (slF sl) w)) := by
   intro z hz
   unfold enterGen at hz
@@ -755,9 +806,15 @@ theorem implB_IB {qA : ℕ} (hA : A.Bounded qA) (U V : G) (k : ℕ)
 /-- The cap on the recorded guesses. -/
 def Lcap (qA : ℕ) : ℕ := (nR A qA + 1) * (KW (d := d) qA + 1)
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [Module F G]
+  [SampleableType F] [Inhabited F] in
 theorem IB_init (qA : ℕ) :
-    IB qA ((EState.init (d := d) (π := π) (F := F) (G := G) (Ctx := Ctx) (M := M)), (none : Rec G)) := by
-  refine ⟨?_, by simp [EState.init, PState.init, XState.init, Ghost.init], fun L hL => by simp at hL⟩
+    IB qA
+        ((EState.init (d := d) (π := π) (F := F) (G := G) (Ctx := Ctx) (M := M)),
+        (none : Rec G)) := by
+  classical
+  refine ⟨?_, by simp [EState.init, PState.init, XState.init, Ghost.init],
+    fun L hL => by simp at hL⟩
   change csize (∅ : (HSpec d π F G Ctx M).QueryCache) ≤ _
   rw [csize_empty]; exact bot_le
 
@@ -791,8 +848,10 @@ noncomputable def cdhAdv (qA k : ℕ) : DiffieHellman.CDHAdversary F G := fun _ 
   let i ← ($ᵗ (Fin (Lcap A (d := d) qA + 1)) : ProbComp _)
   pure ((z.2.2.getD []).getD i 0)
 
+omit [DecidableEq G] in
 theorem pick_le (L : List G) (y : G) (n : ℕ) (hy : y ∈ L) (hL : L.length ≤ n) :
     ((n + 1 : ℕ) : ℝ≥0∞)⁻¹ ≤ Pr{let i ← ($ᵗ (Fin (n + 1)) : ProbComp _)}[L.getD i 0 = y] := by
+  classical
   classical
   obtain ⟨j, hj, hjy⟩ := List.getElem_of_mem hy
   rw [SampleableType.prEvent_uniformSample, Fintype.card_fin]
@@ -837,7 +896,7 @@ theorem colK_le_cdh {qA : ℕ} (hA : A.Bounded qA) (k : ℕ) :
     | some L =>
       have hy : (a * b) • S.g ∈ L := by simpa [EvR, hz2] using hev
       have := pick_le L ((a * b) • S.g) (Lcap A (d := d) qA) hy (hlen L hz2)
-      simp only [hz2, Option.getD_some, prEvent_map]
+      simp only [Option.getD_some]
       refine this.trans (le_of_eq ?_)
       simp
 
@@ -884,7 +943,7 @@ theorem W_IW {qA : ℕ} (hA : A.Bounded qA) (t : (SpecB d π F G Ctx M A.St).Dom
       by_cases hp : ∃ σ, t = .inr (.inr (.prep σ)) ∧ st.1.1.1.2.ready = true
       · obtain ⟨σ, rfl, hr⟩ := hp
         change z ∈ support ((extImplK0 S h hg A Q N (.inr (.inr (.prep σ)))).run st) at hz
-        rw [extImplK0_prep_run, if_pos hr, extPrep0_eq_F] at hz
+        rw [extImplK0_prep_run, ite_eq_left hr, extPrep0_eq_F] at hz
         exact (extPrepF_frame S h A Q N _ σ st z hz).1
       · push Not at hp
         exact (W_XF S h hg A Q N t ht hsg st (fun σ e => by simpa using hp σ e) z hz).1

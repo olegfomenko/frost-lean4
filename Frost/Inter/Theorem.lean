@@ -26,9 +26,11 @@ section bounds
 
 variable [DecidableEq G] [DecidableEq M] [DecidableEq F] (S : Setup n F G Ctx) (e : Fin d ↪ Fin n)
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq G] [DecidableEq M] [DecidableEq F] in
 theorem iq_bound (x : IDom n π F G M) : (iq (F := F) x).IsQueryBoundP (fun _ => True) 1 := by
   simp [iq]
 
+omit [DecidableEq M] in
 theorem allM_boundI (Φ : F) (Ks : Fin n → F) (LJ : Fin n → (Fin π → PT G) × (Fin π → F × F))
     (xs : List (Fin n)) :
     (xs.allM fun l => do
@@ -36,6 +38,7 @@ theorem allM_boundI (Φ : F) (Ks : Fin n → F) (LJ : Fin n → (Fin π → PT G
         let Kl ← iq (pThree fun k => recomp S ((LJ l).1 k) ((LJ l).2 k) c)
         pure (decide ((∀ k, NZT ((LJ l).1 k)) ∧ Kl = Ks l))).IsQueryBoundP (fun _ => True)
       (2 * xs.length) := by
+  classical
   induction xs with
   | nil => exact isQueryBoundP_pure _ _ _
   | cons x xs ih =>
@@ -51,11 +54,13 @@ theorem othersI_length (i : Fin n) : (othersI i).length ≤ n := by
   unfold othersI
   exact (List.length_filter_le _ _).trans (by simp)
 
+omit [DecidableEq M] in
 /-- One step: one hash query for a hash query, at most `2n` for a request. -/
 theorem gameStepI_bound (sh : Fin n → F) (Y : G) (ns : Fin n → Fin K → F × F × F × F)
     (ks : Fin n → Fin K → F × F) (t : (ISp n π F G M).Domain) (st : ISt n F G M) :
     ((gameI S e sh Y ns ks t).run st).IsQueryBoundP (fun _ => True)
       (if t.isLeft = true then 1 else 2 * n) := by
+  classical
   rcases t with x | q
   · change ((liftM (iq (F := F) x) : StateT (ISt n F G M) (OracleComp (IH n π F G M)) F)).run st
       |>.IsQueryBoundP _ _
@@ -93,15 +98,15 @@ theorem gameStepI_bound (sh : Fin n → F) (Y : G) (ns : Fin n → Fin K → F �
       change (sign1I S e (π := π) ns i m B st).IsQueryBoundP _ _
       unfold sign1I
       by_cases hc : i ∈ corrSet e
-      · rw [if_pos hc]; exact isQueryBoundP_pure _ _ _
-      · rw [if_neg hc]
+      · rw [ite_eq_left hc]; exact isQueryBoundP_pure _ _ _
+      · rw [ite_eq_right hc]
         split
         · exact isQueryBoundP_pure _ _ _
         · by_cases hnz : NZL i B
-          · rw [if_pos hnz]
+          · rw [ite_eq_left hnz]
             exact (isQueryBoundP_bind (iq_bound _) fun _ _ => isQueryBoundP_pure _ _ 0).mono
               (by have := i.pos; omega)
-          · rw [if_neg hnz]; exact isQueryBoundP_pure _ _ _
+          · rw [ite_eq_right hnz]; exact isQueryBoundP_pure _ _ _
     | sign2 i j ρs =>
       change (sign2I S (π := π) sh Y ns i j ρs st).IsQueryBoundP _ _
       unfold sign2I
@@ -113,12 +118,14 @@ theorem gameStepI_bound (sh : Fin n → F) (Y : G) (ns : Fin n → Fin K → F �
         · exact isQueryBoundP_pure _ _ _
     | setOff Δ δ => exact isQueryBoundP_pure _ _ _
 
+omit [DecidableEq M] in
 theorem gameRunI_bound (sh : Fin n → F) (Y : G) (ns : Fin n → Fin K → F × F × F × F)
     (ks : Fin n → Fin K → F × F) {α : Type} (oa : OracleComp (ISp n π F G M) α) :
     ∀ nH nO, oa.IsQueryBoundP (fun t => t.isLeft = true) nH →
       oa.IsQueryBoundP (fun t => t.isRight = true) nO → ∀ st,
         ((simulateQ (gameI S e sh Y ns ks) oa).run st).IsQueryBoundP (fun _ => True)
           (nH + 2 * n * nO) := by
+  classical
   induction oa using OracleComp.inductionOn with
   | pure a => intro _ _ _ _ _; exact isQueryBoundP_pure _ _ _
   | query_bind t k ih =>
@@ -213,15 +220,18 @@ theorem realGameI_eq (A : IForger n π F G M) :
     rw [bind_map_left] at this
     exact this
   rw [e1.prEvent_eq (fun b => b = true)]
-  simp only [secSI, secSI0, map_bind, map_pure, bind_assoc, pure_bind, decide_eq_true_eq,
+  simp only [secSI, secSI0, bind_assoc, pure_bind, decide_eq_true_eq,
     winI_eq_acc, map_eq_bind_pure_comp, Function.comp_def]
 
-omit [DecidableEq G] [DecidableEq M] [Fintype G] [Fintype M] in
+omit [DecidableEq G] [DecidableEq M] [Fintype G] [Fintype M] [SampleableType F] [DecidableEq F]
+  [Fintype F] in
 /-- The reduction's draws determine the dealer's polynomial and the honest secrets,
 bijectively. -/
-theorem phiI_bijective :
+theorem phiI_bijective [Finite F] :
     Function.Bijective (fun p : (Fin (2 * (n * K) + 1) → F) × (Fin d → F) ×
         (Fin n → Fin K → F × F) => (polyOf S e (p.1 0) p.2.1, nsI p.1 p.2.2)) := by
+  classical
+  have := Fintype.ofFinite F
   classical
   refine (Fintype.bijective_iff_injective_and_card _).mpr ⟨fun p q hpq => ?_, ?_⟩
   · simp only [Prod.mk.injEq] at hpq
@@ -243,10 +253,10 @@ theorem phiI_bijective :
   · simp only [Fintype.card_prod, Fintype.card_fun, Fintype.card_fin]
     ring
 
-omit [DecidableEq G] [DecidableEq M] [Fintype G] [Fintype M] in
+omit [DecidableEq G] [DecidableEq M] [Fintype G] [Fintype M] [DecidableEq F] [Fintype F] in
 /-- **Change of variables**: the reduction's draws give a uniform dealer polynomial and uniform
 honest secrets. -/
-theorem secretsI_evalDistEq {β : Type}
+theorem secretsI_evalDistEq [Finite F] {β : Type}
     (k : (Fin (d + 1) → F) × (Fin n → Fin K → F × F × F × F) → ProbComp β) :
     (do
       let xs ← ($ᵗ (Fin (2 * (n * K) + 1) → F) : ProbComp _)
@@ -256,13 +266,15 @@ theorem secretsI_evalDistEq {β : Type}
       let f ← ($ᵗ (Fin (d + 1) → F) : ProbComp _)
       let ns ← ($ᵗ (Fin n → Fin K → F × F × F × F) : ProbComp _)
       k (f, ns)) := by
+  classical
+  have := Fintype.ofFinite F
   have e1 := (SampleableType.map_uniformSample_evalDistEq_of_bijective (phiI_bijective S e
     (K := K))).bind_left k
   rw [bind_map_left] at e1
   simp only [SampleableType.uniformSample_prod_eq_bind, bind_assoc, pure_bind] at e1
   exact e1
 
-omit [Fintype F] [Fintype G] [Fintype M] in
+omit [Fintype F] [Fintype G] [Fintype M] [DecidableEq M] [SampleableType F] in
 theorem oaRI_eq (A : IForger n π F G M) (ω : A.Tape) (xs : Fin (2 * (n * K) + 1) → F)
     (σ : Fin d → F) (τ κ : Fin n → Fin K → F × F) :
     oaRI S e A ω xs σ τ κ = oaSI S e A ((polyOf S e (xs 0) σ, nsI xs τ, κ), ω) := by
@@ -353,6 +365,7 @@ theorem omdl_geI (hinj : Function.Injective (· • S.g : F → G)) (A : IForger
   · simp only [map_eq_bind_pure_comp, Function.comp_def, bind_assoc, pure_bind,
       decide_eq_true_eq]
 
+omit [SampleableType F] [Fintype F] [Fintype G] [Fintype M] in
 theorem oaSI_tgt_logged (A : IForger n π F G M) (s) (H : IDom n π F G M → F) :
     tgtI (outH H (oaSI (K := K) S e A s)) ∈ logH H (oaSI S e A s) :=
   oaI_tgt_logged S e A _ _ _ _ _ H
@@ -370,7 +383,7 @@ the honest participants, with `K` tuples per participant, success probability `�
 discrete logarithms with at most `2nK` oracle queries with probability at least
 `ε (ε / q - 1/|F|) - (2q)² / |F|`. -/
 theorem frostInter_omdl [DecidableEq G] [DecidableEq M] [DecidableEq F] (S : Setup n F G Ctx)
-    (e : Fin d ↪ Fin n) [SampleableType F] [Fintype F] [Fintype G] [Fintype M]
+    (e : Fin d ↪ Fin n) [SampleableType F] [Fintype F] [Finite G] [Finite M]
     (hinj : Function.Injective (· • S.g : F → G)) (A : IForger n π F G M) {qH qO : ℕ}
     (hH : ∀ ω cs Y Ys, (A.main ω cs Y Ys).IsQueryBoundP (fun t => t.isLeft = true) qH)
     (hO : ∀ ω cs Y Ys, (A.main ω cs Y Ys).IsQueryBoundP (fun t => t.isRight = true) qO) :
@@ -379,6 +392,8 @@ theorem frostInter_omdl [DecidableEq G] [DecidableEq M] [DecidableEq F] (S : Set
           (Fintype.card F : ℝ≥0∞)⁻¹) -
       ((2 * ((qH + 2 * n * qO + 1 : ℕ) : ℝ≥0∞)) ^ 2) * (Fintype.card F : ℝ≥0∞)⁻¹ ≤
       Pr{let b ← omdlExp S.g (2 * (n * K)) (cached (redI S e A))}[b = true] := by
+  have := Fintype.ofFinite G
+  have := Fintype.ofFinite M
   set q := qH + 2 * n * qO + 1 with hqdef
   have hq : ∀ s H, (logH H (oaSI (K := K) S e A s)).length ≤ q := fun s H =>
     oaI_log_le S e A hH hO _ _ _ _ _ H

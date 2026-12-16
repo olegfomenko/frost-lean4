@@ -53,12 +53,14 @@ def progPt (hpub : Fin π → PubTuple G) (μ : Fin π → F × F) (c : F) : HDo
 def resp (sec : Fin π → NonceSecrets F) (k : Fin π → F × F) (c : F) : Fin π → F × F :=
   fun j => ((k j).1 + (sec j).a * c, (k j).2 + (sec j).b * c)
 
+omit [DecidableEq Ctx] [DecidableEq M] [SampleableType F] in
 theorem prepCompP_eq (σ : A.St) (hpub : Fin π → PubTuple G) (Kh : F) (μ : Fin π → F × F) :
     prepCompP S h A σ hpub Kh μ = prepPre h A σ Kh >>= fun x =>
       bprog (π := π) (Ctx := Ctx) (M := M) (progPt S hpub μ x.2.2.2) Kh >>= fun fr =>
         prepTail S h A hpub μ x fr := by
   simp [prepCompP, prepPre, prepTail, progPt, bind_assoc]
 
+omit [DecidableEq Ctx] [DecidableEq M] [SampleableType F] in
 theorem prepCompR_eq (σ : A.St) (hpub : Fin π → PubTuple G) (sec : Fin π → NonceSecrets F)
     (k : Fin π → F × F) :
     prepCompR S h A σ hpub sec k = bro (π := π) (Ctx := Ctx) (M := M) (.three (batchK S hpub k)) >>=
@@ -155,8 +157,7 @@ theorem prepTail_fresh {hpub : Fin π → PubTuple G} {μ : Fin π → F × F}
     {z : PrepRes d π F G A.St × (HSpec d π F G Ctx M).QueryCache}
     (hz : z ∈ support ((simulateQ lazyP (prepTail S h A hpub μ x fr)).run c)) : z.1.fresh = fr := by
   simp only [prepTail, simulateQ_bind, StateT.run_bind, mem_support_bind_iff, simulateQ_pure,
-    StateT.run_pure, support_pure, Set.mem_singleton_iff, simulateQ_map, StateT.run_map,
-    support_map, Set.mem_image] at hz
+    StateT.run_pure, support_pure, Set.mem_singleton_iff] at hz
   obtain ⟨_, _, _, _, rfl⟩ := hz
   rfl
 
@@ -217,7 +218,7 @@ theorem bodyP_le_R (σ : A.St) (hpub : Fin π → PubTuple G) (sec : Fin π → 
           refine Or.inr ?_
           by_contra hne
           exact hbad ⟨w, hcx, fun e => hne (by rw [e])⟩
-      rw [if_pos hc]
+      rw [ite_eq_left hc]
       have hfill : (progC c₀ (X, Kh)) X = some Kh := by
         rcases hc with hc | hc
         · rw [progC_of_none (p := (X, Kh)) hc]; simp
@@ -229,8 +230,9 @@ theorem bodyP_le_R (σ : A.St) (hpub : Fin π → PubTuple G) (sec : Fin π → 
             refine ⟨?_, fun ⟨w, hw, hne⟩ => hne ?_⟩
             · rw [progC_of_some (p := (X, Kh)) h1]; exact hq.1
             · rw [h1] at hw; exact (Option.some.inj hw).symm
-        _ ≤ Pr{let z ← (simulateQ lazyP (bodyP S h A σ hpub sec k Kh)).run (progC c₀ (X, Kh))}[Q z] :=
-            lazyP_fill_le _ c₀ X Kh hbad Q
+        _ ≤ Pr{let z ← (simulateQ lazyP (bodyP S h A σ hpub sec k Kh)).run (progC c₀ (X, Kh))}[
+            Q z] :=
+            lazyP_fill_le _ c₀ X Kh Q
         _ = _ := by
             have := lazyP_run_bind_prog (prepPre h A σ Kh) X Kh
               (fun x fr => prepTail S h A hpub (resp sec k x.2.2.2) x fr) _ hfill
@@ -245,7 +247,7 @@ theorem bodyP_le_R (σ : A.St) (hpub : Fin π → PubTuple G) (sec : Fin π → 
     simp only [bind_assoc, pure_bind]
     refine prEvent_bind_mono_of_forall_le _ _ _ _ _ fun Kh => ?_
     refine (key Kh).trans (le_of_eq ?_)
-    rw [if_pos (Or.inl hcx), progC_of_none (p := (X, Kh)) hcx]
+    rw [ite_eq_left (Or.inl hcx), progC_of_none (p := (X, Kh)) hcx]
     simp [bodyR, simulateQ_bind, StateT.run_bind]
   | some w =>
     simp only [simulateQ_bind, StateT.run_bind, simulateQ_lazyP_bro]

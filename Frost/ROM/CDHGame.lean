@@ -44,6 +44,7 @@ def Comm {α : Type} (k : ℕ) (u v : F)
     (hs : HState d π F G M) : Prop :=
   p (subK k u v hs) = Prod.map id (subK k u v) <$> p hs
 
+omit [AddCommGroup G] [Module F G] [Inhabited F] in
 theorem progStep_comm {α : Type} {k : ℕ} {u v : F}
     {p : HState d π F G M → OracleComp (RSpec d π F G Ctx M) (α × HState d π F G M)}
     (x : XState d π F G Ctx M) (hp : Comm k u v p x.1.2) :
@@ -52,16 +53,23 @@ theorem progStep_comm {α : Type} {k : ℕ} {u v : F}
   rw [hp, simulateQ_map, StateT.run_map]
   simp only [map_bind, map_pure, bind_map_left, Prod.map_fst, Prod.map_snd, id_eq]
 
+omit [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq Ctx]
+  [DecidableEq M] [SampleableType F] [Inhabited F] in
 theorem comm_ro (k : ℕ) (u v : F) (x : HDom d π F G Ctx M) (hs : HState d π F G M) :
     Comm k u v (fun hs => (fun c => (c, hs)) <$> ro (π := π) (Ctx := Ctx) (M := M) x) hs := by
   simp [Comm, Functor.map_map]
 
+omit [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
+  [SampleableType F] [Inhabited F] in
 theorem subK_slots (k : ℕ) (u v : F) (hs : HState d π F G M) :
     (subK k u v hs).slots = hs.slots.modify k (shiftSl u v) := rfl
 
+omit [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
+  [SampleableType F] [Inhabited F] in
 theorem subK_with (k : ℕ) (u v : F) (hs : HState d π F G M) :
     subK k u v hs = { hs with slots := hs.slots.modify k (shiftSl u v) } := rfl
 
+omit [DecidableEq Ctx] [Inhabited F] in
 theorem comm_kg3 (k : ℕ) (u v : F) (sh : Fin (d + 1) → F) (hs : HState d π F G M) :
     Comm (Ctx := Ctx) k u v (progWith S h (simPrep1Prog S) (simSign2Prog S h) (.kg3 sh)) hs := by
   simp only [Comm, progWith, realProg]
@@ -69,22 +77,29 @@ theorem comm_kg3 (k : ℕ) (u v : F) (sh : Fin (d + 1) → F) (hs : HState d π 
   split_ifs
   · simp
   · simp only [kg3Prog, map_pure, Prod.map_apply, id_eq]
-    rw [show (subK k u v hs).bcast = hs.bcast from rfl, show (subK k u v hs).coeffs = hs.coeffs from rfl]
+    rw [show (subK k u v hs).bcast = hs.bcast from rfl, show (subK k u v hs).coeffs =
+        hs.coeffs from rfl]
     congr 2
     split_ifs <;> rfl
 
+omit [DecidableEq Ctx] [Inhabited F] in
 theorem comm_final (k : ℕ) (u v : F) (m : M) (R : G) (z : F) (hs : HState d π F G M) :
-    Comm (Ctx := Ctx) k u v (progWith S h (simPrep1Prog S) (simSign2Prog S h) (.final m R z)) hs := by
+    Comm (Ctx := Ctx) k u v
+        (progWith S h (simPrep1Prog S) (simSign2Prog S h) (.final m R z)) hs := by
   simp only [Comm, progWith, realProg, finalProg]
-  rw [show (subK k u v hs).ready = hs.ready from rfl, show (subK k u v hs).signed = hs.signed from rfl,
+  rw [show (subK k u v hs).ready = hs.ready from rfl, show (subK k u v hs).signed =
+      hs.signed from rfl,
     show (subK k u v hs).Y = hs.Y from rfl]
   split_ifs
-  · simp [map_bind]
+  · simp
   · simp
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq M] [AddCommGroup G] [Module F G]
+  [SampleableType F] [Inhabited F] in
 theorem sessionSlot_subK (k : ℕ) (u v : F) (hs : HState d π F G M) (sid : ℕ)
     (hk : ∀ ss, hs.sessions[sid]? = some ss → ss.slot ≠ k) :
     sessionSlot (subK k u v hs) sid = sessionSlot hs sid := by
+  classical
   unfold sessionSlot
   rw [show (subK k u v hs).sessions = hs.sessions from rfl]
   cases hss : hs.sessions[sid]? with
@@ -95,9 +110,11 @@ theorem sessionSlot_subK (k : ℕ) (u v : F) (hs : HState d π F G M) (sid : ℕ
     have hne : ¬k = ss.slot := fun e => hk ss hss e.symm
     simp [hne]
 
+omit [DecidableEq Ctx] [Inhabited F] in
 theorem comm_sign2 (k : ℕ) (u v : F) (sid : ℕ) (ρ : Fin (d + 1) → F) (hs : HState d π F G M)
     (hk : ∀ ss, hs.sessions[sid]? = some ss → ss.slot ≠ k) :
-    Comm (Ctx := Ctx) k u v (progWith S h (simPrep1Prog S) (simSign2Prog S h) (.sign2 sid ρ)) hs := by
+    Comm (Ctx := Ctx) k u v
+        (progWith S h (simPrep1Prog S) (simSign2Prog S h) (.sign2 sid ρ)) hs := by
   simp only [Comm, progWith]
   rw [show (subK k u v hs).ready = hs.ready from rfl]
   split_ifs
@@ -109,11 +126,12 @@ theorem comm_sign2 (k : ℕ) (u v : F) (sid : ℕ) (ρ : Fin (d + 1) → F) (hs 
       obtain ⟨ss, sl⟩ := x
       simp only
       split_ifs
-      · simp [map_bind, closeSession, subK]
+      · simp [closeSession, subK]
       · simp [closeSession, subK]
       · simp
   · simp
 
+omit [Inhabited F] in
 theorem sign1K_comm (k : ℕ) (u v : F) (ks : Fin (d + 1) → F × F) (m : M)
     (x : XState d π F G Ctx M) (hk : x.1.2.next ≠ k) :
     (sign1K (π := π) (Ctx := Ctx) S h ks m).run (subX k u v x) =
@@ -149,6 +167,7 @@ def SegOk (x : XState d π F G Ctx M) (t : (Spec d π F G Ctx M).Domain) : Prop 
   | .inr (.prep3 _) => x.1.2.ready = false
   | _ => False
 
+omit [Inhabited F] in
 theorem simImpl_comm_seg (k : ℕ) (u v : F) (t : (Spec d π F G Ctx M).Domain)
     (x : XState d π F G Ctx M) (ht : SegOk x t) :
     (simImpl S h hg t).run (subX k u v x) =
@@ -199,7 +218,8 @@ theorem simImpl_comm_seg (k : ℕ) (u v : F) (t : (Spec d π F G Ctx M).Domain)
     | prep2 Ks =>
       simp only [SegOk] at ht
       rw [simImpl, hybridImpl_run_inr _ _ _ (by simp), hybridImpl_run_inr _ _ _ (by simp)]
-      have hp : Comm (Ctx := Ctx) k u v (progWith S h (simPrep1Prog S) (simSign2Prog S h) (.prep2 Ks))
+      have hp : Comm (Ctx := Ctx) k u v
+          (progWith S h (simPrep1Prog S) (simSign2Prog S h) (.prep2 Ks))
           x.1.2 := by
         simp only [Comm, progWith, realProg]
         rw [show (subK k u v x.1.2).ready = x.1.2.ready from rfl, ht]; simp
@@ -211,7 +231,8 @@ theorem simImpl_comm_seg (k : ℕ) (u v : F) (t : (Spec d π F G Ctx M).Domain)
     | prep3 LJ =>
       simp only [SegOk] at ht
       rw [simImpl, hybridImpl_run_inr _ _ _ (by simp), hybridImpl_run_inr _ _ _ (by simp)]
-      have hp : Comm (Ctx := Ctx) k u v (progWith S h (simPrep1Prog S) (simSign2Prog S h) (.prep3 LJ))
+      have hp : Comm (Ctx := Ctx) k u v
+          (progWith S h (simPrep1Prog S) (simSign2Prog S h) (.prep3 LJ))
           x.1.2 := by
         simp only [Comm, progWith, realProg]
         rw [show (subK k u v x.1.2).ready = x.1.2.ready from rfl, ht]; simp
@@ -275,6 +296,7 @@ instance : DecidablePred (PrepSegQ (d := d) (π := π) (F := F) (G := G) (Ctx :=
     · exact isTrue trivial
     · cases q <;> simp only [PrepSegQ] <;> infer_instance
 
+omit [Inhabited F] in
 theorem kgSeg_comm (k : ℕ) (u v : F) (x : XState d π F G Ctx M) (hr : x.1.2.ready = true) :
     (simulateQ (simImpl S h hg) A.kgSeg).run (subX k u v x) =ᵈ
       (fun z => (z.1, subX k u v z.2)) <$> (simulateQ (simImpl S h hg) A.kgSeg).run x := by
@@ -292,6 +314,7 @@ theorem kgSeg_comm (k : ℕ) (u v : F) (x : XState d π F G Ctx M) (hr : x.1.2.r
           (isQueryBoundP_bind (n := 0) (m := 0) (isQueryBoundP_gq _ _ (by simp [KgSegQ]))
             fun _ _ => isQueryBoundP_pure _ _ _).mono (by omega)).mono (by omega)).mono (by omega)
 
+omit [Inhabited F] in
 theorem prepSeg_comm (k : ℕ) (u v : F) (σ : A.St) (x : XState d π F G Ctx M)
     (hr : x.1.2.ready = false) :
     (simulateQ (simImpl S h hg) (A.prepSeg σ)).run (subX k u v x) =ᵈ
@@ -317,10 +340,11 @@ theorem prepSeg_comm (k : ℕ) (u v : F) (σ : A.St) (x : XState d π F G Ctx M)
                       (by omega)).mono (by omega)).mono (by omega)
 
 theorem extKGW_comm (k : ℕ) (u v : F) (st : EState d π F G Ctx M) :
-    extKGW S h A Q N (subE k u v st) = (fun z => (z.1, subE k u v z.2)) <$> extKGW S h A Q N st := by
+    extKGW S h A Q N (subE k u v st) = (fun z => (z.1, subE k u v z.2)) <$>
+        extKGW S h A Q N st := by
   simp only [extKGW, kgFromView, map_bind, map_pure]
   refine bind_congr fun x => bind_congr fun v' => bind_congr fun r => ?_
-  simp only [kgFinishW, subE, subX, subK, kgUpd, forgetH, kgHs, map_pure]
+  simp only [kgFinishW, subE, subX, subK, kgUpd, forgetH, kgHs]
   by_cases h1 : r.1.1.2.2 = true <;> by_cases h2 : st.2.kgDone = true <;> simp [h1, h2]
 
 /-! ## Embedding the challenge into the batch that produces slot `k` -/
@@ -342,6 +366,7 @@ def embedAt (u v : F) (k : ℕ) (hs : HState d π F G M) (r : Fin π → F × F 
   | some j => embedR u v j r
   | none => r
 
+omit [DecidableEq F] [SampleableType F] [Inhabited F] in
 theorem embedR_bijective (u v : F) (j : Fin π) : Function.Bijective (embedR u v j) := by
   refine Function.bijective_iff_has_inverse.mpr
     ⟨embedR (-u) (-v) j, fun r => ?_, fun r => ?_⟩ <;>
@@ -350,8 +375,11 @@ theorem embedR_bijective (u v : F) (j : Fin π) : Function.Bijective (embedR u v
     · subst hij; simp [embedR]
     · simp [embedR, Function.update_of_ne hij]
 
+omit [AddCommGroup G] [Module F G] [DecidableEq G] [DecidableEq M] [DecidableEq F]
+  [SampleableType F] [Inhabited F] in
 theorem embedAt_bijective (u v : F) (k : ℕ) (hs : HState d π F G M) :
     Function.Bijective (embedAt u v k hs) := by
+  classical
   unfold embedAt
   split
   · exact embedR_bijective u v _
@@ -365,6 +393,8 @@ def simPubU (U V : G) (k : ℕ) (hs : HState d π F G M) (r : Fin π → F × F 
       (r j).2.2.1 • S.g + U, (r j).2.2.2 • S.g⟩ else simPub S hs.Yh r cb j'
   | none => simPub S hs.Yh r cb j'
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F]
+  [Inhabited F] in
 theorem simPubU_eq (u v : F) (k : ℕ) (hs : HState d π F G M) (r : Fin π → F × F × F × F)
     (cb : Fin π → F) :
     simPubU S (u • S.g) (v • S.g) k hs r cb = simPub S hs.Yh (embedAt u v k hs r) cb := by
@@ -374,7 +404,7 @@ theorem simPubU_eq (u v : F) (k : ℕ) (hs : HState d π F G M) (r : Fin π → 
   · rename_i j _
     by_cases hj : j' = j
     · subst hj; simp [simPub, embedR, add_smul]
-    · simp [hj, simPub, embedR, Function.update_of_ne hj]
+    · simp [hj, simPub, embedR]
   · rfl
 
 theorem modify_append {α : Type} (l₁ l₂ : List α) (k : ℕ) (f : α → α) :
@@ -382,7 +412,7 @@ theorem modify_append {α : Type} (l₁ l₂ : List α) (k : ℕ) (f : α → α
       if k < l₁.length then l₁.modify k f ++ l₂ else l₁ ++ l₂.modify (k - l₁.length) f := by
   refine List.ext_getElem? fun i => ?_
   by_cases hk : k < l₁.length
-  · rw [if_pos hk]
+  · rw [ite_eq_left hk]
     by_cases hi : i < l₁.length
     · rw [List.getElem?_append_left (by simpa using hi), List.getElem?_modify,
         List.getElem?_modify, List.getElem?_append_left hi]
@@ -390,7 +420,7 @@ theorem modify_append {α : Type} (l₁ l₂ : List α) (k : ℕ) (f : α → α
         List.getElem?_append_right (by omega)]
       have : k ≠ i := by omega
       simp [this]
-  · rw [if_neg hk]
+  · rw [ite_eq_right hk]
     by_cases hi : i < l₁.length
     · rw [List.getElem?_append_left hi, List.getElem?_modify, List.getElem?_append_left hi]
       have : k ≠ i := by omega
@@ -415,27 +445,28 @@ theorem modify_ofFn' {α : Type} {n : ℕ} (g : Fin n → α) (i : ℕ) (f : α 
   refine List.ext_getElem? fun i' => ?_
   rw [List.getElem?_modify]
   by_cases hi : i' < n
-  · simp only [List.getElem?_ofFn, hi, dite_true, Option.map_some]
+  · simp only [List.getElem?_ofFn, hi, dite_true]
     by_cases hij : i = i'
     · simp [hij]
     · simp [hij, Ne.symm hij]
-  · simp [List.getElem?_ofFn, hi]
+  · simp [hi]
 
 theorem modify_ofFn {α : Type} {n : ℕ} (g : Fin n → α) (j : Fin n) (f : α → α) :
     (List.ofFn g).modify j f = List.ofFn (fun j' => if j' = j then f (g j) else g j') := by
   refine List.ext_getElem? fun i => ?_
   rw [List.getElem?_modify]
   by_cases hi : i < n
-  · simp only [List.getElem?_ofFn, hi, dite_true, Option.map_some]
+  · simp only [List.getElem?_ofFn, hi, dite_true]
     by_cases hij : (j : ℕ) = i
     · have : (⟨i, hi⟩ : Fin n) = j := Fin.ext hij.symm
       simp [hij, this]
     · have : (⟨i, hi⟩ : Fin n) ≠ j := fun e => hij (by rw [← e])
       simp [hij, this]
-  · simp [List.getElem?_ofFn, hi]
+  · simp [hi]
 
 /-- The batch finish from explicit honest secrets and public tuples. -/
-def prepFinishG (st : EState d π F G Ctx M) (sec : Fin π → NonceSecrets F) (hpub : Fin π → PubTuple G)
+def prepFinishG (st : EState d π F G Ctx M) (sec : Fin π → NonceSecrets F)
+    (hpub : Fin π → PubTuple G)
     (x : PObs d π F G Ctx M A.St × Option (Fin (d + 1) → Fin π → F × F)) :
     (A.St × Bool) × EState d π F G Ctx M :=
   ((x.1.1.σ, x.1.1.ok), ((((x.1.2.1, prepUpd h A st.1.1.1.2 sec hpub x.1.1), st.1.1.2),
@@ -445,15 +476,22 @@ def prepFinishG (st : EState d π F G Ctx M) (sec : Fin π → NonceSecrets F) (
         (x.2.getD fun _ _ => (0, 0)) i j) else st.2.vrf)
       fail := st.2.fail || (x.1.1.ok && x.2.isNone) }))
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F]
+  [Inhabited F] in
 theorem prepFinish_eq_G (st : EState d π F G Ctx M) (r : Fin π → F × F × F × F) (cb : Fin π → F)
     (x : PObs d π F G Ctx M A.St × Option (Fin (d + 1) → Fin π → F × F)) :
-    prepFinish S h A st r cb x = prepFinishG h A st (simSec r cb) (simPub S st.1.1.1.2.Yh r cb) x := rfl
+    prepFinish S h A st r cb x = prepFinishG h A st (simSec r cb) (simPub S st.1.1.1.2.Yh r cb) x :=
+        rfl
 
+omit [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [SampleableType F]
+  [Inhabited F] in
 theorem shiftSl_simSec (u v : F) (j : Fin π) (r : Fin π → F × F × F × F) (cb : Fin π → F)
     (pub : Fin (d + 1) → PubTuple G) :
     shiftSl u v (⟨simSec (embedR u v j r) cb j, pub⟩ : Slot d F G) = ⟨simSec r cb j, pub⟩ := by
   simp [shiftSl, simSec, embedR]
 
+omit [DecidableEq Ctx] [DecidableEq M] [DecidableEq F] [DecidableEq G] [SampleableType F]
+  [Inhabited F] in
 /-- **Finishing an embedded batch, then shifting, is finishing with the unshifted secrets.** -/
 theorem subE_prepFinish (k : ℕ) (u v : F) (st : EState d π F G Ctx M) (r : Fin π → F × F × F × F)
     (cb : Fin π → F) (hpub : Fin π → PubTuple G)
@@ -461,6 +499,7 @@ theorem subE_prepFinish (k : ℕ) (u v : F) (st : EState d π F G Ctx M) (r : Fi
     (fun z => (z.1, subE k u v z.2))
       (prepFinishG h A st (simSec (embedAt u v k st.1.1.1.2 r) cb) hpub x) =
       prepFinishG h A (subE k u v st) (simSec r cb) hpub x := by
+  classical
   simp only [prepFinishG, subE, subX, subK, prepUpd]
   congr 4
   split_ifs with hok
@@ -468,14 +507,14 @@ theorem subE_prepFinish (k : ℕ) (u v : F) (st : EState d π F G Ctx M) (r : Fi
     set n := st.1.1.1.2.slots.length
     by_cases hk1 : k < n
     · have he : embIdx (π := π) k st.1.1.1.2 = none := by
-        unfold embIdx; rw [dif_neg (by omega)]
-      simp only [embedAt, he, if_pos hk1]
-    · rw [if_neg hk1, modify_of_le st.1.1.1.2.slots k _ (by omega)]
+        unfold embIdx; rw [dite_eq_right (by omega)]
+      simp only [embedAt, he, ite_eq_left hk1]
+    · rw [ite_eq_right hk1, modify_of_le st.1.1.1.2.slots k _ (by omega)]
       by_cases hk2 : k < n + π
       · have he : embIdx (π := π) k st.1.1.1.2 = some ⟨k - n, by omega⟩ := by
           unfold embIdx
           have hc : n ≤ k ∧ k < n + π := ⟨by omega, hk2⟩
-          simp [n] at hc ⊢
+          simp only [Option.dite_none_right_eq_some, exists_prop, and_true, n] at hc ⊢
           exact ⟨hc.1, hc.2⟩
         simp only [embedAt, he]
         congr 1
@@ -490,7 +529,7 @@ theorem subE_prepFinish (k : ℕ) (u v : F) (st : EState d π F G Ctx M) (r : Fi
         · have hj' : j' ≠ ⟨k - n, by omega⟩ := fun e => hj (by rw [e])
           simp [simSec, embedR, Function.update_of_ne hj']
       · have he : embIdx (π := π) k st.1.1.1.2 = none := by
-          unfold embIdx; rw [dif_neg (by omega)]
+          unfold embIdx; rw [dite_eq_right (by omega)]
         simp only [embedAt, he]
         rw [modify_of_le _ _ _ (by simp; omega)]
   · rfl
@@ -535,13 +574,18 @@ noncomputable def extPrepU (U V : G) (k : ℕ) (σ : A.St) (st : EState d π F G
   let x ← prepExtract0 S h A σ (simPubU S U V k st.1.1.1.2 r cb) Kh μ st.1.1.1.1 Q N
   pure (prepFinishG h A st (simSec r cb) (simPubU S U V k st.1.1.1.2 r cb) x)
 
+omit [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
+  [SampleableType F] [Inhabited F] in
 theorem embIdx_subK (k : ℕ) (u v : F) (hs : HState d π F G M) :
     embIdx (π := π) k (subK k u v hs) = embIdx k hs := by
   simp [embIdx, subK_slots, List.length_modify]
 
+omit [DecidableEq Ctx] [DecidableEq F] [DecidableEq G] [DecidableEq M] [SampleableType F]
+  [Inhabited F] in
 theorem simPubU_subK (U V : G) (k : ℕ) (u v : F) (hs : HState d π F G M)
     (r : Fin π → F × F × F × F) (cb : Fin π → F) :
     simPubU S U V k (subK k u v hs) r cb = simPubU S U V k hs r cb := by
+  classical
   funext j'
   simp only [simPubU, embIdx_subK]
   rfl
@@ -575,6 +619,7 @@ noncomputable def sign1Post (ks : Fin (d + 1) → F × F) (m : M) (sl : Slot d F
       sessions := x.1.2.sessions ++ [⟨m, x.1.2.next, z.1, true⟩]
       signed := m :: x.1.2.signed }), ⟨x.2.ses ++ [⟨xp, !col⟩], x.2.bad || col⟩))
 
+omit [Inhabited F] in
 theorem sign1K_post (ks : Fin (d + 1) → F × F) (m : M) (x : XState d π F G Ctx M)
     (sl : Slot d F G) (hr : x.1.2.ready = true) (hsl : x.1.2.slots[x.1.2.next]? = some sl) :
     (sign1K (π := π) (Ctx := Ctx) S h ks m).run x =
@@ -582,7 +627,7 @@ theorem sign1K_post (ks : Fin (d + 1) → F × F) (m : M) (x : XState d π F G C
         pure (sign1Post S h ks m sl x z) := by
   change sign1K S h ks m x = _
   unfold sign1K
-  rw [if_pos hr, hsl]
+  rw [ite_eq_left hr, hsl]
   simp only
   refine bind_congr fun z => ?_
   by_cases hcol : Collides z.2 x.2 (sessPtK (π := π) (Ctx := Ctx) h x.1.2.Y m ks sl z.1)
@@ -696,6 +741,8 @@ def SafeK (k : ℕ) : (SpecB d π F G Ctx M A.St).Domain → EState d π F G Ctx
   | .inr (.inr (.prep _)), st => st.1.1.1.2.ready = false
   | _, _ => True
 
+omit [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq Ctx]
+  [DecidableEq M] [SampleableType F] [Inhabited F] in
 theorem wrap_comm {α : Type} (k : ℕ) (u v : F) (m : StateT (XState d π F G Ctx M) ProbComp α)
     (st : EState d π F G Ctx M)
     (hm : m.run (subX k u v st.1.1) =ᵈ (fun z => (z.1, subX k u v z.2)) <$> m.run st.1.1) :
@@ -711,10 +758,12 @@ theorem wrap_comm {α : Type} (k : ℕ) (u v : F) (m : StateT (XState d π F G C
         pure (w.1, (w.2, (⟨st.1.2.badP, st.1.2.steps + 1⟩ : Aux))))
       pure (v'.1, (v'.2, st.2)))
   simp only [bind_assoc, pure_bind, map_bind, map_pure]
-  have := hm.bind_left (fun w => (pure (w.1, ((w.2, (⟨st.1.2.badP, st.1.2.steps + 1⟩ : Aux)), st.2)) :
+  have :=
+      hm.bind_left (fun w => (pure (w.1, ((w.2, (⟨st.1.2.badP, st.1.2.steps + 1⟩ : Aux)), st.2)) :
     ProbComp _))
   simpa [bind_map_left, subE] using this
 
+omit [Inhabited F] in
 theorem simImpl_comm (k : ℕ) (u v : F) (q : GQuery d π F G M) (x : XState d π F G Ctx M)
     (hq : (∃ sh, q = .kg3 sh) ∨ (∃ m R z, q = .final m R z) ∨
       (∃ sid ρ, q = .sign2 sid ρ ∧ ∀ ss, x.1.2.sessions[sid]? = some ss → ss.slot ≠ k)) :
@@ -767,16 +816,16 @@ theorem W_comm (k : ℕ) (u v : F) (t : (SpecB d π F G Ctx M A.St).Domain) (ht 
             have hsl' : (subX k u v st.1.1).1.2.slots[(subX k u v st.1.1).1.2.next]? = none := by
               simp only [subX, subK_slots, List.getElem?_modify]
               rw [show (subK k u v st.1.1.1.2).next = st.1.1.1.2.next from rfl, hsl]; rfl
-            rw [if_pos hr, if_pos hr, hsl, hsl']
+            rw [ite_eq_left hr, ite_eq_left hr, hsl, hsl']
             simp [subX]
-          · rw [if_neg hr, if_neg hr]; simp [subX]
+          · rw [ite_eq_right hr, ite_eq_right hr]; simp [subX]
         · exact sign1K_comm S h k u v _ m st.1.1 hn
       rw [hc]
       simp only [map_bind, map_pure, bind_map_left]
       exact EvalDistEq.refl _
     · push Not at hs1
       have e : extImplW S h hg A Q N (.inr (.inl q)) = extImplK0 S h hg A Q N (.inr (.inl q)) := rfl
-      rw [e, extImplK0_inr_inl S h hg A Q N q hs1, if_neg (show ¬Standalone q from ht)]
+      rw [e, extImplK0_inr_inl S h hg A Q N q hs1, ite_eq_right (show ¬Standalone q from ht)]
       refine wrap_comm k u v _ st ?_
       cases q with
       | kg3 sh =>
@@ -815,10 +864,15 @@ theorem W_comm (k : ℕ) (u v : F) (t : (SpecB d π F G Ctx M A.St).Domain) (ht 
 
 /-- An honest step that keeps the counter, the slots and the sessions' slots. -/
 def HF (hs hs' : HState d π F G M) : Prop :=
-  hs'.next = hs.next ∧ hs'.slots = hs.slots ∧ ∀ ss' ∈ hs'.sessions, ∃ ss ∈ hs.sessions, ss'.slot = ss.slot
+  hs'.next = hs.next ∧ hs'.slots = hs.slots ∧ ∀ ss' ∈ hs'.sessions, ∃ ss ∈ hs.sessions, ss'.slot =
+      ss.slot
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
+  [SampleableType F] [Inhabited F] in
 theorem HF.refl' (hs : HState d π F G M) : HF hs hs := ⟨rfl, rfl, fun ss h' => ⟨ss, h', rfl⟩⟩
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
+  [SampleableType F] [Inhabited F] in
 theorem HF.trans' {a b c : HState d π F G M} (h1 : HF a b) (h2 : HF b c) : HF a c := by
   refine ⟨h2.1.trans h1.1, h2.2.1.trans h1.2.1, fun ss hss => ?_⟩
   obtain ⟨ss1, h1', e1⟩ := h2.2.2 ss hss
@@ -828,6 +882,7 @@ theorem HF.trans' {a b c : HState d π F G M} (h1 : HF a b) (h2 : HF b c) : HF a
 /-- A simulator-state step that keeps the ghost and is an `HF` step on the honest state. -/
 def XF (x x' : XState d π F G Ctx M) : Prop := x'.2 = x.2 ∧ HF x.1.2 x'.1.2
 
+omit [Field F] [AddCommGroup G] [Module F G] [Inhabited F] in
 theorem progStep_XF {α : Type}
     (p : HState d π F G M → OracleComp (RSpec d π F G Ctx M) (α × HState d π F G M))
     (x : XState d π F G Ctx M) (hp : ∀ w ∈ support (p x.1.2), HF x.1.2 w.2) :
@@ -836,6 +891,7 @@ theorem progStep_XF {α : Type}
   obtain ⟨w, hw, e1, e2⟩ := Frost.ROM.Interactive.progStep_supp p x z hz
   exact ⟨e2, e1 ▸ hp w hw⟩
 
+omit [DecidableEq Ctx] [Inhabited F] in
 theorem HF_kg3 (sh : Fin (d + 1) → F) (hs : HState d π F G M) :
     ∀ w ∈ support (progWith (Ctx := Ctx) S h (simPrep1Prog S) (simSign2Prog S h) (.kg3 sh) hs),
       HF hs w.2 := by
@@ -848,6 +904,7 @@ theorem HF_kg3 (sh : Fin (d + 1) → F) (hs : HState d π F G M) :
     · exact ⟨rfl, rfl, fun ss h' => ⟨ss, h', rfl⟩⟩
     · exact HF.refl' hs
 
+omit [DecidableEq Ctx] [Inhabited F] in
 theorem HF_final (m : M) (R : G) (z : F) (hs : HState d π F G M) :
     ∀ w ∈ support (progWith (Ctx := Ctx) S h (simPrep1Prog S) (simSign2Prog S h) (.final m R z) hs),
       HF hs w.2 := by
@@ -856,6 +913,8 @@ theorem HF_final (m : M) (R : G) (z : F) (hs : HState d π F G M) :
   · apply allSupp_bind; intro _; exact allSupp_pure (HF.refl' hs)
   · exact allSupp_pure (HF.refl' hs)
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
+  [SampleableType F] [Inhabited F] in
 theorem HF_closeSession (hs : HState d π F G M) (sid : ℕ) (ss : Session F M)
     (hss : hs.sessions[sid]? = some ss) : HF hs (closeSession hs sid ss) := by
   refine ⟨rfl, rfl, fun ss' h' => ?_⟩
@@ -867,6 +926,7 @@ theorem HF_closeSession (hs : HState d π F G M) (sid : ℕ) (ss : Session F M)
     exact ⟨ss, List.mem_of_getElem? hss, by rw [← e]⟩
   · exact ⟨_, List.getElem_mem (by simpa using hi), by rw [← e]⟩
 
+omit [DecidableEq Ctx] [Inhabited F] in
 theorem HF_sign2 (sid : ℕ) (ρ : Fin (d + 1) → F) (hs : HState d π F G M) :
     ∀ w ∈ support (progWith (Ctx := Ctx) S h (simPrep1Prog S) (simSign2Prog S h) (.sign2 sid ρ) hs),
       HF hs w.2 := by
@@ -892,11 +952,19 @@ theorem HF_sign2 (sid : ℕ) (ρ : Fin (d + 1) → F) (hs : HState d π F G M) :
       · exact allSupp_pure (HF.refl' hs)
   · exact allSupp_pure (HF.refl' hs)
 
-theorem XF.refl' (x : XState d π F G Ctx M) : XF x x := ⟨rfl, HF.refl' _⟩
+omit [DecidableEq Ctx] [DecidableEq F] [DecidableEq G] [DecidableEq M] [Field F]
+  [AddCommGroup G] [Module F G] [SampleableType F] [Inhabited F] in
+theorem XF.refl' (x : XState d π F G Ctx M) : XF x x := by
+  classical
+  exact ⟨rfl, HF.refl' _⟩
 
-theorem XF.trans' {a b c : XState d π F G Ctx M} (h1 : XF a b) (h2 : XF b c) : XF a c :=
-  ⟨h2.1.trans h1.1, h1.2.trans' h2.2⟩
+omit [DecidableEq Ctx] [DecidableEq F] [DecidableEq G] [DecidableEq M] [Field F]
+  [AddCommGroup G] [Module F G] [SampleableType F] [Inhabited F] in
+theorem XF.trans' {a b c : XState d π F G Ctx M} (h1 : XF a b) (h2 : XF b c) : XF a c := by
+  classical
+  exact ⟨h2.1.trans h1.1, h1.2.trans' h2.2⟩
 
+omit [Inhabited F] in
 theorem simImpl_XF (t : (Spec d π F G Ctx M).Domain) (x : XState d π F G Ctx M)
     (ht : (∃ y, t = .inl y) ∨ (∃ sh, t = .inr (.kg3 sh)) ∨ (∃ m R z, t = .inr (.final m R z)) ∨
       (∃ sid ρ, t = .inr (.sign2 sid ρ)) ∨ SegOk x t) :
@@ -966,6 +1034,7 @@ theorem simImpl_XF (t : (Spec d π F G Ctx M).Domain) (x : XState d π F G Ctx M
         Set.mem_singleton_iff] at hw
       subst hw; exact HF.refl' _
 
+omit [Inhabited F] in
 /-- A KeyGen or batch segment keeps the ghost, the counter, the slots and the sessions. -/
 theorem seg_XF {α : Type} (oa : OracleComp (Spec d π F G Ctx M) α) (r₀ : Bool)
     (hoa : oa.IsQueryBoundP (fun t => ¬(if r₀ then KgSegQ t else PrepSegQ t)) 0)

@@ -4,10 +4,23 @@ import Lean
 /-!
   # Axiom audit
 
-  `lake build` accepts `sorry` with a warning. This file makes the build fail instead:
-  `#assert_axioms` rejects any registered declaration that depends on an axiom other than
-  `propext`, `Classical.choice` and `Quot.sound`, in particular `sorryAx` or `Lean.ofReduceBool`
-  (`native_decide`). Every headline theorem is registered here.
+  `lake build` accepts `sorry` with a warning. This file makes the build fail instead.
+
+  * `#assert_axioms` rejects a declaration that depends on an axiom other than `propext`,
+    `Classical.choice` and `Quot.sound`, in particular `sorryAx` or `Lean.ofReduceBool`
+    (`native_decide`). Every headline theorem is registered below by name, so a renamed or
+    deleted headline theorem also fails the build.
+  * `#assert_all_axioms Frost` applies the same check to **every** declaration of every `Frost`
+    module (at the end of this file), so a result missing from the list is still audited.
+  * `#assert_no_dlog` checks the *definitions* of the named reductions (the OMDL, DL and CDH
+    adversaries and the wrappers the security theorems name). An adversary in these experiments
+    is any Lean function, and Lean functions may be non-constructive, so a theorem "the named
+    adversary wins" is only meaningful if the adversary's definition does not take a discrete
+    logarithm classically. The check walks everything the definition is built from (types and
+    definition bodies; proof terms cannot influence a computed value) and fails if it reaches
+    `Frost.Plain.dlogOf`, `Frost.IsGenerator.dlog`, the hypothesis `Frost.IsGenerator`, or a
+    generic classical inverse, or if any `Frost` definition on the way uses a classical choice
+    operator directly, except the two reviewed ones in `classicalAllowed`.
 -/
 
 namespace Tests.AxiomAudit
@@ -26,6 +39,100 @@ elab "#assert_axioms " id:ident : command => do
   let bad := axioms.filter fun ax => !allowedAxioms.contains ax
   unless bad.isEmpty do
     throwError "{name} depends on disallowed axioms: {bad.toList}"
+
+/-- The constant `n` is declared in a module whose root is `root`. -/
+def inRoot (env : Environment) (root n : Name) : Bool :=
+  match env.getModuleIdxFor? n with
+  | some idx => (env.header.moduleNames[idx.toNat]!).getRoot == root
+  | none => false
+
+/-- Fail unless every declaration of every module under `root` depends only on
+`allowedAxioms`. Also fails if there are suspiciously few declarations (a wrong `root`). -/
+elab "#assert_all_axioms " root:ident : command => do
+  let env ← getEnv
+  let names := env.constants.fold (init := #[]) fun acc n _ =>
+    if inRoot env root.getId n then acc.push n else acc
+  if names.size < 1000 then
+    throwError "only {names.size} declarations found under {root.getId}"
+  let mut bad : Array (Name × List Name) := #[]
+  for n in names do
+    let axioms ← liftCoreM <| collectAxioms n
+    let b := axioms.filter fun ax => !allowedAxioms.contains ax
+    unless b.isEmpty do bad := bad.push (n, b.toList)
+  unless bad.isEmpty do
+    throwError "{bad.size} declarations under {root.getId} depend on disallowed axioms: {bad}"
+
+/-- The constants a definition is built from: those of its type and, for a definition, of its
+body. A theorem contributes its statement only: a proof cannot change a computed value. -/
+def usedOf (env : Environment) (n : Name) : Array Name :=
+  match env.find? n with
+  | none => #[]
+  | some ci =>
+    let u := ci.type.getUsedConstants
+    match ci with
+    | .defnInfo d => u ++ d.value.getUsedConstants
+    | .opaqueInfo d => u ++ d.value.getUsedConstants
+    | _ => u
+
+/-- Everything reachable from `roots` through `usedOf`. -/
+def depClosure (env : Environment) (roots : Array Name) : Std.HashSet Name := Id.run do
+  let mut seen : Std.HashSet Name := {}
+  let mut todo := roots
+  for r in roots do seen := seen.insert r
+  while !todo.isEmpty do
+    let n := todo.back!
+    todo := todo.pop
+    for u in usedOf env n do
+      unless seen.contains u do
+        seen := seen.insert u
+        todo := todo.push u
+  return seen
+
+/-- A reduction must not be built from any of these, however indirectly: the classical discrete
+logarithms of this development, the generator hypothesis they come from, and Lean's generic
+classical inverses. -/
+def forbiddenInReduction : List Name := [``Frost.Plain.dlogOf, ``Frost.IsGenerator.dlog,
+  ``Frost.IsGenerator, ``Classical.epsilon, ``Function.invFun, ``Function.surjInv,
+  ``Equiv.ofBijective]
+
+/-- Classical choice operators and the constructions that hide one. Mathlib and VCVio use them
+internally (uniform sampling, polynomials); a `Frost` definition inside a reduction must not use
+them directly. -/
+def classicalOps : List Name := [``Classical.choice, ``Classical.choose,
+  ``Classical.indefiniteDescription, ``Exists.choose, ``Nonempty.some, ``Classical.arbitrary,
+  ``Classical.propDecidable, ``Classical.dec, ``Classical.decEq, ``Classical.decPred,
+  ``Classical.decRel, ``Classical.byCases, ``LinearEquiv.ofBijective, ``Set.Finite.toFinset,
+  ``Finset.toList, ``Fintype.equivFin]
+
+/-- The reviewed exceptions to `classicalOps`.
+* `Frost.DKG.Sim.interp`: the inverse of the public evaluation map `F^d → F^d` (the matrix of
+  Lagrange coefficients, KG20 App. A.1), written as `LinearEquiv.ofBijective`. It depends on
+  the participants' points only.
+* `Frost.ROM.Interactive.domList`: the points of a finite random-oracle cache as a list, in an
+  arbitrary order; the CDH adversary picks a uniformly random entry, so the order is immaterial.
+  A real adversary would keep its query log. -/
+def classicalAllowed : List Name := [``Frost.DKG.Sim.interp, ``Frost.ROM.Interactive.domList]
+
+/-- Fail if a named reduction is built from a classical discrete logarithm (see the module
+docstring). -/
+syntax "#assert_no_dlog " ident+ : command
+
+elab_rules : command
+  | `(#assert_no_dlog $ids*) => do
+    let env ← getEnv
+    let roots ← ids.mapM fun id => liftTermElabM <| realizeGlobalConstNoOverloadWithInfo id
+    let all := depClosure env roots
+    let hit := forbiddenInReduction.filter all.contains
+    unless hit.isEmpty do
+      throwError "the reductions {roots} are built from {hit}"
+    let mut bad : Array (Name × List Name) := #[]
+    for c in all do
+      if inRoot env `Frost c && !classicalAllowed.contains c then
+        let u := usedOf env c
+        let ops := classicalOps.filter u.contains
+        unless ops.isEmpty do bad := bad.push (c, ops)
+    unless bad.isEmpty do
+      throwError "definitions inside the reductions use classical choice directly: {bad}"
 
 /-! ## M1 Shamir -/
 #assert_axioms Frost.eq_of_evalCoeffs_eq
@@ -169,7 +276,7 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms Frost.ROM.KeyOnly.reduction_queryBound
 #assert_axioms Frost.ROM.KeyOnly.keyOnly_dlog
 
-/-! ## Phase 3, R3b–R5 and R4 (in progress) -/
+/-! ## Phase 3, R3b–R5 and R4 -/
 #assert_axioms Frost.ROM.eval_gameCompWith
 #assert_axioms Frost.ROM.simROGame_evalDistEq
 #assert_axioms Frost.ROM.keyGen_secrecy_ROM_lazy
@@ -509,5 +616,32 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms Frost.Fewer.ROM.theorem1_avg
 #assert_axioms Frost.Fewer.ROM.realGameP_eq_avg
 #assert_axioms Frost.Fewer.ROM.theorem1_fewer
+
+/-! ## Every declaration of the library -/
+
+#assert_all_axioms Frost
+
+/-! ## The named reductions take no discrete logarithm
+
+The adversaries and wrappers that the security theorems name, in the form that does not take the
+generator hypothesis (`theorem1_dlogFree`, `theorem1_fewer`; `bodyB` and `cdhAdv` of `theorem1`
+are proved equal to `bodyB0` and `cdhAdv0`). -/
+
+#assert_no_dlog
+  -- Phase 3: Theorem 1 (DL solver body, Schnorr adapter, CDH adversaries), key-only reduction
+  Frost.ROM.Interactive.bodyB0 Frost.ROM.advX Frost.ROM.Interactive.cdhAdv0
+  Frost.ROM.KeyOnly.reduction Frost.ROM.KeyOnly.dlogSolver
+  -- Phase 3 with fewer corruptions
+  Frost.Fewer.ROM.wrapP Frost.Fewer.ROM.dlogAvg Frost.Fewer.ROM.cdhAvg
+  -- Phase 4: plain FROST, TS-SUF-3u, PedPoP
+  Frost.Plain.cached Frost.Plain.redBL Frost.Plain.redBLA Frost.Plain.redBLB
+  Frost.Plain.PedPoP.toB
+  -- Phase 5: FROST-Interactive variant
+  Frost.Inter.redI Frost.Inter.PedPoP.toB
+  -- Phase 6: exact Figs. 4–5
+  Frost.Fig5.red5 Frost.Fig5.PedPoP.toB5
+  -- Fewer corruptions: the wrappers
+  Frost.Fewer.Inter.wrapI Frost.Fewer.PlainPedPoP.wrapPP Frost.Fewer.InterPedPoP.wrapIPP
+  Frost.Fewer.Fig5.wrap5 Frost.Fewer.Fig5PedPoP.wrapPP5
 
 end Tests.AxiomAudit

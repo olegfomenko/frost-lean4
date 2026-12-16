@@ -85,6 +85,7 @@ def kgWitness (l : Fin (d + 1)) (z b : Obs (KGRes A)
   ((z.1.2.1 l).proof.response - (b.1.2.1 l).proof.response) /
     ((chalOf (kgTgt S A) l z).getD 0 - (chalOf (kgTgt S A) l b).getD 0)
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F] in
 /-- **Special soundness for KeyGen proofs.** Two accepted transcripts of the same target with
 distinct challenges give the discrete logarithm of `φₗ₀`. -/
 theorem kgWitness_spec (l : Fin (d + 1))

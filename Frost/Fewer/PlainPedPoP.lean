@@ -501,12 +501,14 @@ theorem wstep_prep_nanc (H : QD n G M → F) (sh sT : Fin n → F) (Y Y' : G)
   simp [wImpl, hi]
   rfl
 
+omit [DecidableEq M] in
 theorem wstep_sign_anc (H : QD n G M → F) (sh sT : Fin n → F) (Y Y' : G)
     (ns nsT : Fin n → Fin K → F × F) (i : Fin n) (mm : M) (B : CL n G) (hi : anc e e' i)
     (s₂ s₃ : PSt n F G M) :
     ((simulateQ (jP S e' H sT Y' nsT)
       ((wImpl S e e' (π := π) sh Y ns (.inr (.sign i mm B))).run s₂)).run s₃ : Id _) =
       (signP e S.g (fun p => H (.inr p)) (cpair S ns) (respR S ns sh) Y i mm B s₂, s₃) := by
+  classical
   simp only [wImpl, hi, ite_true]
   change ((simulateQ (jP S e' H sT Y' nsT) (simulateQ (fwdL (spec₂ := SGS n π F G M))
     (liftP (signH S e sh Y ns i mm B s₂)))).run s₃ : Id _) = _
@@ -533,6 +535,7 @@ theorem respR_congr (ns ns' : Fin n → Fin K → F × F) (s s' : Fin n → F) (
     (h : ns i = ns' i) (hs : s i = s' i) : respR S ns s i = respR S ns' s' i := by
   funext j B ρ c' δ; simp [respR, nonce, h, hs]
 
+omit [DecidableEq M] in
 /-- **The signing phase of the smaller game is the wrapper's run in the larger game.** -/
 theorem main_rel (he' : ∀ j, e' (Fin.castAdd m j) = e j) (H : QD n G M → F)
     (sc sA sT : Fin n → F) (Y : G) (ns ns' nsT : Fin n → Fin K → F × F)
@@ -548,6 +551,7 @@ theorem main_rel (he' : ∀ j, e' (Fin.castAdd m j) = e j) (H : QD n G M → F)
             ((simulateQ (wImpl S e e' sA Y ns') X).run s₂)).run s₃ : Id _).1.2
           ((simulateQ (jP S e' H sT Y nsT)
             ((simulateQ (wImpl S e e' sA Y ns') X).run s₂)).run s₃ : Id _).2 := by
+  classical
   refine sim_wrap _ _ _ (WRel e e') (fun t s₁ s₂ s₃ hR => ?_) X
   rcases t with x | q
   · rw [wstep_inl]
@@ -676,10 +680,11 @@ end agree
 
 omit [Field F] [Module F G] in
 /-- The group keys agree. -/
-theorem key_eq [DecidableEq G] {e : Fin c ↪ Fin n} {e' : Fin (c + m) ↪ Fin n}
+theorem key_eq {e : Fin c ↪ Fin n} {e' : Fin (c + m) ↪ Fin n}
     (he' : ∀ j, e' (Fin.castAdd m j) = e j) (X hb' hbs bc : Fin n → Round1Msg (c + m + 1) F G)
     (hX : repl e e' X hb' = hbs) :
     keyPP e' hb' (repl e e' hbs bc) = keyPP e hbs bc := by
+  classical
   unfold keyPP
   refine Finset.sum_congr rfl fun l _ => ?_
   unfold repl
@@ -1018,11 +1023,15 @@ theorem ppGame_wrap_eq (A : PPForger n (c + m) π F G M) :
   rw [map_eq_bind_pure_comp]
   exact EvalDistEq.refl _
 
+omit [Fintype G] [Fintype M] in
 /-- **The wrapper wins at least as often**: the forger's success against the smaller corruption
 set is at most the wrapper's success against the larger one. -/
-theorem ppGame_le_wrap (he' : ∀ j, e' (Fin.castAdd m j) = e j) (A : PPForger n (c + m) π F G M) :
+theorem ppGame_le_wrap [Finite M] [Finite G] (he' : ∀ j, e' (Fin.castAdd m j) = e j)
+    (A : PPForger n (c + m) π F G M) :
     Pr{let b ← ppGame (K := K) S e A}[b = true] ≤
       Pr{let b ← ppGame (K := K) S e' (wrapPP (K := K) S e e' A)}[b = true] := by
+  have := Fintype.ofFinite G
+  have := Fintype.ofFinite M
   rw [(ppGame_split S e e' A).prEvent_eq, (ppGame_wrap_eq S e e' A).prEvent_eq]
   refine prEvent_bind_mono _ _ _ fun ω _ => ?_
   refine prEvent_bind_mono _ _ _ fun a' _ => ?_
@@ -1055,7 +1064,7 @@ corrupts `e`; the reduction is the PedPoP reduction run on the wrapper `wrapPP S
 corrupts `e' ⊇ e` and plays the `m` extra participants honestly. Its bounds are those of `A`
 with `n` more round-1 hash queries and `n + 1` more hash queries per signing request. -/
 theorem plainFrostPedPoP_omdl_fewer [DecidableEq F] [DecidableEq G] [DecidableEq M]
-    [SampleableType F] [Fintype F] [Fintype G] [Fintype M] [Inhabited M] (S : Setup n F G Ctx)
+    [SampleableType F] [Fintype F] [Finite G] [Finite M] [Inhabited M] (S : Setup n F G Ctx)
     (e : Fin c ↪ Fin n) (e' : Fin (c + m) ↪ Fin n) (he' : ∀ j, e' (Fin.castAdd m j) = e j)
     (h : Fin n) (hh : h ∉ corrSet e') (hinj : Function.Injective (· • S.g : F → G))
     (A : PPForger n (c + m) π F G M) {q₁ q₂ qM qS : ℕ} (hA : PPBounded A q₁ q₂ qM qS) (N : ℕ) :
@@ -1067,6 +1076,8 @@ theorem plainFrostPedPoP_omdl_fewer [DecidableEq F] [DecidableEq G] [DecidableEq
         ((2 * (q : ℝ≥0∞)) ^ 2) * (Fintype.card F : ℝ≥0∞)⁻¹ ≤
       Pr{let b ← omdlExp S.g (2 * (n * K)) (cached (redBL S e'
         (toB S e' h (wrapPP (K := K) S e e' A) Q N)))}[b = true] := by
+  have := Fintype.ofFinite G
+  have := Fintype.ofFinite M
   intro Q q ε
   have hW := plainFrostPedPoP_omdl (K := K) S e' h hh hinj (wrapPP (K := K) S e e' A)
     (wrap_bounded hA) N

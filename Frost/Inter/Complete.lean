@@ -32,6 +32,7 @@ theorem recompI_honest (s : F × F × F × F) (k : F × F) (c : F) :
 
 variable [DecidableEq F] [DecidableEq G] [DecidableEq M]
 
+omit [DecidableEq F] in
 /-- Honest binding factors pass the VRF check when `B` lists the true `(Aₗ, Bₗ)`. -/
 theorem vrfOk_honest (i : Fin n) (B : CLI n G) (hρ : F) (ab : Fin n → F × F)
     (hB : ∀ l p, B l = some p → p.2.2.1 = (ab l).1 • S.g ∧ p.2.2.2 = (ab l).2 • S.g) :
@@ -43,6 +44,7 @@ theorem vrfOk_honest (i : Fin n) (B : CLI n G) (hρ : F) (ab : Fin n → F × F)
     obtain ⟨h1, h2⟩ := hB l p h
     simp [h1, h2, add_smul, mul_smul, smul_comm hρ]
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq M] in
 /-- A usable, unused tuple of the signer listed in `B` is found. -/
 theorem findSlot_isSome (cp : Fin n → ℕ → PT G) (st : ISt n F G M) (i : Fin n) (B : CLI n G)
     (j : ℕ) (hj : j ∈ st.slots i) (hu : (i, j) ∉ st.used) (hB : B i = some (cp i j)) :
@@ -53,6 +55,7 @@ theorem findSlot_isSome (cp : Fin n → ℕ → PT G) (st : ISt n F G M) (i : Fi
 
 variable (e : Fin d ↪ Fin n)
 
+omit [DecidableEq F] [DecidableEq M] in
 /-- `sign1` answers when the signer is honest, a tuple is found and the list check passes. -/
 theorem sign1I_some (ns : Fin n → Fin K → F × F × F × F) (i : Fin n) (m : M) (B : CLI n G)
     (st : ISt n F G M) (j : ℕ) (hi : i ∉ corrSet e)
@@ -64,6 +67,7 @@ theorem sign1I_some (ns : Fin n → Fin K → F × F × F × F) (i : Fin n) (m :
   obtain ⟨_, _, rfl⟩ := hx
   rfl
 
+omit [DecidableEq F] [DecidableEq M] in
 /-- `sign2` answers on an open session whose binding factors pass the VRF check. -/
 theorem sign2I_some (sh : Fin n → F) (Y : G) (ns : Fin n → Fin K → F × F × F × F) (i : Fin n)
     (j : ℕ) (ρs : Fin n → F) (st : ISt n F G M) (m : M) (B : CLI n G) (hρ : F)
@@ -75,6 +79,7 @@ theorem sign2I_some (sh : Fin n → F) (Y : G) (ns : Fin n → Fin K → F × F 
   obtain ⟨_, _, rfl⟩ := hx
   rfl
 
+omit [DecidableEq F] [DecidableEq G] in
 /-- **The honest responses aggregate to a valid signature.** For a signing set `T` of at least
 `t = d + 1` participants listed by `B` with their honest tuples, Shamir shares
 `sₗ = f(pt l)`, any binding factors `ρs` and challenge `c`, the responses

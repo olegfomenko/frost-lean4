@@ -36,6 +36,8 @@ theorem rhoOk_honest (g : G) (s : NonceSecrets F) (hρ : F) :
 variable [DecidableEq F] [DecidableEq G] [DecidableEq M] [SampleableType F]
   (S : Setup (d + 1) F G Ctx) (h : Fin (d + 1))
 
+omit [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
+  [SampleableType F] in
 /-- `sign1` answers while a tuple is available. -/
 theorem sign1Prog_some (m : M) (s : HState d π F G M) (sl : Slot d F G)
     (hsl : s.slots[s.next]? = some sl) :
@@ -46,6 +48,7 @@ theorem sign1Prog_some (m : M) (s : HState d π F G M) (sl : Slot d F G)
   obtain ⟨_, _, rfl⟩ := hx
   rfl
 
+omit [DecidableEq F] [DecidableEq M] [SampleableType F] in
 /-- `sign2` answers on an open session whose binding factors pass the VRF check. -/
 theorem sign2Prog_some (sid : ℕ) (ρ : Fin (d + 1) → F) (s : HState d π F G M)
     (ss : Session F M) (sl : Slot d F G) (hss : sessionSlot s sid = some (ss, sl))

@@ -40,7 +40,8 @@ import Frost.Plain.Theorem
     participant runs one batch at a time (serial preprocessing, as in KG20 and Phase 3).
   * Signing (Fig. 5): `sign1 i m B` — `B` lists the tuples `(D, E, A, B)` of the signing set; `i`
     checks that `B i` is one of its usable, unused tuples, that every listed `D, E` is non-zero and
-    that its own tuple is non-zero, marks the tuple used, opens session `(i, j)` for that tuple `j` and answers
+    that its own tuple is non-zero, marks the tuple used, opens session `(i, j)` for that tuple `j`
+    and answers
     `ρᵢ = a + b · H_ρ(m, B)`. `sign2 i j ρs` — on its open session `(i, j)`, `i`
     checks every other listed participant's `ρₗ • g = Aₗ + H_ρ(m, B) • Bₗ`, computes
     `R = ∑_{ℓ ∈ S} (Dₗ + ρₗ • Eₗ)`, `c = H₂(R, Y, m)` and answers `zᵢ = d + e ρᵢ + λᵢ,S sᵢ c`; the
@@ -49,7 +50,8 @@ import Frost.Plain.Theorem
     session on `m` with group commitment `R`.
   * `setOff Δ δ` is the key-offset interface of `Frost.Plain.Game` (for a PedPoP reduction): the
     key becomes `Y + Δ • g` and each honest share `sᵢ + δ i`. Only the first request counts, and
-    only before the first completed `sign2` (either fixes the offsets). A forger that never uses it plays the game above
+    only before the first completed `sign2` (either fixes the offsets). A forger that never uses it
+    plays the game above
     with the dealer's key; allowing it only strengthens the theorem.
 
   Checked claims: none (definitions only).

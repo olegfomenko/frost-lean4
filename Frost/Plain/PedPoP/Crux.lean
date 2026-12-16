@@ -29,12 +29,13 @@ def SRel (Δ : F) (δ : Fin n → F) (pB pP : PSt n F G M) : Prop :=
   (pB.recs.map fun r => (r.m, r.R)) = (pP.recs.map fun r => (r.m, r.R)) ∧ pB.off = (Δ, δ) ∧
     pB.fix = true ∧ pP.off = (0, fun _ => 0)
 
-omit [DecidableEq M] in
+omit [DecidableEq M] [Field F] [AddCommGroup G] [Module F G] in
 theorem findPair_congr {cp : Fin n → ℕ → G × G} {pB pP : PSt n F G M} (h1 : pB.pub = pP.pub)
     (h2 : pB.used = pP.used) (i : Fin n) (B : CL n G) :
     findPair cp pB i B = findPair cp pP i B := by
   unfold findPair; rw [h1, h2]
 
+omit [DecidableEq M] in
 theorem joint_step (S : Setup n F G Ctx) (Hp : PD n G M → F) (ns : Fin n → Fin K → F × F)
     (sh : Fin n → F) (Y : G) (Δ : F) (δ : Fin n → F) (t : (QSp n π F G M).Domain)
     (st : SeedState (KD n G) F) (pB pP : PSt n F G M) (hR : SRel Δ δ pB pP) :
@@ -70,22 +71,23 @@ theorem joint_step (S : Setup n F G Ctx) (Hp : PD n G M → F) (ns : Fin n → F
           (signP e S.g Hp (cpair S ns) (respR S ns fun i => sh i + δ i) (Y + Δ • S.g) i m B pP).2
       unfold signP
       by_cases hc : i ∈ corrSet e
-      · rw [if_pos hc, if_pos hc]; exact ⟨rfl, by trivial, h1, h2, h3, h4, h5, h6⟩
-      rw [if_neg hc, if_neg hc, findPair_congr h1 h2]
+      · rw [ite_eq_left hc, ite_eq_left hc]; exact ⟨rfl, by trivial, h1, h2, h3, h4, h5, h6⟩
+      rw [ite_eq_right hc, ite_eq_right hc, findPair_congr h1 h2]
       cases findPair (cpair S ns) pP i B with
       | none => exact ⟨rfl, by trivial, h1, h2, h3, h4, h5, h6⟩
       | some j =>
         simp only
         by_cases hnz : NZ B
-        · rw [if_pos hnz, if_pos hnz]
+        · rw [ite_eq_left hnz, ite_eq_left hnz]
           refine ⟨?_, by trivial, h1, by simp [h2], ?_, h4, rfl, h6⟩
           · rw [h4, h6]
             simp only [zero_smul, add_zero]
             unfold respR; ring_nf
           · simp only [List.map_append, List.map_cons, List.map_nil, h3, h4, h6, zero_smul,
               add_zero]
-        · rw [if_neg hnz, if_neg hnz]; exact ⟨rfl, by trivial, h1, h2, h3, h4, h5, h6⟩
+        · rw [ite_eq_right hnz, ite_eq_right hnz]; exact ⟨rfl, by trivial, h1, h2, h3, h4, h5, h6⟩
 
+omit [DecidableEq M] in
 theorem joint_run (S : Setup n F G Ctx) (Hp : PD n G M → F) (ns : Fin n → Fin K → F × F)
     (sh : Fin n → F) (Y : G) (Δ : F) (δ : Fin n → F) (oa : OracleComp (QSp n π F G M) α) :
     ∀ (st : SeedState (KD n G) F) (pB pP : PSt n F G M), SRel Δ δ pB pP →
@@ -101,6 +103,7 @@ theorem joint_run (S : Setup n F G Ctx) (Hp : PD n G M → F) (ns : Fin n → Fi
           (st, pB) : Id _).2.2
         ((simulateQ (jointJ e (K := K) S.g Hp (cpair S ns) (respR S ns fun i => sh i + δ i)
           (Y + Δ • S.g)) oa).run (st, pP) : Id _).2.2 := by
+  classical
   induction oa using OracleComp.inductionOn with
   | pure a => intro st pB pP hR; exact ⟨rfl, rfl, hR⟩
   | query_bind t k ih =>
@@ -181,13 +184,13 @@ theorem sum_split {β : Type} [AddCommMonoid β] (hh : h ∉ corrSet e) (xh : β
   rw [← Finset.add_sum_erase _ _ (Finset.mem_univ h), ← Finset.add_sum_erase Finset.univ
     (fun l => (if l ∈ corrSet e ∨ l = h then 0 else xo l) + (if l ∈ corrSet e then xc l else 0))
     (Finset.mem_univ h)]
-  simp only [hh, ite_true, ite_false, or_true, zero_add, add_zero, if_neg hh]
+  simp only [hh, ite_true, ite_false, or_true, zero_add, add_zero]
   congr 1
   refine Finset.sum_congr rfl fun l hl => ?_
   have hlh : l ≠ h := Finset.ne_of_mem_erase hl
   by_cases hc : l ∈ corrSet e <;> simp [hc, hlh]
 
-omit [DecidableEq F] [DecidableEq M] [SampleableType F] [Inhabited M] in
+omit [DecidableEq F] [DecidableEq M] [SampleableType F] [Inhabited M] [DecidableEq G] in
 theorem keyPP_eq {A : PPForger n d π F G M} (hh : h ∉ corrSet e) (f : Fin (d + 1) → F)
     (τ : BTape A) (bc : Fin n → Round1Msg (d + 1) F G) :
     keyPP e (hbT S e h f τ) bc = f 0 • S.g +
@@ -203,7 +206,7 @@ theorem keyPP_eq {A : PPForger n d π F G M} (hh : h ∉ corrSet e) (f : Fin (d 
     · simp [hc]
     · simp only [hc, ite_false]
       unfold hbT hbsB
-      rw [if_neg hc]
+      rw [ite_eq_right hc]
       by_cases hl : l = h
       · subst hl; simp only [ite_true]; exact commitB_zero S e _ _
       · simp [hl, commit]
@@ -213,12 +216,13 @@ theorem keyPP_eq {A : PPForger n d π F G M} (hh : h ∉ corrSet e) (f : Fin (d 
   refine Finset.sum_congr rfl fun l _ => ?_
   split_ifs <;> simp
 
-omit [DecidableEq F] [DecidableEq G] [DecidableEq M] [SampleableType F] [Inhabited M] in
+omit [DecidableEq F] [DecidableEq G] [DecidableEq M] [SampleableType F] [Inhabited M] [Finite F] in
 theorem shareOf_eq {A : PPForger n d π F G M} (hh : h ∉ corrSet e) (f : Fin (d + 1) → F)
     (τ : BTape A) (rcs : Fin n → Fin n → F) (i : Fin n) :
     shareOf S e (aOf h f τ) rcs i = shF S f i + δB S e h τ rcs i := by
   unfold shareOf δB aOf shF
-  have : ∀ l, (if l ∈ corrSet e then rcs l i else evalCoeffs (Function.update τ.aT h f l) (S.pt i)) =
+  have : ∀ l,
+      (if l ∈ corrSet e then rcs l i else evalCoeffs (Function.update τ.aT h f l) (S.pt i)) =
       (if l ∈ corrSet e then rcs l i else if l = h then evalCoeffs f (S.pt i)
         else evalCoeffs (τ.aT l) (S.pt i)) := by
     intro l
@@ -226,7 +230,7 @@ theorem shareOf_eq {A : PPForger n d π F G M} (hh : h ∉ corrSet e) (f : Fin (
     · simp [hc]
     · by_cases hl : l = h
       · subst hl; simp [hc]
-      · simp [hc, hl, Function.update_of_ne hl]
+      · simp [hc, hl]
   simp only [this]
   rw [sum_split e h hh, add_assoc]
   congr 1
@@ -250,13 +254,13 @@ theorem bWin_of_pp (hh : h ∉ corrSet e) (A : PPForger n d π F G M) (Q N : ℕ
   set R1 := R1T S e h A f τ Hp with hR1
   by_cases hok : R1.1.2.2 = true
   swap
-  · rw [if_neg hok] at hpp; exact absurd hpp (by simp)
-  rw [if_pos hok, subP_bind, runSeed_bind, hShares_aOf S e h hh] at hpp
+  · rw [ite_eq_right hok] at hpp; exact absurd hpp (by simp)
+  rw [ite_eq_left hok, subP_bind, runSeed_bind, hShares_aOf S e h hh] at hpp
   set R2 := runSeed (subP Hp (A.kg2 R1.1.1 (hsB S e h (corrupt e (shF S f)) τ))) R1.2 with hR2
   by_cases hF : FeldOk S e R1.1.2.1 R2.1.2
   swap
-  · rw [if_neg hF] at hpp; exact absurd hpp (by simp)
-  rw [if_pos hF, subP_bind, runSeed_bind, seed_ppImpl] at hpp
+  · rw [ite_eq_right hF] at hpp; exact absurd hpp (by simp)
+  rw [ite_eq_left hF, subP_bind, runSeed_bind, seed_ppImpl] at hpp
   simp only [pq] at hpp
   rw [subP_query_inr] at hpp
   simp only [subP_pure, runSeed_pure, decide_eq_true_eq] at hpp
@@ -290,14 +294,14 @@ theorem bWin_of_pp (hh : h ∉ corrSet e) (A : PPForger n d π F G M) (Q N : ℕ
     rw [implP_bImplH]
     simp only [pure_bind]
     rw [show runSeed (subP Hp (kgComp S e A τ.ω (hbsB S e h (corrupt e (shF S f)) (f 0 • S.g) τ)))
-      (c0B S e h (f 0 • S.g) τ, τ.u, []) = R1 from rfl, if_pos hok]
+      (c0B S e h (f 0 • S.g) τ, τ.u, []) = R1 from rfl, ite_eq_left hok]
     simp only [simulateQ_bind, StateT.run_bind]
     rw [implP_extractAll]
     simp only [pure_bind]
     rw [implP_bImplH]
     simp only [pure_bind]
     rw [show runSeed (subP Hp (A.kg2 R1.1.1 (hsB S e h (corrupt e (shF S f)) τ))) R1.2 = R2
-      from rfl, if_pos hF]
+      from rfl, ite_eq_left hF]
     simp only [simulateQ_bind, StateT.run_bind]
     rw [show ((simulateQ (implP e (π := π) (K := K) S.g Hp (cpair S ns) (respR S ns (shF S f))
       (f 0 • S.g)) (setOffQ (offB e h τ (seedObs R1) (extractAllD S e Hp A τ.ω

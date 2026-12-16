@@ -78,10 +78,14 @@ theorem shares_insertNth (a : Fin (d + 1) → F) :
   · simp only [Fin.succAbove_ne, ite_false, Fin.insertNth_apply_succAbove,
       Frost.DKG.Sim.sharesOf, ptsOf, Fin.cons_self_tail]
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F]
+  [Inhabited F] in
 theorem forgetH_kgUpd (hs : HState d π F G M) (r : KGRes A) :
     forgetH (kgUpd h A hs r) = kgUpd h A (forgetH hs) r := by
   unfold kgUpd forgetH; split_ifs <;> rfl
 
+omit [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
+  [SampleableType F] [Inhabited F] in
 theorem forgetH_kgHs (hs : HState d π F G M) (a a' : Fin (d + 1) → F)
     (msg : Round1Msg (d + 1) F G) : forgetH (kgHs hs a msg) = forgetH (kgHs hs a' msg) := rfl
 
@@ -100,7 +104,8 @@ theorem extKG0_eq_W [Finite F] (st : EState d π F G Ctx M) (hc : st.1.1.1.1 = �
     rfl
   have hRO : ∀ pt : HDom d π F G Ctx M,
       ((OracleSpec.randomOracle (spec := HSpec d π F G Ctx M)) pt).run st.1.1.1.1 =
-        (($ᵗ F : ProbComp F) >>= fun c => pure (c, (∅ : (HSpec d π F G Ctx M).QueryCache).cacheQuery pt c)) := by
+        (($ᵗ F : ProbComp F) >>= fun c =>
+          pure (c, (∅ : (HSpec d π F G Ctx M).QueryCache).cacheQuery pt c)) := by
     intro pt
     rw [hc, QueryImpl.withCaching_run_none _ (by simp)]
     simp [uniformSampleImpl_apply]
@@ -149,10 +154,12 @@ theorem extKG0_eq_W [Finite F] (st : EState d π F G Ctx M) (hc : st.1.1.1.1 = �
 def forgetX (x : XState d π F G Ctx M) : XState d π F G Ctx M := ((x.1.1, forgetH x.1.2), x.2)
 
 /-- A program that never reads the honest polynomial or share. -/
-def NoPoly {α : Type} (p : HState d π F G M → OracleComp (RSpec d π F G Ctx M) (α × HState d π F G M)) :
+def NoPoly {α : Type}
+    (p : HState d π F G M → OracleComp (RSpec d π F G Ctx M) (α × HState d π F G M)) :
     Prop :=
   ∀ hs, Prod.map id forgetH <$> p (forgetH hs) = Prod.map id forgetH <$> p hs
 
+omit [AddCommGroup G] [Module F G] [Inhabited F] in
 theorem progStep_map_forget {α : Type}
     (p : HState d π F G M → OracleComp (RSpec d π F G Ctx M) (α × HState d π F G M))
     (y : XState d π F G Ctx M) :
@@ -164,6 +171,7 @@ theorem progStep_map_forget {α : Type}
   rw [map_eq_bind_pure_comp]
   rfl
 
+omit [AddCommGroup G] [Module F G] [Inhabited F] in
 theorem progStep_noPoly {α : Type}
     {p : HState d π F G M → OracleComp (RSpec d π F G Ctx M) (α × HState d π F G M)}
     (hp : NoPoly p) (x : XState d π F G Ctx M) :
@@ -172,6 +180,7 @@ theorem progStep_noPoly {α : Type}
   rw [progStep_map_forget, progStep_map_forget, show (forgetX x).1.2 = forgetH x.1.2 from rfl, hp]
   rfl
 
+omit [DecidableEq Ctx] [Inhabited F] in
 theorem noPoly_realProg (q : GQuery d π F G M) (hq : ∀ bc, q ≠ .kg2 bc)
     (hq2 : ∀ sid ρ, q ≠ .sign2 sid ρ) :
     NoPoly (realProg (Ctx := Ctx) S h q) := by
@@ -198,23 +207,24 @@ theorem noPoly_realProg (q : GQuery d π F G M) (hq : ∀ bc, q ≠ .kg2 bc)
     cases rd <;> cases pd <;> simp [realProg, forgetH, prep2Prog, map_bind]
   | prep3 LJ =>
     obtain ⟨co, bc, rd, sh, Y, Yh, pd, sl, nx, ss, sg⟩ := hs
-    cases rd <;> cases pd <;> simp [realProg, forgetH, prep3Prog, map_bind]
+    cases rd <;> cases pd <;> simp [realProg, forgetH, prep3Prog]
   | sign1 m =>
     unfold realProg
     rw [hready]
     split_ifs
     · simp only [sign1Prog]
       rw [show (forgetH hs).slots = hs.slots from rfl, show (forgetH hs).next = hs.next from rfl]
-      cases hs.slots[hs.next]? <;> simp [map_bind] <;> rfl
+      cases hs.slots[hs.next]? <;> simp <;> rfl
     · simp only [map_pure]; rfl
   | sign2 sid ρ => exact absurd rfl (hq2 sid ρ)
   | final m R z =>
     simp only [realProg, finalProg]
     rw [hready, show (forgetH hs).signed = hs.signed from rfl, show (forgetH hs).Y = hs.Y from rfl]
     by_cases hc : hs.ready = true ∧ m ∉ hs.signed
-    · rw [if_pos hc, if_pos hc]; simp only [map_bind, map_pure]; rfl
-    · rw [if_neg hc, if_neg hc, map_pure, map_pure]; rfl
+    · rw [ite_eq_left hc, ite_eq_left hc]; simp only [map_bind, map_pure]; rfl
+    · rw [ite_eq_right hc, ite_eq_right hc, map_pure, map_pure]; rfl
 
+omit [DecidableEq F] [DecidableEq Ctx] [DecidableEq M] [SampleableType F] [Inhabited F] in
 theorem noPoly_simSign2 (sid : ℕ) (ρ : Fin (d + 1) → F) :
     NoPoly (Ctx := Ctx) (simSign2Prog (π := π) (M := M) S h sid ρ) := by
   intro hs
@@ -231,13 +241,16 @@ theorem noPoly_simSign2 (sid : ℕ) (ρ : Fin (d + 1) → F) :
     · simp only [map_pure]; rfl
     · simp only [map_pure]; rfl
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [Inhabited F] in
 theorem noPoly_simPrep1 : NoPoly (Ctx := Ctx) (simPrep1Prog (π := π) (M := M) S) := by
   intro hs
   simp only [simPrep1Prog, map_bind, map_pure]
   rfl
 
+omit [DecidableEq Ctx] [Inhabited F] in
 theorem noPoly_progWith (q : GQuery d π F G M) (hq : ∀ bc, q ≠ .kg2 bc) :
     NoPoly (progWith (Ctx := Ctx) S h (simPrep1Prog S) (simSign2Prog S h) q) := by
+  classical
   intro hs
   have hready : (forgetH hs).ready = hs.ready := rfl
   cases q with
@@ -259,10 +272,15 @@ theorem noPoly_progWith (q : GQuery d π F G M) (hq : ∀ bc, q ≠ .kg2 bc) :
   | sign1 m => exact noPoly_realProg S h (.sign1 m) (by simp) (by simp) hs
   | final m R z => exact noPoly_realProg S h (.final m R z) (by simp) (by simp) hs
 
+omit [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq Ctx]
+  [DecidableEq M] [SampleableType F] [Inhabited F] in
 theorem noPoly_ro (x : HDom d π F G Ctx M) :
-    NoPoly (fun hs : HState d π F G M => (fun v => (v, hs)) <$> ro (π := π) (Ctx := Ctx) (M := M) x) := by
+    NoPoly
+        (fun hs : HState d π F G M =>
+      (fun v => (v, hs)) <$> ro (π := π) (Ctx := Ctx) (M := M) x) := by
   intro hs; simp only [Functor.map_map]; rfl
 
+omit [Inhabited F] in
 /-- **Simulator steps never read the honest polynomial** (except KeyGen's share release). -/
 theorem simImpl_forget (t : (Spec d π F G Ctx M).Domain) (ht : ∀ bc, t ≠ .inr (.kg2 bc))
     (x : XState d π F G Ctx M) :
@@ -341,8 +359,12 @@ instance : DecidablePred (PolyQ (A := A)) := fun t => by
   · cases q <;> simp only [PolyQ] <;> infer_instance
   · cases b <;> simp only [PolyQ] <;> infer_instance
 
+omit [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq Ctx]
+  [DecidableEq M] [SampleableType F] [Inhabited F] in
 theorem forgetE_idem (st : EState d π F G Ctx M) : forgetE (forgetE st) = forgetE st := rfl
 
+omit [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq Ctx]
+  [DecidableEq M] [SampleableType F] [Inhabited F] in
 theorem liftExt_liftAux_forget {α : Type}
     (m : StateT (XState d π F G Ctx M) ProbComp α)
     (hm : ∀ x, (fun z => (z.1, forgetX z.2)) <$> m.run (forgetX x) =
@@ -355,6 +377,7 @@ theorem liftExt_liftAux_forget {α : Type}
   simp only [liftExt, liftAux, StateT.run, bind_assoc, pure_bind, map_bind, map_pure, forgetE]
   convert this using 2 <;> rfl
 
+omit [Inhabited F] in
 theorem sign1K_forget (ks : Fin (d + 1) → F × F) (m : M) (x : XState d π F G Ctx M) :
     (fun z => (z.1, forgetX z.2)) <$> (sign1K S h ks m).run (forgetX x) =
       (fun z => (z.1, forgetX z.2)) <$> (sign1K S h ks m).run x := by
@@ -389,11 +412,16 @@ instance : DecidablePred (IsKg2 (d := d) (π := π) (F := F) (G := G) (Ctx := Ct
     · exact isFalse id
     · cases q <;> simp only [IsKg2] <;> infer_instance
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq Ctx]
+  [DecidableEq M] [SampleableType F] [Inhabited F] in
 theorem not_isKg2 {t : (Spec d π F G Ctx M).Domain} (ht : ¬IsKg2 t) : ∀ bc, t ≠ .inr (.kg2 bc) := by
   intro bc e; subst e; exact ht trivial
 
+omit [Inhabited F] [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M]
+  [SampleableType F] in
 theorem isQueryBoundP_prepSeg_kg2 (σ : A.St) :
     (A.prepSeg σ).IsQueryBoundP (fun t => ¬¬IsKg2 t) 0 := by
+  classical
   unfold Forger.prepSeg
   refine (isQueryBoundP_bind (n := 0) (m := 0) (isQueryBoundP_gq _ _ (by simp [IsKg2])) fun _ _ =>
     (isQueryBoundP_bind (n := 0) (m := 0) (isQueryBoundP_liftH _ _ (by simp [IsKg2])) fun _ _ =>
@@ -409,13 +437,15 @@ theorem extImplK0_prep_run (σ : A.St) (st : EState d π F G Ctx M) :
       if st.1.1.1.2.ready then extPrep0 S h A Q N σ st
       else (liftExt (simPImpl S h hg A (.inr (.inr (.prep σ))))).run st := rfl
 
+omit [Inhabited F] in
 theorem liftExt_simP_prep_notReady (σ : A.St) (st : EState d π F G Ctx M)
     (hr : ¬st.1.1.1.2.ready = true) :
     (liftExt (simPImpl S h hg A (.inr (.inr (.prep σ))))).run st =
       (liftExt (liftAux (simulateQ (simImpl S h hg) (A.prepSeg σ)))).run st := by
   simp only [liftExt, StateT.run]
   rw [show simPImpl S h hg A (.inr (.inr (.prep σ))) st.1 =
-    (simPImpl S h hg A (.inr (.inr (.prep σ)))).run st.1 from rfl, simPImpl_prep_run, if_neg hr]
+    (simPImpl S h hg A (.inr (.inr (.prep σ)))).run st.1 from rfl, simPImpl_prep_run,
+        ite_eq_right hr]
   rfl
 
 theorem extImplK0_inr_inl (q : GQuery d π F G M) (hq : ∀ m, q ≠ .sign1 m) :
@@ -443,7 +473,8 @@ theorem extK0_forget (t : (SpecB d π F G Ctx M A.St).Domain) (ht : ¬PolyQ (A :
           let w ← (sign1K S h (nextKeys st) m).run st.1.1
           pure (w.1, ((w.2, (⟨st.1.2.badP, st.1.2.steps + 1⟩ : Aux)), st.2)))
       have hk : nextKeys (forgetE st) = nextKeys st := rfl
-      have := congrArg (fun c => c >>= fun w => (pure (w.1, ((w.2, (⟨st.1.2.badP, st.1.2.steps + 1⟩ :
+      have :=
+          congrArg (fun c => c >>= fun w => (pure (w.1, ((w.2, (⟨st.1.2.badP, st.1.2.steps + 1⟩ :
         Aux)), st.2)) : ProbComp _)) (sign1K_forget S h (nextKeys st) m st.1.1)
       simp only [bind_map_left] at this
       rw [hk]
@@ -453,7 +484,7 @@ theorem extK0_forget (t : (SpecB d π F G Ctx M A.St).Domain) (ht : ¬PolyQ (A :
       have hq2 : ∀ bc, q ≠ .kg2 bc := fun bc e => ht (by subst e; trivial)
       have hsim := simImpl_forget S h hg (.inr q) (fun bc e => hq2 bc (by cases e; rfl))
       by_cases hs : Standalone q
-      · rw [extImplK0_inr_inl S h hg A Q N q h1, if_pos hs]
+      · rw [extImplK0_inr_inl S h hg A Q N q h1, ite_eq_left hs]
         have hf : ∀ st', (fun z => (z.1, forgetE z.2)) <$>
             (failExt (liftExt (liftAux (simImpl S h hg (.inr q))))).run st' =
             (fun z : GQuery.Range q × EState d π F G Ctx M =>
@@ -466,7 +497,7 @@ theorem extK0_forget (t : (SpecB d π F G Ctx M A.St).Domain) (ht : ¬PolyQ (A :
           rfl
         erw [hf, hf, liftExt_liftAux_forget (simImpl S h hg (.inr q)) hsim st]
         rfl
-      · rw [extImplK0_inr_inl S h hg A Q N q h1, if_neg hs]
+      · rw [extImplK0_inr_inl S h hg A Q N q h1, ite_eq_right hs]
         exact liftExt_liftAux_forget (simImpl S h hg (.inr q)) hsim st
   · exact absurd trivial ht
   · rw [extImplK0_prep_run, extImplK0_prep_run,
@@ -505,6 +536,8 @@ theorem simulateQ_congr_good {ι : Type} {spec : OracleSpec ι} {σ α : Type}
     congr 1; funext u
     exact ih u (by have := hoa.2 u; simpa [ht] using this)
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F]
+  [Inhabited F] in
 theorem isQueryBoundP_liftHB {α : Type} (oa : OracleComp (HSpec d π F G Ctx M) α)
     (p : (SpecB d π F G Ctx M A.St).Domain → Prop) [DecidablePred p] (hp : ∀ x, ¬p (.inl x)) :
     (liftHB A oa).IsQueryBoundP p 0 := by
@@ -518,6 +551,8 @@ theorem isQueryBoundP_liftHB {α : Type} (oa : OracleComp (HSpec d π F G Ctx M)
     rw [OracleComp.liftM_eq_liftM_liftM, OracleQuery.liftM_add_left_query]
     simp [hp]
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F]
+  [Inhabited F] in open scoped Classical in
 theorem isQueryBoundP_loopB_polyQ :
     ∀ (k : ℕ) (σ : A.St) (r : Resp F), (A.loopB k σ r).IsQueryBoundP (PolyQ (A := A)) 0
   | 0, σ, r => by simp [Forger.loopB]
@@ -548,12 +583,17 @@ def Forger.restB (p : A.St × Option (Fin (d + 1) → F)) :
     let ok ← gqB (Ctx := Ctx) A (GQuery.kg3 (π := π) (G := G) (M := M) cs)
     if (show Bool from ok) then A.loopB A.q σ .start else pure false
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F]
+  [Inhabited F] in
 theorem toCompB_eq : A.toCompB = bq A .kg >>= A.restB := by
   simp only [Forger.toCompB]
   congr 1
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F]
+  [Inhabited F] in
 theorem isQueryBoundP_restB_polyQ (p : A.St × Option (Fin (d + 1) → F)) :
     (A.restB p).IsQueryBoundP (PolyQ (A := A)) 0 := by
+  classical
   rcases p with ⟨σ, sh?⟩
   cases sh? with
   | none => simp [Forger.restB]
@@ -569,7 +609,8 @@ theorem isQueryBoundP_restB_polyQ (p : A.St × Option (Fin (d + 1) → F)) :
 /-- **The honest KeyGen participant can be simulated from `ω`.** Forgetting the honest
 polynomial, the empty-seed game and the `ω` game have the same distribution of runs. -/
 theorem extK0_eq_W [Finite F] :
-    (fun z => (z.1, forgetE z.2)) <$> (simulateQ (extImplK0 S h hg A Q N) A.toCompB).run EState.init =ᵈ
+    (fun z => (z.1, forgetE z.2)) <$>
+        (simulateQ (extImplK0 S h hg A Q N) A.toCompB).run EState.init =ᵈ
       (fun z => (z.1, forgetE z.2)) <$> (simulateQ (extImplW S h hg A Q N) A.toCompB).run
         EState.init := by
   rw [toCompB_eq]

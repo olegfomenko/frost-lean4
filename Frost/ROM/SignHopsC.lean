@@ -37,7 +37,8 @@ def extC {n : ℕ} (cs : Fin n → F) (j : ℕ) : F :=
 def setC (D : ℕ → Option F) (hs : HState d π F G M) (cs : ℕ → F) (cp : Fin π → F) :
     HState d π F G M :=
   { hs with
-    slots := hs.slots.mapIdx fun j sl => { sl with sec := { sl.sec with cbar := (D j).getD (cs j) } }
+    slots := hs.slots.mapIdx fun j sl =>
+      { sl with sec := { sl.sec with cbar := (D j).getD (cs j) } }
     pend := hs.pend.map fun p => { p with sec := fun j => { p.sec j with cbar := cp j } } }
 
 /-- The fill with a given number of slots and derived values. -/
@@ -52,6 +53,7 @@ noncomputable def fillC (st : XState d π F G Ctx M) : ProbComp (XState d π F G
   fillCn st.1.2.slots.length (derivedC S h st) st
 
 
+omit [AddCommGroup G] [Module F G] in
 /-- The fill commutes with a program step that commutes with setting the `c̄` fields. -/
 theorem fillCn_progStep {α : Type} (p : HState d π F G M →
       OracleComp (RSpec d π F G Ctx M) (α × HState d π F G M))
@@ -69,11 +71,13 @@ theorem fillCn_progStep {α : Type} (p : HState d π F G M →
   rw [OracleComp.evalDist_bind_bind_swap]
   rfl
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] in
 theorem fillC_eq_fillCn (st z : XState d π F G Ctx M)
     (hlen : z.1.2.slots.length = st.1.2.slots.length) (hD : derivedC S h z = derivedC S h st) :
     fillC S h z = fillCn st.1.2.slots.length (derivedC S h st) z := by
   simp only [fillC, hlen, hD]
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F] in
 /-- The derived values only depend on the ghost and on the cache at programmed points. -/
 theorem derivedC_eq_of_le (st z : XState d π F G Ctx M) (hgh : z.2 = st.2)
     (hle : st.1.1 ≤ z.1.1)
@@ -91,37 +95,59 @@ theorem derivedC_eq_of_le (st z : XState d π F G Ctx M) (hgh : z.2 = st.2)
     · simp [hp]
 
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
+  [SampleableType F] in
 @[simp] theorem setC_ready (D : ℕ → Option F) (hs : HState d π F G M) (cs : ℕ → F)
     (cp : Fin π → F) : (setC D hs cs cp).ready = hs.ready := rfl
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
+  [SampleableType F] in
 @[simp] theorem setC_pend (D : ℕ → Option F) (hs : HState d π F G M) (cs : ℕ → F)
     (cp : Fin π → F) : (setC D hs cs cp).pend =
       hs.pend.map fun p => { p with sec := fun j => { p.sec j with cbar := cp j } } := rfl
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
+  [SampleableType F] in
 @[simp] theorem setC_coeffs (D : ℕ → Option F) (hs : HState d π F G M) (cs : ℕ → F)
     (cp : Fin π → F) : (setC D hs cs cp).coeffs = hs.coeffs := rfl
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
+  [SampleableType F] in
 @[simp] theorem setC_bcast (D : ℕ → Option F) (hs : HState d π F G M) (cs : ℕ → F)
     (cp : Fin π → F) : (setC D hs cs cp).bcast = hs.bcast := rfl
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
+  [SampleableType F] in
 @[simp] theorem setC_share (D : ℕ → Option F) (hs : HState d π F G M) (cs : ℕ → F)
     (cp : Fin π → F) : (setC D hs cs cp).share = hs.share := rfl
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
+  [SampleableType F] in
 @[simp] theorem setC_Y (D : ℕ → Option F) (hs : HState d π F G M) (cs : ℕ → F)
     (cp : Fin π → F) : (setC D hs cs cp).Y = hs.Y := rfl
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
+  [SampleableType F] in
 @[simp] theorem setC_Yh (D : ℕ → Option F) (hs : HState d π F G M) (cs : ℕ → F)
     (cp : Fin π → F) : (setC D hs cs cp).Yh = hs.Yh := rfl
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
+  [SampleableType F] in
 @[simp] theorem setC_next (D : ℕ → Option F) (hs : HState d π F G M) (cs : ℕ → F)
     (cp : Fin π → F) : (setC D hs cs cp).next = hs.next := rfl
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
+  [SampleableType F] in
 @[simp] theorem setC_sessions (D : ℕ → Option F) (hs : HState d π F G M) (cs : ℕ → F)
     (cp : Fin π → F) : (setC D hs cs cp).sessions = hs.sessions := rfl
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
+  [SampleableType F] in
 @[simp] theorem setC_signed (D : ℕ → Option F) (hs : HState d π F G M) (cs : ℕ → F)
     (cp : Fin π → F) : (setC D hs cs cp).signed = hs.signed := rfl
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
+  [SampleableType F] in
 theorem sessionSlot_setC (D : ℕ → Option F) (hs : HState d π F G M) (cs : ℕ → F)
     (cp : Fin π → F) (sid : ℕ) :
     sessionSlot (setC D hs cs cp) sid = (sessionSlot hs sid).map fun x =>
@@ -134,6 +160,7 @@ theorem sessionSlot_setC (D : ℕ → Option F) (hs : HState d π F G M) (cs : �
     simp only [Option.bind_some, List.getElem?_mapIdx]
     cases hs.slots[ss.slot]? <;> rfl
 
+omit [DecidableEq Ctx] in
 theorem realProg_setC (q : GQuery d π F G M) (hq : ∀ m, q ≠ .sign1 m) (hq1 : q ≠ .prep1)
     (hq3 : ∀ LJ, q ≠ .prep3 LJ) (D : ℕ → Option F) (hs : HState d π F G M) (cs : ℕ → F)
     (cp : Fin π → F) :
@@ -187,6 +214,7 @@ theorem realProg_setC (q : GQuery d π F G M) (hq : ∀ m, q ≠ .sign1 m) (hq1 
     · simp [setC]
 
 
+omit [DecidableEq Ctx] in
 theorem realProg_slots (q : GQuery d π F G M) (hq : ∀ m, q ≠ .sign1 m) (hq1 : q ≠ .prep1)
     (hq3 : ∀ LJ, q ≠ .prep3 LJ) (hs : HState d π F G M) :
     ∀ w ∈ support (realProg (Ctx := Ctx) S h q hs), w.2.slots = hs.slots := by
@@ -195,7 +223,9 @@ theorem realProg_slots (q : GQuery d π F G M) (hq : ∀ m, q ≠ .sign1 m) (hq1
   | kg1 =>
     by_cases hr : hs.ready
     · simp [realProg, hr] at hw; simp [hw]
-    · simp [realProg, hr, kg1Prog] at hw
+    · simp only [realProg, hr, Bool.false_eq_true, ↓reduceIte, kg1Prog, bind_pure_comp,
+        MonadAttach.support_bind, MonadAttach.mem_support, MonadAttach.support_map, Set.mem_iUnion,
+        Set.mem_image, exists_prop] at hw
       obtain ⟨_, _, _, _, _, _, rfl⟩ := hw; rfl
   | kg2 bc =>
     by_cases hr : hs.ready
@@ -246,6 +276,7 @@ theorem realProg_slots (q : GQuery d π F G M) (hq : ∀ m, q ≠ .sign1 m) (hq1
     · simp at hw; simp [hw]
 
 
+omit [Field F] [AddCommGroup G] [Module F G] in
 /-- What a program step can change: the cache grows, the ghost is unchanged, and the honest state
 is the program's output. -/
 theorem progStep_support {α : Type} (p : HState d π F G M →
@@ -283,6 +314,7 @@ theorem fillC_progStep {α : Type} (p : HState d π F G M →
     _ = _ := (fillCn_progStep p _ _ st (hcomm _)).evalDist_eq
 
 
+omit [Field F] [AddCommGroup G] [Module F G] in
 theorem run_samp (X : Type) [SampleableType X] (c : (HSpec d π F G Ctx M).QueryCache) :
     (simulateQ (OracleSpec.romImpl (HSpec d π F G Ctx M)) (samp X)).run c =
       (fun x => (x, c)) <$> ($ᵗ X) := by
@@ -306,6 +338,7 @@ theorem cbarPrep1_run {γ : Type} [MeasurableSpace γ] (hs : HState d π F G M)
   rw [OracleComp.evalDist_bind_bind_swap]
   rfl
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] in
 theorem prep1Prog_setC (D : ℕ → Option F) (hs : HState d π F G M) (cs : ℕ → F)
     (cp : Fin π → F) :
     prep1Prog (M := M) (Ctx := Ctx) S (setC D hs cs cp) =
@@ -313,6 +346,8 @@ theorem prep1Prog_setC (D : ℕ → Option F) (hs : HState d π F G M) (cs : ℕ
   simp only [prep1Prog, map_bind, map_pure]
   rfl
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
+  [SampleableType F] in
 theorem setPendC_setC (D : ℕ → Option F) (hs : HState d π F G M) (cs : ℕ → F)
     (cp cb : Fin π → F) : setPendC (setC D hs cs cp) cb = setC D hs cs cb := by
   simp only [setPendC, setC, Option.map_map]
@@ -333,8 +368,11 @@ theorem prep1_step (st : XState d π F G Ctx M) (hst : ProgCached st) :
           by_cases hr : st.1.2.ready
           · simp only [realProg, hr, ite_true, prep1Prog, mem_support_bind_iff] at hw
             obtain ⟨_, _, _, _, _, _, hw⟩ := hw
-            simp at hw; rw [hw.2]
-          · simp [realProg, hr] at hw; rw [hw.2]
+            simp only [MonadAttach.support_pure, Set.mem_singleton_iff, Prod.mk.injEq] at hw
+            rw [hw.2]
+          · simp only [realProg, hr, Bool.false_eq_true, ↓reduceIte, MonadAttach.support_pure,
+              Set.mem_singleton_iff, Prod.mk.injEq] at hw
+            rw [hw.2]
         rw [fillC_eq_fillCn S h st z.2 (by rw [hslots])
           (derivedC_eq_of_le S h st z.2 hgh hle hst)]
     _ = _ := by
@@ -369,6 +407,7 @@ theorem prep1_step (st : XState d π F G Ctx M) (hst : ProgCached st) :
 def combine (n : ℕ) (cs : ℕ → F) (cp : Fin π → F) : ℕ → F := fun j =>
   if j < n then cs j else if hj : j - n < π then cp ⟨j - n, hj⟩ else 0
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [SampleableType F] in
 theorem setC_slots_congr (D : ℕ → Option F) (sl : List (Slot d F G)) (cs cs' : ℕ → F)
     (h : ∀ j < sl.length, cs j = cs' j) :
     sl.mapIdx (fun j s => { s with sec := { s.sec with cbar := (D j).getD (cs j) } }) =
@@ -378,12 +417,14 @@ theorem setC_slots_congr (D : ℕ → Option F) (sl : List (Slot d F G)) (cs cs'
   simp only [List.getElem_mapIdx]
   rw [h j (by simpa using h1)]
 
+omit [DecidableEq Ctx] [DecidableEq M] [SampleableType F] in
 theorem prep3Prog_setC (LJ : Fin (d + 1) → (Fin π → PubTuple G) × (Fin π → F × F))
     (D : ℕ → Option F) (hs : HState d π F G M) (cs : ℕ → F) (cp : Fin π → F)
     (hD : ∀ j, hs.slots.length ≤ j → D j = none) :
     prep3Prog (Ctx := Ctx) S h LJ (setC D hs cs cp) =
       Prod.map id (fun hs' => setC D hs' (combine hs.slots.length cs cp) fun _ => 0) <$>
         prep3Prog S h LJ hs := by
+  classical
   unfold prep3Prog
   rw [setC_pend]
   cases hp : hs.pend with
@@ -412,22 +453,30 @@ theorem prep3Prog_setC (LJ : Fin (d + 1) → (Fin π → PubTuple G) × (Fin π 
         simp [hD', combine, h1]
 
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
+  [SampleableType F] in
 theorem setC_of_pend_none (D : ℕ → Option F) (hs : HState d π F G M) (hp : hs.pend = none)
     (cs : ℕ → F) (cp cp' : Fin π → F) : setC D hs cs cp = setC D hs cs cp' := by
   simp [setC, hp]
 
+omit [DecidableEq M] [DecidableEq F] [DecidableEq G] [Field F] [AddCommGroup G] [Module F G]
+  [SampleableType F] in
 theorem setC_congr_slots (D : ℕ → Option F) (hs : HState d π F G M) (cs cs' : ℕ → F)
     (cp : Fin π → F) (h : ∀ j < hs.slots.length, cs j = cs' j) :
     setC D hs cs cp = setC D hs cs' cp := by
+  classical
   simp only [setC]
   rw [setC_slots_congr D _ cs cs' h]
 
+omit [DecidableEq Ctx] [DecidableEq F] [DecidableEq G] [DecidableEq M] [AddCommGroup G]
+  [Module F G] in
 /-- With no pending batch and `n` slots, the fill's slot samples can be split as `combine`. -/
 theorem fillCn_eq_combine {γ : Type} [MeasurableSpace γ] (D : ℕ → Option F) (n : ℕ)
     (st : XState d π F G Ctx M) (hpn : st.1.2.pend = none) (hlen : st.1.2.slots.length = n)
     (g : XState d π F G Ctx M → ProbComp γ) :
     𝒟[fillCn n D st >>= g] = 𝒟[$ᵗ (Fin n → F) >>= fun cs => $ᵗ (Fin π → F) >>= fun cp =>
       g ((st.1.1, setC D st.1.2 (combine n (extC cs) cp) fun _ => 0), st.2)] := by
+  classical
   simp only [fillCn, bind_assoc, pure_bind]
   refine evalDist_bind_congr_of_support _ _ _ fun cs _ => ?_
   refine evalDist_bind_congr_of_support _ _ _ fun cp _ => ?_
@@ -435,12 +484,15 @@ theorem fillCn_eq_combine {γ : Type} [MeasurableSpace γ] (D : ℕ → Option F
     setC_congr_slots D _ (extC cs) (combine n (extC cs) cp) _ fun j hj => by
       simp [combine, hlen ▸ hj]]
 
+omit [DecidableEq Ctx] [DecidableEq F] [DecidableEq G] [DecidableEq M] [AddCommGroup G]
+  [Module F G] in
 /-- With no pending batch and `n + π` slots, the fill's slot samples split as `combine`. -/
 theorem fillCn_add_eq_combine {γ : Type} [MeasurableSpace γ] (D : ℕ → Option F) (n : ℕ)
     (st : XState d π F G Ctx M) (hpn : st.1.2.pend = none) (hlen : st.1.2.slots.length = n + π)
     (g : XState d π F G Ctx M → ProbComp γ) :
     𝒟[fillCn (n + π) D st >>= g] = 𝒟[$ᵗ (Fin n → F) >>= fun cs => $ᵗ (Fin π → F) >>= fun cp =>
       g ((st.1.1, setC D st.1.2 (combine n (extC cs) cp) fun _ => 0), st.2)] := by
+  classical
   simp only [fillCn, bind_assoc, pure_bind]
   have hbij : Function.Bijective (Function.uncurry
       (Fin.append : (Fin n → F) → (Fin π → F) → Fin (n + π) → F)) := by
@@ -485,11 +537,13 @@ one ghost record per used tuple. -/
 def InvC (st : XState d π F G Ctx M) : Prop :=
   ProgCached st ∧ st.2.ses.length = st.1.2.next ∧ st.1.2.next ≤ st.1.2.slots.length
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F] in
 theorem derivedC_eq_none (st : XState d π F G Ctx M) (hinv : InvC st) (j : ℕ)
     (hj : st.1.2.slots.length ≤ j) : derivedC S h st j = none := by
   unfold derivedC
   rw [List.getElem?_eq_none (by have := hinv.2.1; have := hinv.2.2; omega)]
 
+omit [DecidableEq Ctx] [DecidableEq M] [SampleableType F] in
 theorem prep3Prog_support (LJ : Fin (d + 1) → (Fin π → PubTuple G) × (Fin π → F × F))
     (hs : HState d π F G M) (w : Bool × HState d π F G M)
     (hw : w ∈ support (prep3Prog (Ctx := Ctx) S h LJ hs)) :
@@ -497,7 +551,10 @@ theorem prep3Prog_support (LJ : Fin (d + 1) → (Fin π → PubTuple G) × (Fin 
       w.2.slots.length = hs.slots.length + π) := by
   unfold prep3Prog at hw
   cases hp : hs.pend with
-  | none => simp [hp] at hw; subst hw; exact ⟨hp, Or.inl rfl⟩
+  | none =>
+    simp only [hp, MonadAttach.support_pure, Set.mem_singleton_iff] at hw
+    subst hw
+    exact ⟨hp, Or.inl rfl⟩
   | some p =>
     simp only [hp, mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at hw
     obtain ⟨ok, _, rfl⟩ := hw
@@ -561,6 +618,7 @@ theorem lam_ne_zero : lam S h ≠ 0 := by
   exact div_ne_zero (S.pt_ne_zero j) (sub_ne_zero.2 fun e => hjh (S.pt_injective e))
 
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F] in
 /-- The derived values after a signing round 1 that records `⟨x, !col⟩`. -/
 theorem derivedC_snoc (st : XState d π F G Ctx M) (hinv : InvC st)
     (c' : (HSpec d π F G Ctx M).QueryCache) (hle : st.1.1 ≤ c') (hs' : HState d π F G M)
@@ -592,6 +650,8 @@ theorem derivedC_snoc (st : XState d π F G Ctx M) (hinv : InvC st)
       rw [List.getElem?_eq_none (by omega)]
 
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
+  [SampleableType F] in
 theorem setC_slots_getElem? (D : ℕ → Option F) (hs : HState d π F G M) (cs : ℕ → F)
     (cp : Fin π → F) (j : ℕ) :
     (setC D hs cs cp).slots[j]? = hs.slots[j]?.map fun sl =>
@@ -602,10 +662,12 @@ omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [Sampleab
 theorem magicRho_cbar (sl : Slot d F G) (v : F) (hρ : F) :
     magicRho S h hg { sl with sec := { sl.sec with cbar := v } } hρ = magicRho S h hg sl hρ := rfl
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F] in
 theorem sessPt_cbar (Y : G) (m : M) (sl : Slot d F G) (v hρ : F) :
     sessPt (π := π) (Ctx := Ctx) S h hg Y m { sl with sec := { sl.sec with cbar := v } } hρ =
       sessPt S h hg Y m sl hρ := rfl
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F] in
 theorem derivedC_next (st : XState d π F G Ctx M) (hinv : InvC st) :
     derivedC S h st st.1.2.next = none := by
   unfold derivedC
@@ -622,6 +684,8 @@ theorem evalDist_swap3 {α β ζ γ : Type} [MeasurableSpace γ] (A : ProbComp �
         evalDist_bind_congr_of_support _ _ _ fun a _ => OracleComp.evalDist_bind_bind_swap _ _ _
     _ = _ := OracleComp.evalDist_bind_bind_swap _ _ _
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
+  [SampleableType F] in
 theorem setC_congr (D D' : ℕ → Option F) (hs : HState d π F G M) (cs cs' : ℕ → F)
     (cp : Fin π → F) (h : ∀ j < hs.slots.length, (D j).getD (cs j) = (D' j).getD (cs' j)) :
     setC D hs cs cp = setC D' hs cs' cp := by
@@ -632,6 +696,7 @@ theorem setC_congr (D D' : ℕ → Option F) (hs : HState d π F G M) (cs cs' : 
   simp only [List.getElem_mapIdx]
   rw [h j (by simpa using h1)]
 
+omit [DecidableEq F] [SampleableType F] in
 theorem extC_update {n : ℕ} (cs : Fin n → F) (t : Fin n) (v : F) (j : ℕ) :
     extC (Function.update cs t v) j = if j = t.1 then v else extC cs j := by
   unfold extC
@@ -639,14 +704,15 @@ theorem extC_update {n : ℕ} (cs : Fin n → F) (t : Fin n) (v : F) (j : ℕ) :
   · simp only [hj, dite_true]
     by_cases hjt : j = t.1
     · subst hjt; simp
-    · rw [Function.update_of_ne (fun e => hjt (by rw [← e])), if_neg hjt]
+    · rw [Function.update_of_ne (fun e => hjt (by rw [← e])), ite_eq_right hjt]
   · simp only [hj, dite_false]
-    rw [if_neg (by omega)]
+    rw [ite_eq_right (by omega)]
 
-theorem sign1_step [Fintype F] (m : M) (st : XState d π F G Ctx M) (hinv : InvC st) :
+theorem sign1_step [Finite F] (m : M) (st : XState d π F G Ctx M) (hinv : InvC st) :
     ((earlyImpl S h hg (.inr (.sign1 m))).run st >>= fun z ↦ fillC S h z.2 >>= fun s' ↦
         pure (z.1, s')) =ᵈ
       (fillC S h st >>= fun s' ↦ (cbarImpl S h hg (.inr (.sign1 m))).run s') := by
+  have := Fintype.ofFinite F
   let : MeasurableSpace (Option F × XState d π F G Ctx M) := ⊤
   refine EvalDistEq.of_evalDist_eq (α := Option F × XState d π F G Ctx M) ?_
   simp only [earlyImpl, cbarImpl, hybridImpl_run_sign1, earlySign1, progSign1]
@@ -678,7 +744,8 @@ theorem sign1_step [Fintype F] (m : M) (st : XState d π F G Ctx M) (hinv : InvC
           { st.1.2 with
             ready := true
             next := st.1.2.next + 1
-            sessions := st.1.2.sessions ++ [{ m := m, slot := st.1.2.next, hρ := z.1, isOpen := true }]
+            sessions := st.1.2.sessions ++
+                [{ m := m, slot := st.1.2.next, hρ := z.1, isOpen := true }]
             signed := m :: st.1.2.signed }
           (sessPt S h hg st.1.2.Y m sl z.1) true true
         simp only [Bool.not_true, ite_true, hupd] at hdc
@@ -697,7 +764,8 @@ theorem sign1_step [Fintype F] (m : M) (st : XState d π F G Ctx M) (hinv : InvC
         set hs₁ : HState d π F G M := { st.1.2 with
             ready := true
             next := st.1.2.next + 1
-            sessions := st.1.2.sessions ++ [{ m := m, slot := st.1.2.next, hρ := z.1, isOpen := true }]
+            sessions := st.1.2.sessions ++
+                [{ m := m, slot := st.1.2.next, hρ := z.1, isOpen := true }]
             signed := m :: st.1.2.signed } with hhs₁
         let gh₁ : Ghost d π F G Ctx M := ⟨st.2.ses ++ [⟨X, true⟩], st.2.bad⟩
         let f : (Fin n → F) → ProbComp (Option F × XState d π F G Ctx M) := fun cs =>
@@ -743,16 +811,20 @@ theorem sign1_step [Fintype F] (m : M) (st : XState d π F G Ctx M) (hinv : InvC
   · simp [hr]
 
 
-theorem progWith_sign2 (p1 : HState d π F G M → OracleComp (RSpec d π F G Ctx M) (F × HState d π F G M))
+omit [DecidableEq Ctx] in
+theorem progWith_sign2
+    (p1 : HState d π F G M → OracleComp (RSpec d π F G Ctx M) (F × HState d π F G M))
     (q : GQuery d π F G M) (hq : q ≠ .prep1) :
     progWith S h p1 (sign2Prog S h) q = realProg S h q := by
   funext hs
   cases q <;> first | exact absurd rfl hq | rfl
 
+omit [DecidableEq Ctx] in
 /-- Every non-signing-round-1 program keeps `next` and does not shrink the tuples. -/
 theorem realProg_next (q : GQuery d π F G M) (hq : ∀ m, q ≠ .sign1 m) (hs : HState d π F G M) :
     ∀ w ∈ support (realProg (Ctx := Ctx) S h q hs),
       w.2.next = hs.next ∧ hs.slots.length ≤ w.2.slots.length := by
+  classical
   intro w hw
   by_cases h1 : q = .prep1
   · subst h1
@@ -780,7 +852,9 @@ theorem realProg_next (q : GQuery d π F G M) (hq : ∀ m, q ≠ .sign1 m) (hs :
   | kg1 =>
     by_cases hr : hs.ready
     · simp [realProg, hr] at hw; simp [hw]
-    · simp [realProg, hr, kg1Prog] at hw
+    · simp only [realProg, hr, Bool.false_eq_true, ↓reduceIte, kg1Prog, bind_pure_comp,
+        MonadAttach.support_bind, MonadAttach.mem_support, MonadAttach.support_map, Set.mem_iUnion,
+        Set.mem_image, exists_prop] at hw
       obtain ⟨_, _, _, _, _, _, rfl⟩ := hw; rfl
   | kg2 bc =>
     by_cases hr : hs.ready
@@ -831,6 +905,7 @@ theorem realProg_next (q : GQuery d π F G M) (hq : ∀ m, q ≠ .sign1 m) (hs :
     · simp at hw; simp [hw]
 
 
+omit [Field F] [AddCommGroup G] [Module F G] in
 theorem invC_progStep {α : Type} (p : HState d π F G M →
       OracleComp (RSpec d π F G Ctx M) (α × HState d π F G M))
     (hp : ∀ hs, ∀ w ∈ support (p hs), w.2.next = hs.next ∧ hs.slots.length ≤ w.2.slots.length)
@@ -897,6 +972,7 @@ theorem invC_earlyImpl : QueryImpl.PreservesInv (earlyImpl S h hg)
       exact invC_progStep _ (realProg_next S h q hq) st hinv z hz
 
 
+omit [Field F] [AddCommGroup G] [Module F G] in
 theorem hybridImpl_inr_eq (prog : (x : GQuery d π F G M) → HState d π F G M →
       OracleComp (RSpec d π F G Ctx M) (GQuery.Range x × HState d π F G M))
     (sign1 : M → StateT (XState d π F G Ctx M) ProbComp (Option F))
@@ -907,9 +983,10 @@ theorem hybridImpl_inr_eq (prog : (x : GQuery d π F G M) → HState d π F G M 
 
 /-- **Hop (c), step-wise**: the deferred-sampling fill intertwines the early game with the game
 whose challenges are pre-sampled at preprocessing. -/
-theorem intertwines_early_cbar [Fintype F] :
+theorem intertwines_early_cbar [Finite F] :
     QueryImpl.IntertwinesOn (InvC (d := d) (π := π) (F := F) (G := G) (Ctx := Ctx) (M := M))
       (fillC S h) (earlyImpl S h hg) (cbarImpl S h hg) := by
+  have := Fintype.ofFinite F
   refine QueryImpl.IntertwinesOn.of_evalDistEq fun t st hinv => ?_
   rcases t with x | q
   · simp only [earlyImpl, cbarImpl, hybridImpl_run_inl]
@@ -933,11 +1010,12 @@ theorem intertwines_early_cbar [Fintype F] :
 /-- **Hop (c)**: from a state with no tuples (and the hop-(c) invariant), the early game and the
 pre-sampled-challenge game give the same joint distribution of the output and the ghost
 bookkeeping. -/
-theorem early_cbar_evalDist [Fintype F] {α : Type} (oa : OracleComp (Spec d π F G Ctx M) α)
+theorem early_cbar_evalDist [Finite F] {α : Type} (oa : OracleComp (Spec d π F G Ctx M) α)
     (st : XState d π F G Ctx M) (hinv : InvC st) (hsl : st.1.2.slots = [])
     (hpn : st.1.2.pend = none) :
     (fun z => (z.1, z.2.2)) <$> (simulateQ (earlyImpl S h hg) oa).run st =ᵈ
       (fun z => (z.1, z.2.2)) <$> (simulateQ (cbarImpl S h hg) oa).run st := by
+  have := Fintype.ofFinite F
   let : MeasurableSpace (α × Ghost d π F G Ctx M) := ⊤
   refine EvalDistEq.of_evalDist_eq ?_
   have key := (intertwines_early_cbar S h hg).evalDist_simulateQ_run (invC_earlyImpl S h hg)

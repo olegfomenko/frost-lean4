@@ -280,12 +280,14 @@ theorem wstep_inl (H : QD n π F G M → F) (sh sT : Fin n → F) (Y Y' : G)
   simp [wImpl]
   rfl
 
+omit [DecidableEq M] in
 /-- A request to an anchor: answered by the wrapper's own honest step. -/
 theorem wstep_anc (H : QD n π F G M → F) (sh sT : Fin n → F) (Y Y' : G)
     (ns nsT : Fin n → Fin K → F × F × F × F) (ks ksT : Fin n → Fin K → F × F)
     (q : SQ n π F G M) (hi : anc e e' (partS q)) (s₂ s₃ : ISt n F G M) :
     ((simulateQ (jP S e' H sT Y' nsT ksT) ((wImpl S e e' sh Y ns ks (.inr q)).run s₂)).run s₃ :
       Id _) = ((jP S e H sh Y ns ks (.inr q)).run s₂, s₃) := by
+  classical
   change ((simulateQ (jP S e' H sT Y' nsT ksT) (if anc e e' (partS q) then
       simulateQ (fwdL (spec₂ := SGS n π F G M)) ((ppImpl S e sh Y ns ks (.inr q)).run s₂) else
       _)).run s₃ : Id _) = _
@@ -391,6 +393,7 @@ theorem rel_nanc (he' : ∀ j, e' (Fin.castAdd m j) = e j) (Hp : IDom n π F G M
 
 variable {S e e'}
 
+omit [DecidableEq M] in
 /-- **The signing phase of the `c`-game is the wrapper's run in the `(c + m)`-game**: equal
 outputs, and the coupling relation at the end. -/
 theorem main_rel (he' : ∀ j, e' (Fin.castAdd m j) = e j) (H : QD n π F G M → F)
@@ -409,6 +412,7 @@ theorem main_rel (he' : ∀ j, e' (Fin.castAdd m j) = e j) (H : QD n π F G M �
             ((simulateQ (wImpl S e e' sA Y ns' ks') X).run s₂)).run s₃ : Id _).1.2
           ((simulateQ (jP S e' H sT Y nsT ksT)
             ((simulateQ (wImpl S e e' sA Y ns' ks') X).run s₂)).run s₃ : Id _).2 := by
+  classical
   refine sim_wrap _ _ _ (WRel e e') (fun t s₁ s₂ s₃ hR => ?_) X
   rcases t with x | q
   · rw [wstep_inl]
@@ -652,11 +656,13 @@ theorem liftP_boundT (X : OracleComp (IH n π F G M) α) :
     simp only [ite_true, not_true_eq_false, false_or] at hb ⊢
     exact ⟨hb.1, fun v => ih v _ (hb.2 v)⟩
 
+omit [DecidableEq M] in
 /-- An honest request of the game makes at most `2n` hash queries. -/
 theorem ppImpl_req_bound {c₀ : ℕ} (S : Setup n F G Ctx) (e : Fin c₀ ↪ Fin n) (sh : Fin n → F)
     (Y : G) (ns : Fin n → Fin K → F × F × F × F) (ks : Fin n → Fin K → F × F)
     (q : SQ n π F G M) (st : ISt n F G M) :
     ((ppImpl S e sh Y ns ks (.inr q)).run st).IsQueryBoundP (fun _ => True) (2 * n) := by
+  classical
   cases q with
   | prep1 i =>
     have h := gameStepI_bound (π := π) S e sh Y ns ks (.inr (.prep1 i)) st
@@ -681,12 +687,14 @@ theorem ppImpl_req_bound {c₀ : ℕ} (S : Setup n F G Ctx) (e : Fin c₀ ↪ Fi
 
 variable {S : Setup n F G Ctx} {e : Fin c ↪ Fin n} {e' : Fin (c + m) ↪ Fin n}
 
+omit [DecidableEq M] in
 /-- A step of the wrapper's signing phase: one hash query for a hash query, at most `2n` for a
 request. -/
 theorem wImpl_stepH (sh : Fin n → F) (Y : G) (ns : Fin n → Fin K → F × F × F × F)
     (ks : Fin n → Fin K → F × F) (t : (QSp n π F G M).Domain) (s : ISt n F G M) :
     ((wImpl S e e' sh Y ns ks t).run s).IsQueryBoundP (fun x => x.isLeft = true)
       ((if t.isLeft = true then 1 else 0) + (if isSignS t = true then 2 * n else 0)) := by
+  classical
   rcases t with x | q
   · change IsQueryBoundP ((fun v => (v, s)) <$> _) _ _
     rw [isQueryBoundP_map_iff, isQueryBoundP_query_iff]
@@ -715,12 +723,14 @@ theorem wImpl_stepS (sh : Fin n → F) (Y : G) (ns : Fin n → Fin K → F × F 
     · rw [ite_eq_right hi, isQueryBoundP_map_iff, isQueryBoundP_query_iff]
       simp [isSignS]
 
+omit [DecidableEq M] in
 /-- **The wrapper's query bounds**: the anchors' KeyGen proofs add at most `n` hash queries to
 round 1, and each request at most `2n` hash queries (the anchors' honest steps). -/
 theorem wrap_bounded [SampleableType F] {A : PPForger n (c + m) π F G M} {q₁ q₂ qM qS : ℕ}
     (hA : PPBounded A q₁ q₂ qM qS) :
     PPBounded (wrapIPP (K := K) S e e' A) (n + q₁) q₂ (qM + 2 * n * qS) qS where
   kg1 τ hb := by
+    classical
     simp only [wrapIPP]
     refine isQueryBoundP_bind ((mapM_bound _ _ (fun _ => 1) (fun i => ?_) _).mono (by simp))
       fun cs _ => (isQueryBoundP_bind (hA.kg1 _ _) fun _ _ => isQueryBoundP_pure _ _ 0).mono
@@ -827,12 +837,17 @@ theorem ppGame_wrap_eq (A : PPForger n (c + m) π F G M) :
   rw [map_eq_bind_pure_comp]
   exact EvalDistEq.refl _
 
+omit [Fintype F] [Fintype G] [Fintype M] in
 /-- **The wrapper wins at least as often**: the success probability of `A` with the `c`
 corruptions `e` (threshold `c + m + 1`) is at most that of `wrapIPP S e e' A` with the `c + m`
 corruptions `e'`. -/
-theorem ppGame_le_wrap (he' : ∀ j, e' (Fin.castAdd m j) = e j) (A : PPForger n (c + m) π F G M) :
+theorem ppGame_le_wrap [Finite M] [Finite G] [Finite F] (he' : ∀ j, e' (Fin.castAdd m j) = e j)
+    (A : PPForger n (c + m) π F G M) :
     Pr{let b ← ppGame (K := K) S e A}[b = true] ≤
       Pr{let b ← ppGame (K := K) S e' (wrapIPP (K := K) S e e' A)}[b = true] := by
+  have := Fintype.ofFinite F
+  have := Fintype.ofFinite G
+  have := Fintype.ofFinite M
   rw [(ppGame_split S e e' A).prEvent_eq, (ppGame_wrap_eq S e e' A).prEvent_eq]
   refine prEvent_bind_mono _ _ _ fun ω _ => ?_
   refine prEvent_bind_mono _ _ _ fun a' _ => ?_
@@ -869,7 +884,7 @@ end prob
 bounds are those of `A` with `n` more round-1 hash queries and `2n` more hash queries per
 request. -/
 theorem frostInterPedPoP_omdl_fewer [DecidableEq F] [DecidableEq G] [DecidableEq M]
-    [SampleableType F] [Fintype F] [Fintype G] [Fintype M] [Inhabited M] (S : Setup n F G Ctx)
+    [SampleableType F] [Fintype F] [Finite G] [Finite M] [Inhabited M] (S : Setup n F G Ctx)
     (e : Fin c ↪ Fin n) (e' : Fin (c + m) ↪ Fin n) (he' : ∀ j, e' (Fin.castAdd m j) = e j)
     (h : Fin n) (hh : h ∉ corrSet e') (hinj : Function.Injective (· • S.g : F → G))
     (A : PPForger n (c + m) π F G M) {q₁ q₂ qM qS : ℕ} (hA : PPBounded A q₁ q₂ qM qS) (N : ℕ) :
@@ -881,6 +896,8 @@ theorem frostInterPedPoP_omdl_fewer [DecidableEq F] [DecidableEq G] [DecidableEq
         ((2 * (q : ℝ≥0∞)) ^ 2) * (Fintype.card F : ℝ≥0∞)⁻¹ ≤
       Pr{let b ← omdlExp S.g (2 * (n * K)) (cached (redI S e'
         (toB S e' h (wrapIPP (K := K) S e e' A) Q N)))}[b = true] := by
+  have := Fintype.ofFinite G
+  have := Fintype.ofFinite M
   intro Q q ε
   have hW := frostInterPedPoP_omdl (K := K) S e' h hh hinj (wrapIPP (K := K) S e e' A)
     (wrap_bounded hA) N

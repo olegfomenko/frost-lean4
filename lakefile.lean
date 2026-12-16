@@ -4,8 +4,8 @@ open Lake DSL
 /-!
   # frost-lean4
 
-  Machine-checked FROST (Komlo–Goldberg, SAC 2020), starting with the
-  distributed key generation of Fig. 1. See `PLAN.md`.
+  Machine-checked FROST (Komlo–Goldberg, SAC 2020): key generation, signing, and
+  unforgeability in the random-oracle model. See `README.md`.
 -/
 
 package «frost-lean4» where

@@ -36,6 +36,7 @@ theorem isQueryBoundP_simulateQ_run_uniform {ι ι' : Type} {spec : OracleSpec �
 variable {D D' R : Type} [DecidableEq D] [DecidableEq D'] [SampleableType R] [DecidableEq R]
   (emb : D → D')
 
+omit [DecidableEq D'] [SampleableType R] [DecidableEq R] in
 /-- **Mirroring never adds hash queries.** -/
 theorem isQueryBoundP_mirrorRom {α : Type} (p : OracleComp (unifSpec + (D →ₒ R)) α) :
     ∀ n, p.IsQueryBoundP (fun t => t.isRight) n → ∀ M,
@@ -66,6 +67,7 @@ theorem isQueryBoundP_mirrorRom {α : Type} (p : OracleComp (unifSpec + (D →�
         simp only [Sum.isRight_inr, ite_true]
         exact ⟨Or.inr hn.1, fun v => ih v (n - 1) (hn.2 v) _⟩
 
+omit [DecidableEq D'] [SampleableType R] in
 /-- **Seeded mirroring never adds hash queries** (programming queries are free). -/
 theorem isQueryBoundP_seedROM {α : Type} (oa : OracleComp (PSpec D R) α) :
     ∀ n, oa.IsQueryBoundP (fun t => t.isLeft) n → ∀ st,
@@ -94,6 +96,7 @@ theorem isQueryBoundP_seedROM {α : Type} (oa : OracleComp (PSpec D R) α) :
       simp only [seedROM, StateT.run, pure_bind]
       exact ih _ n (hn.2 _) _
 
+omit [DecidableEq D'] [SampleableType R] [DecidableEq R] in
 theorem isQueryBoundP_liftComp_X {α : Type} (oa : ProbComp α) :
     (liftComp oa (XSpec D' R)).IsQueryBoundP (fun t => t.isRight) 0 := by
   rw [liftComp_eq_liftM]; exact isQueryBoundP_liftM_isRight oa

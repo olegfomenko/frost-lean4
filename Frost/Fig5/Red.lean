@@ -7,7 +7,8 @@ import Frost.Plain.PedPoP.Valid
 
   The reduction gets `m + 1` challenges: `X` (the group key) and one challenge per honest nonce
   (`d` or `e`) of a fresh honest tuple. It runs the hybrid `G1` itself: it samples the random oracle
-  lazily on every point but the honest nonces, and answers a nonce point `Hs(i, b, Ks', k, d | e)` by
+  lazily on every point but the honest nonces, and answers a nonce point `Hs(i, b, Ks', k, d | e)`
+  by
   its **position** among the nonce points seen so far (`seedStep` over the naturals): the nonce
   commitment is the challenge at that position. Each completed session costs one discrete-log
   query at `D + ρ E + (λ c) • shareG X σ i`. It runs the forger twice (local fork at the forgery's
@@ -197,7 +198,8 @@ noncomputable def implR (ro : Oth n π NB F G M → OracleComp (RSp n π NB F G 
 /-! ### Two runs and the solving -/
 
 /-- The answers with the one at `x` replaced by `c'`. -/
-def ovR (x : Oth n π NB F G M) (c' : F) : QueryImpl (RSp n π NB F G M) (OracleComp (RSp n π NB F G M))
+def ovR (x : Oth n π NB F G M) (c' : F) : QueryImpl (RSp n π NB F G M)
+    (OracleComp (RSp n π NB F G M))
   | .inl y => if y = x then pure c' else roD y
   | .inr P => dlD P
 
@@ -259,7 +261,8 @@ variable [SampleableType F]
 /-- **The OMDL adversary** with `Lc + 1` challenges: it draws the forger's tape, the corrupted
 shares and the second answer, samples every point but the honest nonces lazily, and runs
 `core5`. -/
-noncomputable def red5 {Lc : ℕ} (A : Forger5 n π F G M) : Frost.Plain.OMDLAdv F G Lc := fun chal => do
+noncomputable def red5 {Lc : ℕ} (A : Forger5 n π F G M) : Frost.Plain.OMDLAdv F G Lc :=
+  fun chal => do
   let ω ← liftComp A.gen (OSpec F G)
   let σ ← liftComp ($ᵗ (Fin d → F)) (OSpec F G)
   let c' ← liftComp ($ᵗ F) (OSpec F G)

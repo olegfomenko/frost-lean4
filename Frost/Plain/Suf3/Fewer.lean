@@ -44,11 +44,13 @@ section secrets
 variable [DecidableEq G] [DecidableEq M] [DecidableEq F] (S : Setup n F G Ctx)
   (e : Fin c ↪ Fin n) (e' : Fin (c + m) ↪ Fin n) [SampleableType F] [Fintype F]
 
-omit [DecidableEq G] [DecidableEq M] in
+omit [DecidableEq G] [DecidableEq M] [SampleableType F] [DecidableEq F] [Fintype F] in
 /-- The reduction's draws determine the dealer's polynomial and the nonces, bijectively. -/
-theorem phiA_bijective :
+theorem phiA_bijective [Finite F] :
     Function.Bijective (fun p : (Fin (2 * (n * K) + m + 1) → F) × (Fin c → F) =>
       (polyOf S e' (p.1 0) (sigF p.2 (xsAnc p.1)), nsOf (n := n) (K := K) (xsMain p.1))) := by
+  classical
+  have := Fintype.ofFinite F
   classical
   refine (Fintype.bijective_iff_injective_and_card _).mpr ⟨fun p q hpq => ?_, ?_⟩
   · simp only [Prod.mk.injEq] at hpq
@@ -76,16 +78,18 @@ theorem phiA_bijective :
   · simp only [Fintype.card_prod, Fintype.card_fun, Fintype.card_fin]
     ring
 
-omit [DecidableEq G] [DecidableEq M] in
+omit [DecidableEq G] [DecidableEq M] [DecidableEq F] [Fintype F] in
 /-- **Change of variables**: the reduction's draws give a uniform dealer polynomial (with
 `c + m + 1` coefficients) and uniform nonces. -/
-theorem secretsA_evalDistEq {β : Type}
+theorem secretsA_evalDistEq [Finite F] {β : Type}
     (k : (Fin (c + m + 1) → F) × (Fin n → Fin K → F × F) → ProbComp β) :
     (do
       let xs ← ($ᵗ (Fin (2 * (n * K) + m + 1) → F) : ProbComp _)
       let σ ← ($ᵗ (Fin c → F) : ProbComp _)
       k (polyOf S e' (xs 0) (sigF σ (xsAnc xs)), nsOf (xsMain xs))) =ᵈ
       (secSC0 (n := n) (T := c + m) (K := K) >>= k) := by
+  classical
+  have := Fintype.ofFinite F
   have e1 := (SampleableType.map_uniformSample_evalDistEq_of_bijective (phiA_bijective S e'
     (K := K))).bind_left k
   rw [bind_map_left, SampleableType.uniformSample_prod_eq_bind,
@@ -104,7 +108,7 @@ variable [DecidableEq G] [DecidableEq M] [DecidableEq F] (S : Setup n F G Ctx)
   (e : Fin c ↪ Fin n) (e' : Fin (c + m) ↪ Fin n) (he' : ∀ j, e' (Fin.castAdd m j) = e j)
   [SampleableType F] [Fintype F] [Fintype G] [Fintype M]
 
-omit [Fintype F] [Fintype G] [Fintype M] in
+omit [Fintype F] [Fintype G] [Fintype M] [DecidableEq M] [DecidableEq F] [SampleableType F] in
 theorem oaRA_eq (A : PForger n π F G M) (ω : A.Tape) (xs : Fin (2 * (n * K) + m + 1) → F)
     (σ : Fin c → F) :
     oaRA S e e' A ω xs σ =
@@ -116,14 +120,16 @@ theorem oaRA_eq (A : PForger n π F G M) (ω : A.Tape) (xs : Fin (2 * (n * K) + 
   funext i
   exact shareF_eq_eval S e' _ _ _
 
+omit [Fintype F] in
 include he' in
 /-- **The reduction of the first case wins whenever its local fork succeeds without cross
 collisions.** -/
-theorem omdl_geA (hinj : Function.Injective (· • S.g : F → G)) (A : PForger n π F G M) :
+theorem omdl_geA [Finite F] (hinj : Function.Injective (· • S.g : F → G)) (A : PForger n π F G M) :
     Pr{let s ← secSC (T := c + m) (K := K) A; let H ← ($ᵗ (PD n G M → F) : ProbComp _);
         let cc ← ($ᵗ F : ProbComp F)}[ForkOK (oaSC S e A s) tgtP (WinA S m) H cc ∧
           ¬ Cross tgtP (oaSC S e A s) H cc] ≤
       Pr{let b ← omdlExp S.g (2 * (n * K) + m) (cached (redBLA S e e' A))}[b = true] := by
+  have := Fintype.ofFinite F
   rw [omdlExp_cached]
   unfold omdlDist
   have eB := EvalDistEq.bind_right ($ᵗ (Fin (2 * (n * K) + m + 1) → F) : ProbComp _) fun xs =>
@@ -209,6 +215,7 @@ section split
 variable [DecidableEq G] [DecidableEq M] [DecidableEq F] (S : Setup n F G Ctx)
   (e : Fin c ↪ Fin n)
 
+omit [DecidableEq F] in
 /-- **The four-way split** (threshold `c + m + 1`): on a state satisfying the record invariant, a
 TS-SUF-3u win is accepted in the first case or the second, or has a commitment collision or a
 participant answering one request twice. -/
@@ -319,6 +326,7 @@ section thm
 variable [DecidableEq G] [DecidableEq M] [DecidableEq F] (S : Setup n F G Ctx)
   (e : Fin c ↪ Fin n) [SampleableType F] [Fintype F] [Fintype G] [Fintype M]
 
+omit [Fintype F] [DecidableEq F] in
 /-- **The split, in probability.** -/
 theorem tsSuf3u_split4 (A : PForger n π F G M) :
     Pr{let s ← secSC (T := c + m) (K := K) A; let H ← ($ᵗ (PD n G M → F) : ProbComp _)}[
@@ -331,6 +339,7 @@ theorem tsSuf3u_split4 (A : PForger n π F G M) :
         RColl (outH H (oaSC S e A s)).st] +
       Pr{let s ← secSC (T := c + m) (K := K) A; let H ← ($ᵗ (PD n G M → F) : ProbComp _)}[
         DupSig (outH H (oaSC S e A s)).st] := by
+  classical
   rw [pr2_eq, pr2_eq, pr2_eq, pr2_eq, pr2_eq]
   set X := pairS (D := PD n G M) (F := F) (secSC (T := c + m) (K := K) A)
   have h1 := prEvent_or_le X (fun w => Acc (oaSC S e A w.1) tgtP (WinA S m) w.2)
@@ -373,11 +382,13 @@ theorem tsSuf3u_split4 (A : PForger n π F G M) :
     _ ≤ _ := add_le_add le_rfl (h2.trans (add_le_add le_rfl h3))
     _ = _ := by ring
 
+omit [DecidableEq F] in
 /-- A participant answering one request twice is rare: at most `n K² / |F|`. -/
 theorem dupSig_le (hinj : Function.Injective (· • S.g : F → G)) (A : PForger n π F G M) :
     Pr{let s ← secSC (T := c + m) (K := K) A; let H ← ($ᵗ (PD n G M → F) : ProbComp _)}[
         DupSig (outH H (oaSC S e A s)).st] ≤
       ((n * K ^ 2 : ℕ) : ℝ≥0∞) * (Fintype.card F : ℝ≥0∞)⁻¹ := by
+  classical
   refine le_trans ?_ (dup_le (n := n) (K := K) (F := F))
   rw [pr2_eq]
   refine (prEvent_mono _ _ (fun w => Dup w.1.1.2) fun w hw => ?_).trans (le_of_eq ?_)
@@ -473,19 +484,25 @@ noncomputable def ocW (T : ℕ) (A : PForger n π F G M) :
     (oaGame S e A ω (shOf S f) (f 0 • S.g) ns)).run' ∅
   pure (cpair S ns, r)
 
+omit [DecidableEq F] [Fintype G] [Fintype M] in
 theorem gameW_eq (T : ℕ) (W : (Fin n → ℕ → G × G) → PRes n F G M → F → Prop)
     [∀ cp r v, Decidable (W cp r v)] (A : PForger n π F G M) :
     gameW S e (K := K) T W A = (fun w => decide (W w.1 w.2 w.2.c)) <$> ocW S e (K := K) T A := by
   simp [gameW, ocW, map_bind]
 
+omit [DecidableEq F] [Fintype G] [Fintype M] in
 /-- A weaker win condition is won at most as often. -/
-theorem gameW_mono (T : ℕ) (W W' : (Fin n → ℕ → G × G) → PRes n F G M → F → Prop)
+theorem gameW_mono [Finite M] [Finite G] (T : ℕ)
+    (W W' : (Fin n → ℕ → G × G) → PRes n F G M → F → Prop)
     [∀ cp r v, Decidable (W cp r v)] [∀ cp r v, Decidable (W' cp r v)]
     (hWW : ∀ cp r v, W cp r v → W' cp r v) (A : PForger n π F G M) :
     Pr{let b ← gameW S e (K := K) T W A}[b = true] ≤
       Pr{let b ← gameW S e (K := K) T W' A}[b = true] := by
+  classical
+  have := Fintype.ofFinite G
+  have := Fintype.ofFinite M
   rw [gameW_eq, gameW_eq]
-  simp only [prEvent_map, Function.comp_def, decide_eq_true_eq]
+  simp only [prEvent_map, decide_eq_true_eq]
   exact prEvent_mono _ _ _ fun w hw => hWW _ _ _ hw
 
 /-- `tf₂` with threshold `c + m + 1`: at least `m + 1` honest participants answered `lr`. -/
@@ -497,17 +514,21 @@ def WinSUF2c (r : PRes n F G M) (v : F) : Prop :=
     ¬ ∃ lr : LR n G M, lr.1 = r.m ∧ trivLR2 (m := m) r.st lr ∧ RofLR r.st lr = some r.R
 
 open Classical in
+omit [DecidableEq F] [Fintype G] [Fintype M] in
 /-- **TS-SUF-2 is implied by TS-SUF-3u**, with any number of corruptions: its game is won at most
 as often. -/
-theorem tsSuf2_le_tsSuf3u (A : PForger n π F G M) :
+theorem tsSuf2_le_tsSuf3u [Finite M] [Finite G] (A : PForger n π F G M) :
     Pr{let b ← gameW S e (K := K) (c + m) (fun _ r v => WinSUF2c S (m := m) r v) A}[b = true] ≤
       Pr{let b ← tsSuf3uGame (K := K) (T := c + m) S e A}[b = true] := by
+  classical
+  have := Fintype.ofFinite G
+  have := Fintype.ofFinite M
   refine (gameW_mono S e (K := K) (c + m) _ (fun cp r v => WinSUF3u e S (c + m) cp r v)
     (fun cp r v h => ⟨h.1, fun ⟨lr, h1, h2, h3⟩ => h.2 ⟨lr, h1, by
       have := h2.1; unfold trivLR2; omega, h3⟩⟩) A).trans (le_of_eq ?_)
   rfl
 
-omit [SampleableType F] [Fintype G] [Fintype M] in
+omit [SampleableType F] [Fintype G] [Fintype M] [DecidableEq F] in
 /-- The strong win condition implies TS-SUF-3u. -/
 theorem win_imp_suf3u (T : ℕ) (cp : Fin n → ℕ → G × G) (r : PRes n F G M) (v : F)
     (h : Win S r v) : WinSUF3u e S T cp r v := by
@@ -519,13 +540,17 @@ theorem win_imp_suf3u (T : ℕ) (cp : Fin n → ℕ → G × G) (r : PRes n F G 
   exact h.1 q (List.mem_of_find?_eq_some hq) ⟨h2.1.trans hlr, hqR⟩
 
 open Classical in
+omit [DecidableEq F] [Fintype G] [Fintype M] in
 /-- **The strong win condition of `Frost.Plain.Game` is implied by TS-SUF-3u**, with any number
 of corruptions. -/
-theorem win_le_tsSuf3u (A : PForger n π F G M) :
+theorem win_le_tsSuf3u [Finite M] [Finite G] (A : PForger n π F G M) :
     Pr{let b ← gameW S e (K := K) (c + m) (fun _ r v => Win S r v) A}[b = true] ≤
-      Pr{let b ← tsSuf3uGame (K := K) (T := c + m) S e A}[b = true] :=
-  (gameW_mono S e (K := K) (c + m) _ (fun cp r v => WinSUF3u e S (c + m) cp r v)
-    (fun cp r v h => win_imp_suf3u S e (c + m) cp r v h) A).trans (le_of_eq rfl)
+      Pr{let b ← tsSuf3uGame (K := K) (T := c + m) S e A}[b = true] := by
+  classical
+  have := Fintype.ofFinite G
+  have := Fintype.ofFinite M
+  exact (gameW_mono S e (K := K) (c + m) _ (fun cp r v => WinSUF3u e S (c + m) cp r v)
+      (fun cp r v h => win_imp_suf3u S e (c + m) cp r v h) A).trans (le_of_eq rfl)
 
 end cor
 

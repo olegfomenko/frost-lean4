@@ -107,8 +107,10 @@ def prepUpd (hs : HState d π F G M) (sec : Fin π → NonceSecrets F) (hpub : F
 
 /-! ## Lifting lemmas -/
 
+omit [Field F] [AddCommGroup G] [Module F G] in
 theorem simulateQ_lazyP_bstage {α : Type} (oa : OracleComp (HSpec d π F G Ctx M) α) :
-    simulateQ lazyP (bstage oa) = simulateQ (OracleSpec.randomOracle (spec := HSpec d π F G Ctx M)) oa := by
+    simulateQ lazyP (bstage oa) =
+        simulateQ (OracleSpec.randomOracle (spec := HSpec d π F G Ctx M)) oa := by
   induction oa using OracleComp.inductionOn with
   | pure a => simp [bstage]
   | query_bind x k ih =>
@@ -116,16 +118,19 @@ theorem simulateQ_lazyP_bstage {α : Type} (oa : OracleComp (HSpec d π F G Ctx 
     congr 1
     funext u; simpa [bstage] using ih u
 
+omit [Field F] [AddCommGroup G] [Module F G] in
 theorem simulateQ_lazyP_bro (x : HDom d π F G Ctx M) :
     simulateQ lazyP (bro (π := π) (Ctx := Ctx) (M := M) x) =
       (OracleSpec.randomOracle (spec := HSpec d π F G Ctx M)) x := by
   simp [bro, lazyP]
 
+omit [Field F] [AddCommGroup G] [Module F G] in
 theorem simulateQ_lazyP_bprog (x : HDom d π F G Ctx M) (v : F) :
     simulateQ lazyP (bprog (π := π) (Ctx := Ctx) (M := M) x v) =
       (fun c => pure (progOk c (x, v), progC c (x, v)) :
         StateT (HSpec d π F G Ctx M).QueryCache ProbComp Bool) := by
-  simp [bprog, lazyP]
+  simp only [lazyP, bprog, simulateQ_query, OracleQuery.input_query, add_apply_inr,
+      OracleQuery.cont_query, QueryImpl.add_apply_inr, id_map]
   funext c
   simp [progLazy]
 
@@ -141,11 +146,13 @@ def roX : QueryImpl (HSpec d π F G Ctx M) (StateT (XState d π F G Ctx M) ProbC
     let z ← ((OracleSpec.randomOracle (spec := HSpec d π F G Ctx M)) x).run st.1.1
     pure (z.1, ((z.2, st.1.2), st.2))
 
+omit [Field F] [AddCommGroup G] [Module F G] in
 theorem roX_apply_run (x : HDom d π F G Ctx M) (st : XState d π F G Ctx M) :
     (roX x).run st = (do
       let z ← ((OracleSpec.randomOracle (spec := HSpec d π F G Ctx M)) x).run st.1.1
       pure (z.1, ((z.2, st.1.2), st.2))) := rfl
 
+omit [Field F] [AddCommGroup G] [Module F G] in
 theorem roX_run {α : Type} (oa : OracleComp (HSpec d π F G Ctx M) α) (st : XState d π F G Ctx M) :
     (simulateQ roX oa).run st = (do
       let z ← (simulateQ (OracleSpec.randomOracle (spec := HSpec d π F G Ctx M)) oa).run st.1.1
@@ -205,6 +212,7 @@ theorem simulateQ_romImpl_prep3 (LJ : Fin (d + 1) → (Fin π → PubTuple G) ×
   rw [simulateQ_allM, vfyS]
   congr 1
 
+omit [Field F] [AddCommGroup G] [Module F G] in
 theorem simulateQ_romImpl_ro (x : HDom d π F G Ctx M) :
     simulateQ (OracleSpec.romImpl (HSpec d π F G Ctx M)) (ro (π := π) (Ctx := Ctx) (M := M) x) =
       (OracleSpec.randomOracle (spec := HSpec d π F G Ctx M)) x := by

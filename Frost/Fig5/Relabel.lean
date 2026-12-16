@@ -35,7 +35,8 @@ theorem runSeed_relab (u : List F) (oa : OracleComp (D →ₒ F) α) :
     have hq1 := hq.1
     rw [simulateQ_bind, simulateQ_spec_query, runSeed_query_bind]
     rw [show relab u x = (liftM (OracleSpec.query (spec := D →ₒ ℕ) x) >>= fun t =>
-      pure (u.getD t 0)) from by simp [relab, map_eq_bind_pure_comp], bind_assoc, runSeed_query_bind]
+      pure (u.getD t 0)) from by
+        simp [relab, map_eq_bind_pure_comp], bind_assoc, runSeed_query_bind]
     simp only [pure_bind]
     rcases hp : Cp x with _ | t
     · have hv : Cv x = none := by rw [hC, hp]; rfl
@@ -72,6 +73,7 @@ section unif
 
 variable {F : Type} [SampleableType F]
 
+omit [SampleableType F] in
 theorem cons_bijective (L : ℕ) :
     Function.Bijective (fun p : F × (Fin L → F) => (Fin.cons p.1 p.2 : Fin (L + 1) → F)) := by
   refine Function.bijective_iff_has_inverse.2 ⟨fun w => (w 0, Fin.tail w), fun p => ?_, fun w => ?_⟩
@@ -83,14 +85,17 @@ theorem unif_cons {β : Type} (L : ℕ) (k : (Fin (L + 1) → F) → ProbComp β
     (($ᵗ (Fin (L + 1) → F) : ProbComp _) >>= k) =ᵈ
       (($ᵗ F : ProbComp F) >>= fun v => ($ᵗ (Fin L → F) : ProbComp _) >>= fun w =>
         k (Fin.cons v w)) := by
-  have e1 := (SampleableType.map_uniformSample_evalDistEq_of_bijective (cons_bijective (F := F) L)).bind_left k
+  have e1 :=
+      (SampleableType.map_uniformSample_evalDistEq_of_bijective
+        (cons_bijective (F := F) L)).bind_left k
   rw [bind_map_left, SampleableType.uniformSample_prod_eq_bind] at e1
   simp only [bind_assoc, pure_bind] at e1
   exact e1.symm
 
 /-- **The entries of a uniform vector are a uniform list.** -/
 theorem unif_vec_list {β : Type} (L : ℕ) (k : List F → ProbComp β) :
-    (($ᵗ (Fin L → F) : ProbComp _) >>= fun w => k (List.ofFn w)) =ᵈ (Frost.ROM.unifList F L >>= k) := by
+    (($ᵗ (Fin L → F) : ProbComp _) >>= fun w => k (List.ofFn w)) =ᵈ
+        (Frost.ROM.unifList F L >>= k) := by
   induction L generalizing k with
   | zero =>
     simp only [List.ofFn_zero, Frost.ROM.unifList, pure_bind]

@@ -85,40 +85,40 @@ theorem pub5_inj_d {s s' : F × F × F × F} (h : (pub5 S s : PT G).1 = (pub5 S 
 /-- Points that are not `H₂` points. -/
 def NotTwo (y : D1 n π NB F G M) : Prop := ∀ R Y m, y ≠ fwd (qTwo R Y m)
 
-omit [DecidableEq F] [DecidableEq G] [DecidableEq M] hinj in
+omit [DecidableEq F] [DecidableEq G] [DecidableEq M] [Field F] [AddCommGroup G] [Module F G] hinj in
 theorem notTwo_kPt (i : Fin n) (b : Fin NB) : NotTwo (kPt i b : D1 n π NB F G M) := by
   intro _ _ _ h; simp [kPt, fwd] at h
-omit [DecidableEq F] [DecidableEq G] [DecidableEq M] hinj in
+omit [DecidableEq F] [DecidableEq G] [DecidableEq M] [Field F] [AddCommGroup G] [Module F G] hinj in
 theorem notTwo_dePt (i : Fin n) (b : Fin NB) (K : Fin n → F) (k : Fin π) (c : Fin 2) :
     NotTwo (dePt i b K k c : D1 n π NB F G M) := by
   intro _ _ _ h; simp [dePt, fwd] at h
-omit [DecidableEq F] [DecidableEq G] [DecidableEq M] hinj in
+omit [DecidableEq F] [DecidableEq G] [DecidableEq M] [Field F] [AddCommGroup G] [Module F G] hinj in
 theorem notTwo_oPt (i : Fin n) (b : Fin NB) (K : Fin n → F) (k : Fin π) (c : Fin 4) :
     NotTwo (oPt i b K k c : D1 n π NB F G M) := by
   intro _ _ _ h; simp [oPt, fwd] at h
-omit [DecidableEq F] [DecidableEq G] [DecidableEq M] hinj in
+omit [DecidableEq F] [DecidableEq G] [DecidableEq M] [Field F] [AddCommGroup G] [Module F G] hinj in
 theorem notTwo_three (z : Fin π → KT G) : NotTwo (fwd (qThree z) : D1 n π NB F G M) := by
   intro _ _ _ h; simp [qThree, qTwo, fwd] at h
-omit [DecidableEq F] [DecidableEq G] [DecidableEq M] hinj in
+omit [DecidableEq F] [DecidableEq G] [DecidableEq M] [Field F] [AddCommGroup G] [Module F G] hinj in
 theorem notTwo_four (l : Fin n) (Φ : F) :
     NotTwo (fwd (qFour (π := π) (G := G) (M := M) l Φ) : D1 n π NB F G M) := by
   intro _ _ _ h; simp [qFour, qTwo, fwd] at h
-omit [DecidableEq F] [DecidableEq G] [DecidableEq M] hinj in
+omit [DecidableEq F] [DecidableEq G] [DecidableEq M] [Field F] [AddCommGroup G] [Module F G] hinj in
 theorem notTwo_phi (K : Fin n → F) :
     NotTwo (fwd (qPhi (π := π) (G := G) (M := M) K) : D1 n π NB F G M) := by
   intro _ _ _ h; simp [qPhi, qTwo, fwd] at h
-omit [DecidableEq F] [DecidableEq G] [DecidableEq M] hinj in
+omit [DecidableEq F] [DecidableEq G] [DecidableEq M] [Field F] [AddCommGroup G] [Module F G] hinj in
 theorem notTwo_rho (m : M) (B : CL n G) :
     NotTwo (fwd (qRho (π := π) (F := F) m B) : D1 n π NB F G M) := by
   intro _ _ _ h; simp [qRho, qTwo, fwd] at h
 
-omit hinj in
+omit [Field F] [AddCommGroup G] [Module F G] hinj in
 theorem upd_notTwo {H : D1 n π NB F G M → F} {Rs Ys : G} {ms : M} (c' : F)
     {y : D1 n π NB F G M} (hy : NotTwo y) :
     Function.update H (fwd (qTwo Rs Ys ms)) c' y = H y :=
   Function.update_of_ne (hy Rs Ys ms) _ _
 
-omit hinj in
+omit [Field F] [AddCommGroup G] [Module F G] hinj in
 theorem secOf_upd {H : D1 n π NB F G M → F} {Rs Ys : G} {ms : M} (c' : F) (i : Fin n)
     (b : Fin NB) (K : Fin n → F) :
     secOf (Function.update H (fwd (qTwo Rs Ys ms)) c') i b K = secOf H i b K := by

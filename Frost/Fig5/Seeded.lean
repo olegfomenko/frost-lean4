@@ -23,6 +23,7 @@ section det
 
 variable (Kf : Oth n π NB F G M → F) (xs : Fin (Lc + 1) → F)
 
+omit [AddCommGroup G] [Module F G] in
 /-- **A run with positions is a run against a function**, agreeing with the final positions. -/
 theorem runPos_eq_runH {α : Type} (oa : OracleComp (H1 n π NB F G M) α) :
     ∀ (ss : PS n π NB F) (Hde : DEp n π NB F → F) (L : List (D1 n π NB F G M)),
@@ -118,6 +119,7 @@ theorem seedStep_log_le (p : DEp n π NB F) (ss : PS n π NB F) :
   · simp only; rcases ss.2.1 with _ | ⟨w, ws⟩ <;> simp
   · simp
 
+omit [DecidableEq G] [DecidableEq M] [AddCommGroup G] [Module F G] in
 /-- **Positions stay in order** while they last: a run making at most `q` nonce queries from a
 state with room for `q` more positions. -/
 theorem posI_runPos (Kf : Oth n π NB F G M → F) (xs : Fin (Lc + 1) → F) {α : Type}
@@ -125,6 +127,7 @@ theorem posI_runPos (Kf : Oth n π NB F G M → F) (xs : Fin (Lc + 1) → F) {α
     ∀ q, oa.IsQueryBoundP (fun t => t.isRight = true) q → ∀ ss : PS n π NB F, PosI Lc ss →
       ss.2.2.length + q ≤ Lc →
       PosI Lc (runPos Kf xs oa ss).2 ∧ (runPos Kf xs oa ss).2.2.2.length ≤ ss.2.2.length + q := by
+  classical
   induction oa using OracleComp.inductionOn with
   | pure a => intro q _ ss h hq; exact ⟨h, by simp⟩
   | query_bind x k ih =>
@@ -157,6 +160,7 @@ def ZInv (H : D1 n π NB F G M → F) (sh : Fin n → F) (st : St1 n π NB F G M
   ∀ r ∈ st.recs, r.z = (secT H r.i r.tag).1 + (secT H r.i r.tag).2.1 * r.ρ +
     lam5 S r.B r.i * (sh r.i + r.δ) * r.c
 
+omit [DecidableEq M] in
 theorem zinv_run (H : D1 n π NB F G M → F) (sh : Fin n → F) (Y : G) {α : Type}
     (oa : OracleComp (S5 n π F G M) α) :
     ZInv S H sh ((simulateQ (implP1 S e H (resp1 S H sh) Y) oa).run St1.init : Id _).2 := by

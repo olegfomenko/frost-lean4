@@ -92,10 +92,12 @@ instance : DecidablePred (IsSign1B (A := A)) := fun t => by
   · cases q <;> simp only [IsSign1B] <;> infer_instance
   · exact isFalse id
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F] in
 /-- **The KeyGen block never issues signing round 1.** -/
 theorem isQueryBoundP_kgSeg_sign1 :
     A.kgSeg.IsQueryBoundP (IsSign1 (d := d) (π := π) (F := F) (G := G) (Ctx := Ctx) (M := M))
       0 := by
+  classical
   unfold Forger.kgSeg
   refine (isQueryBoundP_bind (n := 0) (m := 0) (isQueryBoundP_gq _ _ (by simp [IsSign1]))
     fun _ _ => (isQueryBoundP_bind (n := 0) (m := 0)
@@ -103,10 +105,12 @@ theorem isQueryBoundP_kgSeg_sign1 :
         (isQueryBoundP_bind (n := 0) (m := 0) (isQueryBoundP_gq _ _ (by simp [IsSign1]))
           fun _ _ => isQueryBoundP_pure _ _ _).mono (by omega)).mono (by omega)).mono (by omega)
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F] in
 /-- **A preprocessing block never issues signing round 1.** -/
 theorem isQueryBoundP_prepSeg_sign1 (σ : A.St) :
     (A.prepSeg σ).IsQueryBoundP
       (IsSign1 (d := d) (π := π) (F := F) (G := G) (Ctx := Ctx) (M := M)) 0 := by
+  classical
   unfold Forger.prepSeg
   refine (isQueryBoundP_bind (n := 0) (m := 0) (isQueryBoundP_gq _ _ (by simp [IsSign1]))
     fun _ _ => (isQueryBoundP_bind (n := 0) (m := 0)

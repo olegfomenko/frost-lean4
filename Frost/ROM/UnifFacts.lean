@@ -11,10 +11,13 @@ open scoped ENNReal
 namespace Frost.ROM
 
 /-- A coordinate of a uniform function is uniform. -/
-theorem prEvent_uniform_pi_apply {ι β : Type} [Fintype ι] [DecidableEq ι] [Fintype β]
-    [SampleableType (ι → β)] [SampleableType β] (i : ι) (p : β → Prop) [DecidablePred p] :
+theorem prEvent_uniform_pi_apply {ι β : Type} [Finite ι] [Finite β]
+    [SampleableType (ι → β)] [SampleableType β] (i : ι) (p : β → Prop) :
     Pr{let r ← ($ᵗ (ι → β) : ProbComp (ι → β))}[p (r i)] =
       Pr{let x ← ($ᵗ β : ProbComp β)}[p x] := by
+  classical
+  have := Fintype.ofFinite ι
+  have := Fintype.ofFinite β
   classical
   rw [SampleableType.prEvent_uniformSample, SampleableType.prEvent_uniformSample]
   have e : (Finset.univ.filter fun r : ι → β => p (r i)).card =
@@ -41,11 +44,14 @@ theorem prEvent_uniform_pi_apply {ι β : Type} [Fintype ι] [DecidableEq ι] [F
       ENNReal.mul_div_mul_left _ _ (by exact_mod_cast hpos.ne') (ENNReal.natCast_ne_top _)]
 
 /-- The first component of a uniform pair is uniform. -/
-theorem prEvent_uniform_fst {α β : Type} [Fintype α] [Fintype β] [Nonempty β]
+theorem prEvent_uniform_fst {α β : Type} [Finite α] [Finite β] [Nonempty β]
     [SampleableType (α × β)]
-    [SampleableType α] (p : α → Prop) [DecidablePred p] :
+    [SampleableType α] (p : α → Prop) :
     Pr{let x ← ($ᵗ (α × β) : ProbComp (α × β))}[p x.1] =
       Pr{let a ← ($ᵗ α : ProbComp α)}[p a] := by
+  classical
+  have := Fintype.ofFinite α
+  have := Fintype.ofFinite β
   classical
   rw [SampleableType.prEvent_uniformSample, SampleableType.prEvent_uniformSample]
   have e : (Finset.univ.filter fun x : α × β => p x.1).card =

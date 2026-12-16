@@ -27,6 +27,7 @@ def substK (Kf : Oth n π NB F G M → F) :
   | .inl o => pure (Kf o)
   | .inr p => liftM (OracleSpec.query (spec := DEp n π NB F →ₒ F) p)
 
+omit [Field F] [AddCommGroup G] [Module F G] in
 theorem outH_substK (Kf : Oth n π NB F G M → F) (Hde : DEp n π NB F → F) {α : Type}
     (oa : OracleComp (H1 n π NB F G M) α) :
     outH Hde (simulateQ (substK Kf) oa) = outH (Sum.elim Kf Hde) oa := by
@@ -40,6 +41,7 @@ theorem outH_substK (Kf : Oth n π NB F G M → F) (Hde : DEp n π NB F → F) {
     · change outH Hde (liftM (OracleSpec.query (spec := DEp n π NB F →ₒ F) p) >>= _) = _
       rw [outH_query_bind]; exact ih _
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M] in
 theorem substK_bound (Kf : Oth n π NB F G M → F) {α : Type} (oa : OracleComp (H1 n π NB F G M) α) :
     ∀ q, oa.IsQueryBoundP (fun t => t.isRight = true) q →
       (simulateQ (substK Kf) oa).IsQueryBoundP (fun _ => True) q := by
@@ -73,17 +75,20 @@ theorem xsAt_cons {L : ℕ} (x0 : F) (w : Fin L → F) (t : ℕ) :
     rw [List.getD_eq_getElem?_getD, List.getElem?_ofFn]
     simp [ht]
 
+omit [DecidableEq G] [DecidableEq M] [AddCommGroup G] [Module F G] in
 theorem runPos_relab (Kf : Oth n π NB F G M → F) {L : ℕ} (x0 : F) (w : Fin L → F) {α : Type}
     (oa : OracleComp (H1 n π NB F G M) α) {q : ℕ}
     (hq : oa.IsQueryBoundP (fun t => t.isRight = true) q) (hL : q ≤ L) :
     (runPos Kf (Fin.cons x0 w) oa (ps0 L)).1 =
       (runSeed (simulateQ (substK Kf) oa) (∅, List.ofFn w, [])).1 := by
+  classical
   have hcomp : simulateQ (hybPos Kf (Fin.cons x0 w)) oa =
       simulateQ (relab (List.ofFn w)) (simulateQ (substK Kf) oa) := by
     refine (QueryImpl.simulateQ_simulateQ_eq_of_apply (fun t => ?_) oa).symm
     rcases t with o | p
     · rfl
-    · change simulateQ (relab (List.ofFn w)) (liftM (OracleSpec.query (spec := DEp n π NB F →ₒ F) p)) =
+    · change simulateQ (relab (List.ofFn w))
+        (liftM (OracleSpec.query (spec := DEp n π NB F →ₒ F) p)) =
         (xsAt (Fin.cons x0 w)) <$> liftM (OracleSpec.query (spec := PO n π NB F) p)
       rw [simulateQ_spec_query]
       unfold relab
@@ -93,7 +98,7 @@ theorem runPos_relab (Kf : Oth n π NB F G M → F) {L : ℕ} (x0 : F) (w : Fin 
   unfold runPos ps0
   rw [hcomp]
   have := runSeed_relab (List.ofFn w) (simulateQ (substK Kf) oa) q (substK_bound Kf oa q hq) ∅ ∅ []
-    0 (fun p => by simp) (by simp; exact hL)
+    0 (fun p => by simp) (by simp only [zero_add, List.length_ofFn]; exact hL)
   simp only [Nat.sub_zero, List.drop_zero, List.length_ofFn] at this
   rw [List.range_eq_range']
   exact this
@@ -102,6 +107,7 @@ section eager
 
 variable [SampleableType F] [Fintype F] [Fintype G] [Fintype M]
 
+omit [Fintype G] [Fintype M] [AddCommGroup G] [Module F G] in
 /-- **Positions read from a uniform challenge vector are a uniform oracle on the nonce points.** -/
 theorem runPos_eager (Kf : Oth n π NB F G M → F) (L : ℕ) {α : Type}
     (oa : F → OracleComp (H1 n π NB F G M) α) {q : ℕ}
@@ -143,6 +149,7 @@ def withLog {α : Type} (oa : OracleComp (H1 n π NB F G M) α) :
     OracleComp (H1 n π NB F G M) (α × List (D1 n π NB F G M × F)) :=
   (simulateQ logImpl oa).run []
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M] in
 theorem logImpl_run (x : D1 n π NB F G M) (l : List (D1 n π NB F G M × F)) :
     (logImpl x).run l = (liftM (OracleSpec.query (spec := H1 n π NB F G M) x) >>= fun v =>
       pure (v, l ++ [(x, v)])) := rfl
@@ -165,6 +172,7 @@ theorem runH_q_fst (H : D1 n π NB F G M → F) (x : D1 n π NB F G M) (L : List
       · exact hx
   · simp
 
+omit [Field F] [AddCommGroup G] [Module F G] in
 theorem runH_withLog (H : D1 n π NB F G M → F) {α : Type} (oa : OracleComp (H1 n π NB F G M) α) :
     ∀ (l : List (D1 n π NB F G M × F)) (L : List (D1 n π NB F G M)), (∀ yv ∈ l, yv.1 ∈ L) →
       (runH H ((simulateQ logImpl oa).run l) L).1.1 = (runH H oa L).1 ∧
@@ -212,6 +220,7 @@ theorem runH_withLog (H : D1 n π NB F G M → F) {α : Type} (oa : OracleComp (
         · exact Or.inl ((q1m y).mpr (Or.inl h))
         · exact Or.inr h
 
+omit [Field F] [AddCommGroup G] [Module F G] in
 theorem withLog_out (H : D1 n π NB F G M → F) {α : Type} (oa : OracleComp (H1 n π NB F G M) α) :
     (outH H (withLog oa)).1 = outH H oa ∧
       (∀ yv ∈ (outH H (withLog oa)).2, yv.2 = H yv.1) ∧
@@ -230,16 +239,21 @@ section posrun
 
 variable (Kf : Oth n π NB F G M → F) {Lc : ℕ} (xs : Fin (Lc + 1) → F)
 
+omit [DecidableEq G] [DecidableEq M] [AddCommGroup G] [Module F G] in
 theorem runPos_q1_bind {β : Type} (x : D1 n π NB F G M) (k : F → OracleComp (H1 n π NB F G M) β)
     (ss : PS n π NB F) :
     runPos Kf xs (q1 x >>= k) ss = runPos Kf xs (k (runPos Kf xs (q1 x) ss).1)
-      (runPos Kf xs (q1 x) ss).2 := runPos_bind Kf xs _ _ ss
+      (runPos Kf xs (q1 x) ss).2 := by
+  classical
+  exact runPos_bind Kf xs _ _ ss
 
+omit [DecidableEq G] [DecidableEq M] [AddCommGroup G] [Module F G] in
 /-- Logging does not change a position run. -/
 theorem runPos_withLog {α : Type} (oa : OracleComp (H1 n π NB F G M) α) :
     ∀ (l : List (D1 n π NB F G M × F)) (ss : PS n π NB F),
       (runPos Kf xs ((simulateQ logImpl oa).run l) ss).1.1 = (runPos Kf xs oa ss).1 ∧
       (runPos Kf xs ((simulateQ logImpl oa).run l) ss).2 = (runPos Kf xs oa ss).2 := by
+  classical
   induction oa using OracleComp.inductionOn with
   | pure a => intro l ss; exact ⟨rfl, rfl⟩
   | query_bind x k ih =>
@@ -253,6 +267,7 @@ theorem runPos_withLog {α : Type} (oa : OracleComp (H1 n π NB F G M) α) :
     rw [runPos_q1_bind, runPos_q1_bind Kf xs x k]
     exact ih _ _ _
 
+omit [AddCommGroup G] [Module F G] in
 /-- Overriding the answer at an off-nonce point is changing `Kf` there. -/
 theorem runPos_ovImpl {α : Type} (o : Oth n π NB F G M) (c' : F)
     (oa : OracleComp (H1 n π NB F G M) α) : ∀ ss : PS n π NB F,
@@ -287,8 +302,10 @@ section qb
 
 variable (P : D1 n π NB F G M → Prop) [DecidablePred P]
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq M] [Field F] [AddCommGroup G] [Module F G] in
 theorem withLog_bound {α : Type} (oa : OracleComp (H1 n π NB F G M) α) :
     ∀ q, oa.IsQueryBoundP P q → ∀ l, ((simulateQ logImpl oa).run l).IsQueryBoundP P q := by
+  classical
   induction oa using OracleComp.inductionOn with
   | pure a => intro _ _ _; exact isQueryBoundP_pure _ _ _
   | query_bind x k ih =>
@@ -298,6 +315,7 @@ theorem withLog_bound {α : Type} (oa : OracleComp (H1 n π NB F G M) α) :
     rw [isQueryBoundP_query_bind_iff] at hq ⊢
     exact ⟨hq.1, fun v => ih v _ (hq.2 v) _⟩
 
+omit [Field F] [AddCommGroup G] [Module F G] in
 theorem ovImpl_bound (x : D1 n π NB F G M) (c : F) {α : Type}
     (oa : OracleComp (H1 n π NB F G M) α) :
     ∀ q, oa.IsQueryBoundP P q → (simulateQ (ovImpl x c) oa).IsQueryBoundP P q := by
@@ -312,7 +330,8 @@ theorem ovImpl_bound (x : D1 n π NB F G M) (c : F) {α : Type}
       simp only [ovImpl, ite_true, pure_bind]
       exact (ih c _ (hq.2 c)).mono (by split_ifs <;> omega)
     · simp only [ovImpl, hy, ite_false]
-      change (liftM (OracleSpec.query (spec := H1 n π NB F G M) y) >>= _ : OracleComp _ _).IsQueryBoundP _ _
+      change (liftM (OracleSpec.query (spec := H1 n π NB F G M) y) >>=
+          _ : OracleComp _ _).IsQueryBoundP _ _
       rw [isQueryBoundP_query_bind_iff]
       exact ⟨hq.1, fun v => ih v _ (hq.2 v)⟩
 
@@ -346,11 +365,15 @@ def GoodOut (c' : F)
     ¬ (∃ (i : Fin n) (b : Fin NB) (K : Fin n → F) (k : Fin π) (v : F),
       ((oPt i b K k 1 : D1 n π NB F G M), v) ∈ o.1.2 ∧ v = 0)
 
-theorem outH_combL [Fintype F] [Fintype G] [Fintype M] [SampleableType F] (H : D1 n π NB F G M → F) (x0 c' : F) :
+theorem outH_combL [Finite F] [Finite G] [Finite M] [SampleableType F] (H : D1 n π NB F G M → F)
+    (x0 c' : F) :
     outH H (combL S e A ω σ x0 c') =
       (outH H (withLog (oaGx S e (NB := NB) A ω σ x0)),
         outH (Function.update H (tgt1 (outH H (oaGx S e (NB := NB) A ω σ x0))) c')
           (withLog (oaGx S e (NB := NB) A ω σ x0))) := by
+  have := Fintype.ofFinite F
+  have := Fintype.ofFinite G
+  have := Fintype.ofFinite M
   unfold outH combL
   rw [runH_bind, runH_bind, runH_pure]
   have h1 := (withLog_out H (oaGx S e (NB := NB) A ω σ x0)).1
@@ -362,24 +385,30 @@ theorem outH_combL [Fintype F] [Fintype G] [Fintype M] [SampleableType F] (H : D
 
 /-- The hybrid's `c` is its answer at the forgery's point. -/
 theorem oaGx_c (H : D1 n π NB F G M → F) (x0 : F) :
-    (outH H (oaGx S e (NB := NB) A ω σ x0)).c = H (tgt1 (outH H (oaGx S e (NB := NB) A ω σ x0))) := by
+    (outH H (oaGx S e (NB := NB) A ω σ x0)).c =
+        H (tgt1 (outH H (oaGx S e (NB := NB) A ω σ x0))) := by
   unfold oaGx; rw [oa1_out]; rfl
 
 /-- **The good event is a property of the logged runs.** -/
-theorem good_iff [Fintype F] [Fintype G] [Fintype M] [SampleableType F]
+theorem good_iff [Finite F] [Finite G] [Finite M] [SampleableType F]
     (H : D1 n π NB F G M → F) (x0 c' : F) :
     GoodOut S c' (outH H (combL S e (NB := NB) A ω σ x0 c')) ↔
       (ForkOK (oaGx S e (NB := NB) A ω σ x0) tgt1 (Win1 S) H c' ∧
         ¬ CrossD tgt1 (oaGx S e (NB := NB) A ω σ x0) H c' ∧
         ¬ BadB H (logH H (oaGx S e (NB := NB) A ω σ x0))) := by
+  have := Fintype.ofFinite F
+  have := Fintype.ofFinite G
+  have := Fintype.ofFinite M
   rw [outH_combL]
   set oa := oaGx S e (NB := NB) A ω σ x0 with hoa
   obtain ⟨a1, a2, a3⟩ := withLog_out H oa
   set T := tgt1 (outH H oa) with hT
   set H' := Function.update H T c' with hH'
   obtain ⟨b1, b2, b3⟩ := withLog_out H' oa
-  have hc : (∃ a va, (a, va) ∈ (outH H (withLog oa)).2 ∧ ∃ b vb, (b, vb) ∈ (outH H' (withLog oa)).2 ∧
-      b ≠ T ∧ a ≠ b ∧ va = vb) ↔ (∃ a ∈ logH H oa, ∃ b ∈ logH H' oa, b ≠ T ∧ a ≠ b ∧ H a = H b) := by
+  have hc :
+      (∃ a va, (a, va) ∈ (outH H (withLog oa)).2 ∧ ∃ b vb, (b, vb) ∈ (outH H' (withLog oa)).2 ∧
+      b ≠ T ∧ a ≠ b ∧ va = vb) ↔
+          (∃ a ∈ logH H oa, ∃ b ∈ logH H' oa, b ≠ T ∧ a ≠ b ∧ H a = H b) := by
     constructor
     · rintro ⟨a, va, ha, b, vb, hb, hbT, hab, hv⟩
       refine ⟨a, (a3 a).mpr ⟨va, ha⟩, b, (b3 b).mpr ⟨vb, hb⟩, hbT, hab, ?_⟩
@@ -415,6 +444,7 @@ section red
 variable (S : Setup n F G Ctx) (e : Fin d ↪ Fin n) (A : Forger5 n π F G M) (ω : A.Tape)
   (σ : Fin d → F) (Kf : Oth n π NB F G M → F) {Lc : ℕ} (xs : Fin (Lc + 1) → F) (c' : F)
 
+omit [DecidableEq M] in
 theorem runPos_oaGx (Kf' : Oth n π NB F G M → F) (ss : PS n π NB F) :
     (runPos Kf' xs (oaGx S e (NB := NB) A ω σ (xs 0)) ss).2 =
       (runPos Kf' xs ((simulateQ (game1 S e (NB := NB) (shareF S e (xs 0) σ) (xs 0 • S.g))
@@ -426,6 +456,7 @@ theorem runPos_oaGx (Kf' : Oth n π NB F G M → F) (ss : PS n π NB F) :
           (xs 0 • S.g)) (mainR S e xs σ A ω)).run St1.init) ss).1.2.off.1 • S.g)
         (runPos Kf' xs ((simulateQ (game1 S e (NB := NB) (shareF S e (xs 0) σ)
           (xs 0 • S.g)) (mainR S e xs σ A ω)).run St1.init) ss).1.1.1)) := by
+  classical
   unfold oaGx oa1
   rw [runPos_bind, runPos_q1_bind, runPos_pure, mainR_eq]
   have hq : ∀ (x : D5 n π F G M) (ss' : PS n π NB F),
@@ -443,7 +474,8 @@ theorem runPos_combL_state :
   obtain ⟨w1, w2⟩ := runPos_withLog Kf xs (oaGx S e (NB := NB) A ω σ (xs 0)) [] (ps0 Lc)
   obtain ⟨o1, o2⟩ := runPos_oaGx S e A ω σ xs Kf (ps0 Lc)
   rw [w1, o2, w2, o1, runPos_ovImpl]
-  rw [(runPos_withLog _ xs (oaGx S e (NB := NB) A ω σ (xs 0)) [] _).2, (runPos_oaGx S e A ω σ xs _ _).1]
+  rw [(runPos_withLog _ xs (oaGx S e (NB := NB) A ω σ (xs 0)) [] _).2,
+      (runPos_oaGx S e A ω σ xs _ _).1]
   rfl
 
 /-- **The logged two runs, with positions, are the logged two runs against `hR`.** -/

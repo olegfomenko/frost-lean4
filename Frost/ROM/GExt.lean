@@ -138,7 +138,10 @@ theorem simulateQ_proj_evalDistEq {ι : Type} {spec : OracleSpec ι} {σ₁ σ�
     ∀ s, (fun z => (z.1, proj z.2)) <$> (simulateQ impl₁ oa).run s =ᵈ
       (simulateQ impl₂ oa).run (proj s) := by
   induction oa using OracleComp.inductionOn with
-  | pure a => intro s; simp only [simulateQ_pure, StateT.run_pure, map_pure]; exact EvalDistEq.refl _
+  | pure a =>
+    intro s
+    simp only [simulateQ_pure, StateT.run_pure, map_pure]
+    exact EvalDistEq.refl _
   | query_bind t k ih =>
     intro s
     simp only [simulateQ_bind, simulateQ_spec_query, StateT.run_bind, map_bind]
@@ -153,6 +156,8 @@ theorem simulateQ_proj_evalDistEq {ι : Type} {spec : OracleSpec ι} {σ₁ σ�
     rw [e2] at e1
     exact e1.trans ((h t s).bind_left _)
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq Ctx]
+  [DecidableEq M] [SampleableType F] in
 theorem liftExt_proj {α : Type} (m : StateT (PState d π F G Ctx M) ProbComp α)
     (st : EState d π F G Ctx M) :
     (fun z => (z.1, z.2.1)) <$> (liftExt m).run st = m.run st.1 := by
@@ -242,7 +247,7 @@ theorem ext_step_proj (t : (SpecB d π F G Ctx M A.St).Domain) (st : EState d π
   · rw [extImpl_prep_run, simPImpl_prep_run]
     split_ifs with hr
     · exact ext_prep_proj S h A Q N σ st
-    · rw [liftExt_proj, simPImpl_prep_run, if_neg hr]
+    · rw [liftExt_proj, simPImpl_prep_run, ite_eq_right hr]
 
 /-- The initial state of the extraction game. -/
 def EState.init : EState d π F G Ctx M := (PState.init, ExtRec.init)

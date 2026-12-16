@@ -28,7 +28,8 @@ variable {ι : Type} {spec : OracleSpec ι} {σA σB : Type}
 
 theorem frozen_run {σ : Type} (impl : QueryImpl spec (StateT σ ProbComp)) (stop' : σ → Prop)
     (Ev' : σ → Prop)
-    (hfrozen : ∀ t, good t → ∀ s, stop' s → ∀ z ∈ support ((impl t).run s), stop' z.2 ∧ (Ev' z.2 ↔ Ev' s))
+    (hfrozen : ∀ t, good t → ∀ s, stop' s → ∀ z ∈ support ((impl t).run s), stop' z.2 ∧
+        (Ev' z.2 ↔ Ev' s))
     {α : Type} (oa : OracleComp spec α) (hoa : oa.IsQueryBoundP (fun t => ¬good t) 0) :
     ∀ s, stop' s → ∀ z ∈ support ((simulateQ impl oa).run s), stop' z.2 ∧ (Ev' z.2 ↔ Ev' s) := by
   induction oa using OracleComp.inductionOn with
@@ -109,7 +110,8 @@ theorem prEvent_eq_until_stop
       · -- the steps agree; continue by induction
         have e1 : Pr{let z ← (implA t).run s >>= fun q => (simulateQ implA (k q.1)).run q.2}[
             Ev (p z.2)] =
-            Pr{let z ← (implA t).run s >>= fun q => (simulateQ implB (k q.1)).run (p q.2)}[Ev z.2] :=
+            Pr{let z ← (implA t).run s >>= fun q => (simulateQ implB (k q.1)).run (p q.2)}[
+                Ev z.2] :=
           prEvent_bind_congr' _ _ _ _ _ fun q hq =>
             ih q.1 (hk q.1) q.2 (hinvA t ht s hi hs q hq)
         rw [e1]

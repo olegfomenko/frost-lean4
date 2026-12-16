@@ -78,19 +78,20 @@ structure Inv12 (s : St1 n π NB F G M × C1 n π NB F G M) : Prop where
 
 /-! ## The generic step -/
 
-omit [DecidableEq G] [DecidableEq M] in
+omit [DecidableEq G] [DecidableEq M] [AddCommGroup G] [Module F G] [DecidableEq F] in
 theorem step12_of_exact {β : Type} (A : ProbComp (β × (St1 n π NB F G M × C1 n π NB F G M)))
     (B : S2 n π F G M → ProbComp (β × S2 n π F G M)) (s : St1 n π NB F G M × C1 n π NB F G M)
     (h : ∀ g, (fun z => (z.1, h12 z.2 g)) <$> A =ᵈ B (h12 s g)) :
     (A >>= fun z => fill12 z.2 >>= fun s' => pure (z.1, s')) =ᵈ (fill12 s >>= fun s' => B s') := by
   unfold fill12
-  simp only [bind_map_left, map_eq_bind_pure_comp, Function.comp_def, bind_assoc, pure_bind]
+  simp only [map_eq_bind_pure_comp, Function.comp_def, bind_assoc, pure_bind]
   refine (EvalDistEq.bind_bind_swap _ _ _).trans (EvalDistEq.bind_right _ fun g => ?_)
   refine EvalDistEq.trans ?_ (h g)
   simp [map_eq_bind_pure_comp]
 
 /-! ## The random oracle on the game's points -/
 
+omit [Field F] [AddCommGroup G] [Module F G] [SampleableType F] in
 theorem c5of_cacheQuery (c : C1 n π NB F G M) (x : D5 n π F G M) (u : F) :
     c5of (c.cacheQuery (fwd x) u) = (c5of c).cacheQuery x u := by
   ext y : 1
@@ -100,23 +101,28 @@ theorem c5of_cacheQuery (c : C1 n π NB F G M) (x : D5 n π F G M) (u : F) :
     simp only [c5of, QueryCache.ofFn_apply]
     rw [QueryCache.cacheQuery_of_ne _ _ (fun h => hy (by simpa [fwd] using h))]
 
+omit [AddCommGroup G] [Module F G] [SampleableType F] in
 theorem cv_cacheQuery_fwd (c : C1 n π NB F G M) (x : D5 n π F G M) (u : F) (y : D1 n π NB F G M)
     (hy : y ≠ fwd x) : cv (c.cacheQuery (fwd x) u) y = cv c y := by
   simp [cv, QueryCache.cacheQuery_of_ne _ _ hy]
 
+omit [AddCommGroup G] [Module F G] [SampleableType F] in
 theorem secC_cacheQuery_fwd (c : C1 n π NB F G M) (x : D5 n π F G M) (u : F) :
     secC (c.cacheQuery (fwd x) u) = secC c := by
   funext i b Ks k
   simp only [secC, secOf]
-  rw [cv_cacheQuery_fwd _ _ _ _ (by simp [dePt, fwd]), cv_cacheQuery_fwd _ _ _ _ (by simp [dePt, fwd]),
+  rw [cv_cacheQuery_fwd _ _ _ _ (by simp [dePt, fwd]),
+      cv_cacheQuery_fwd _ _ _ _ (by simp [dePt, fwd]),
     cv_cacheQuery_fwd _ _ _ _ (by simp [oPt, fwd]), cv_cacheQuery_fwd _ _ _ _ (by simp [oPt, fwd]),
     cv_cacheQuery_fwd _ _ _ _ (by simp [oPt, fwd]), cv_cacheQuery_fwd _ _ _ _ (by simp [oPt, fwd])]
 
+omit [AddCommGroup G] [Module F G] [SampleableType F] in
 theorem toSt5_cacheQuery_fwd (st : St1 n π NB F G M) (c : C1 n π NB F G M) (x : D5 n π F G M)
     (u : F) (g : Fin n → Fin π → Sec F) :
     toSt5 st (c.cacheQuery (fwd x) u) g = toSt5 st c g := by
   simp only [toSt5, secC_cacheQuery_fwd]
 
+omit [AddCommGroup G] [Module F G] in
 /-- One query at a game point: G1 against G2. -/
 theorem ro_fwd (st : St1 n π NB F G M) (c : C1 n π NB F G M) (g : Fin n → Fin π → Sec F)
     (x : D5 n π F G M) :
@@ -140,12 +146,14 @@ def tau (prog : List ((Fin π → KT G) × F)) :
   | .inl m => pure (0 : Fin (m + 1))
   | .inr x => valM prog x
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq M] [SampleableType F] in
 theorem valM_progv (prog : List ((Fin π → KT G) × F)) (x : D5 n π F G M) :
     valM (NB := NB) prog x = match progv prog x with
       | some v => pure v
       | none => q1 (fwd x) := by
   rcases x with a | b | Kb | c | f <;> rfl
 
+omit [Field F] [AddCommGroup G] [Module F G] in
 /-- **A program on the game's points**, run by G1 and by G2. -/
 theorem sim_fwd (prog : List ((Fin π → KT G) × F)) {α γ : Type}
     (p : OracleComp (RS5 n π F G M) α)
@@ -185,10 +193,12 @@ theorem sim_fwd (prog : List ((Fin π → KT G) × F)) {α γ : Type}
       · simp only [simulateQ_pure, StateT.run_pure, pure_bind]
         exact ih v (hp.2 v) c
 
+omit [AddCommGroup G] [Module F G] [SampleableType F] in
 theorem toSt5_cq (st : St1 n π NB F G M) (g : Fin n → Fin π → Sec F) (c : C1 n π NB F G M)
     (x : D5 n π F G M) (u : F) : toSt5 st (c.cacheQuery (fwd x) u) g = toSt5 st c g :=
   toSt5_cacheQuery_fwd st c x u g
 
+omit [AddCommGroup G] [Module F G] in
 /-- **An ordinary step**: G1's program reads cached secrets and then asks game points only. -/
 theorem ord_step {β : Type}
     (code1 : St1 n π NB F G M → OracleComp (H1 n π NB F G M) (β × St1 n π NB F G M))
@@ -234,6 +244,7 @@ theorem ord_step {β : Type}
 
 /-! ## Cached secrets -/
 
+omit [AddCommGroup G] [Module F G] in
 theorem ro1_cached (c : C1 n π NB F G M) (x : D1 n π NB F G M) (h : (c x).isSome) :
     (simulateQ (H1 n π NB F G M).randomOracle (q1 x)).run c = pure (cv c x, c) := by
   simp only [q1, simulateQ_spec_query]
@@ -242,19 +253,26 @@ theorem ro1_cached (c : C1 n π NB F G M) (x : D1 n π NB F G M) (h : (c x).isSo
   rw [hv]
   simp [cv, hv]
 
+omit [AddCommGroup G] [Module F G] in
 theorem ro1_cached_bind {β : Type} (c : C1 n π NB F G M) (x : D1 n π NB F G M) (h : (c x).isSome)
     (k : F → OracleComp (H1 n π NB F G M) β) :
     (simulateQ (H1 n π NB F G M).randomOracle (q1 x >>= k)).run c =
       (simulateQ (H1 n π NB F G M).randomOracle (k (cv c x))).run c := by
   rw [simulateQ_bind, StateT.run_bind, ro1_cached c x h, pure_bind]
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
+  [SampleableType F] in
 theorem mem_hsPts (i : Fin n) (b : Fin NB) (Ks : Fin n → F) (k : Fin π) :
-    dePt i b Ks k 0 ∈ hsPts (M := M) (G := G) i b Ks ∧ dePt i b Ks k 1 ∈ hsPts (M := M) (G := G) i b Ks ∧
-    oPt i b Ks k 0 ∈ hsPts (M := M) (G := G) i b Ks ∧ oPt i b Ks k 1 ∈ hsPts (M := M) (G := G) i b Ks ∧
-    oPt i b Ks k 2 ∈ hsPts (M := M) (G := G) i b Ks ∧ oPt i b Ks k 3 ∈ hsPts (M := M) (G := G) i b Ks := by
-  simp only [hsPts, List.mem_flatMap, List.mem_finRange, true_and, List.mem_cons, List.mem_singleton]
+    dePt i b Ks k 0 ∈ hsPts (M := M) (G := G) i b Ks ∧ dePt i b Ks k 1 ∈
+        hsPts (M := M) (G := G) i b Ks ∧
+    oPt i b Ks k 0 ∈ hsPts (M := M) (G := G) i b Ks ∧ oPt i b Ks k 1 ∈
+        hsPts (M := M) (G := G) i b Ks ∧
+    oPt i b Ks k 2 ∈ hsPts (M := M) (G := G) i b Ks ∧ oPt i b Ks k 3 ∈
+        hsPts (M := M) (G := G) i b Ks := by
+  simp only [hsPts, List.mem_flatMap, List.mem_finRange, true_and, List.mem_cons]
   refine ⟨⟨k, ?_⟩, ⟨k, ?_⟩, ⟨k, ?_⟩, ⟨k, ?_⟩, ⟨k, ?_⟩, ⟨k, ?_⟩⟩ <;> simp
 
+omit [AddCommGroup G] [Module F G] in
 theorem secQ_cached {β : Type} (c : C1 n π NB F G M) (i : Fin n) (t : Fin NB × (Fin n → F) × Fin π)
     (h : ∀ x ∈ hsPts (M := M) (G := G) i t.1 t.2.1, (c x).isSome)
     (k : F × F × F × F → OracleComp (H1 n π NB F G M) β) :
@@ -267,6 +285,7 @@ theorem secQ_cached {β : Type} (c : C1 n π NB F G M) (i : Fin n) (t : Fin NB �
     ro1_cached_bind c _ (h _ h3)]
   rfl
 
+omit [AddCommGroup G] [Module F G] in
 theorem secM_cached {β : Type} (c : C1 n π NB F G M) (i : Fin n) (b : Fin NB) (Ks : Fin n → F)
     (h : ∀ x ∈ hsPts (M := M) (G := G) i b Ks, (c x).isSome)
     (k : List (Sec F) → OracleComp (H1 n π NB F G M) β) :
@@ -297,16 +316,20 @@ theorem secM_cached {β : Type} (c : C1 n π NB F G M) (i : Fin n) (b : Fin NB) 
     rw [ih]
     rfl
 
+omit [DecidableEq F] [SampleableType F] in
 theorem secFn_map (f : Fin π → Sec F) : secFn ((List.finRange π).map f) = f := by
   funext k
   simp [secFn, List.getD_eq_getElem?_getD]
 
 /-! ## Ordinary steps -/
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq M] [SampleableType F] in
 theorem simulateQ_tau_hq5 (prog : List ((Fin π → KT G) × F)) (x : D5 n π F G M) :
     simulateQ (tau (NB := NB) prog) (hq5 x) = valM prog x := by
   simp [hq5, tau]
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
+  [SampleableType F] in
 theorem nocoin_hq5 {β : Type} (x : D5 n π F G M) (f : F → β) :
     (f <$> hq5 x).IsQueryBoundP (fun t => t.isLeft = true) 0 := by
   rw [map_eq_bind_pure_comp]
@@ -349,11 +372,12 @@ theorem exact_fin (s : St1 n π NB F G M × C1 n π NB F G M) (g : Fin n → Fin
 
 theorem exact_setOff (s : St1 n π NB F G M × C1 n π NB F G M) (g : Fin n → Fin π → Sec F)
     (Δ : F) (δ : Fin n → F) :
-    (fun z => (z.1, h12 z.2 g)) <$> (implG1 S e (NB := NB) sh Y (.inl (.inr (.setOff Δ δ)))).run s =ᵈ
+    (fun z => (z.1, h12 z.2 g)) <$>
+        (implG1 S e (NB := NB) sh Y (.inl (.inr (.setOff Δ δ)))).run s =ᵈ
       (impl2 S e NB sh Y (.inl (.inr (.setOff Δ δ)))).run (h12 s g) := by
   refine ord_step (fun st => pure ((), setOff1 st Δ δ)) (fun st => pure ((), setOff5 st Δ δ)) s g
     (pure ((), setOff1 s.1 Δ δ)) (by simp) ?_ ?_ ?_
-  · simp [tau]
+  · simp
   · simp only [map_pure]
     congr 2
     unfold setOff1 setOff5
@@ -364,9 +388,12 @@ theorem exact_setOff (s : St1 n π NB F G M × C1 n π NB F G M) (g : Fin n → 
     unfold setOff1
     split_ifs <;> rfl
 
+omit [AddCommGroup G] [Module F G] [DecidableEq F] [SampleableType F] in
 theorem RowOk_iff (i : Fin n) (sl : Slot1 n π NB F G) (sec : F × F × F × F) (B : CL n G) :
     RowOk i (⟨sec, sl.row⟩ : Slot5 n F G) B ↔ RowOk1 i sl B := Iff.rfl
 
+omit [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
+  [SampleableType F] in
 theorem slots_toSt5 (st : St1 n π NB F G M) (c : C1 n π NB F G M) (g : Fin n → Fin π → Sec F)
     (i : Fin n) (j : ℕ) :
     ((toSt5 st c g).slots i)[j]? = ((st.slots i)[j]?).map
@@ -375,17 +402,18 @@ theorem slots_toSt5 (st : St1 n π NB F G M) (c : C1 n π NB F G M) (g : Fin n �
 
 theorem exact_sign1 (s : St1 n π NB F G M × C1 n π NB F G M) (hs : Inv12 s)
     (g : Fin n → Fin π → Sec F) (i : Fin n) (m : M) (B : CL n G) :
-    (fun z => (z.1, h12 z.2 g)) <$> (implG1 S e (NB := NB) sh Y (.inl (.inr (.sign1 i m B)))).run s =ᵈ
+    (fun z => (z.1, h12 z.2 g)) <$>
+        (implG1 S e (NB := NB) sh Y (.inl (.inr (.sign1 i m B)))).run s =ᵈ
       (impl2 S e NB sh Y (.inl (.inr (.sign1 i m B)))).run (h12 s g) := by
   by_cases hc : i ∈ corrSet e
   · refine ord_step (sign1O e i m B) (sign1G e i m B) s g (pure (none, s.1)) (by simp) ?_ ?_ ?_
-    · simp [sign1O, hc, tau]
+    · simp [sign1O, hc]
     · simp [sign1G, hc]
     · intro y hy; simp only [support_pure, Set.mem_singleton_iff] at hy; subst hy; rfl
   · rcases hsl : (s.1.slots i)[s.1.next i]? with _ | sl
     · refine ord_step (sign1O e i m B) (sign1G e i m B) s g (pure (none, s.1)) (by simp) ?_ ?_ ?_
-      · simp [sign1O, hc, hsl, tau]
-      · simp [sign1G, hc, slots_toSt5, hsl, toSt5]
+      · simp [sign1O, hc, hsl]
+      · simp [sign1G, hc, hsl, toSt5]
       · intro y hy; simp only [support_pure, Set.mem_singleton_iff] at hy; subst hy; rfl
     · have hmem : sl ∈ s.1.slots i := List.mem_of_getElem? hsl
       by_cases hr : RowOk1 i sl B
@@ -395,44 +423,47 @@ theorem exact_sign1 (s : St1 n π NB F G M × C1 n π NB F G M) (hs : Inv12 s)
             next := Function.update s.1.next i (s.1.next i + 1)
             sess := Function.update s.1.sess i (Function.update (s.1.sess i) (s.1.next i)
               (some (m, B, hρ))) })) <$> hq5 (qRho m B)) (nocoin_hq5 _ _) ?_ ?_ ?_
-        · simp only [sign1O, hc, if_false, hsl, hr, if_true]
+        · simp only [sign1O, hc, ite_false, hsl, hr, ite_true]
           rw [secQ_cached s.2 i sl.tag (hs.cs i sl hmem)]
           rw [simulateQ_map, simulateQ_tau_hq5, map_eq_bind_pure_comp]
           rfl
-        · simp only [sign1G, hc, if_false, slots_toSt5,
+        · simp only [sign1G, hc, ite_false, slots_toSt5,
             show (toSt5 s.1 s.2 g).next = s.1.next from rfl, hsl, Option.map_some]
-          rw [if_pos ((RowOk_iff i sl _ B).mpr hr)]
-          simp only [Functor.map_map, map_eq_bind_pure_comp]
+          rw [ite_eq_left ((RowOk_iff i sl _ B).mpr hr)]
+          simp only [map_eq_bind_pure_comp]
           rfl
         · intro y hy
           rw [support_map, Set.mem_image] at hy
           obtain ⟨_, -, rfl⟩ := hy; rfl
       · refine ord_step (sign1O e i m B) (sign1G e i m B) s g (pure (none, s.1)) (by simp) ?_ ?_ ?_
-        · simp [sign1O, hc, hsl, hr, tau]
-        · simp only [sign1G, hc, if_false, slots_toSt5,
+        · simp [sign1O, hc, hsl, hr]
+        · simp only [sign1G, hc, ite_false, slots_toSt5,
             show (toSt5 s.1 s.2 g).next = s.1.next from rfl, hsl, Option.map_some]
-          rw [if_neg (fun h => hr ((RowOk_iff i sl _ B).mp h))]
+          rw [ite_eq_right (fun h => hr ((RowOk_iff i sl _ B).mp h))]
           simp
         · intro y hy; simp only [support_pure, Set.mem_singleton_iff] at hy; subst hy; rfl
 
+omit [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
+  [SampleableType F] in
 theorem toSt5_close1 (st : St1 n π NB F G M) (c : C1 n π NB F G M) (g : Fin n → Fin π → Sec F)
     (i : Fin n) (j : ℕ) : toSt5 (close1 st i j) c g = close5 (toSt5 st c g) i j := rfl
 
 theorem exact_sign2 (s : St1 n π NB F G M × C1 n π NB F G M) (hs : Inv12 s)
     (g : Fin n → Fin π → Sec F) (i : Fin n) (j : ℕ) (ρs : Fin n → F) :
-    (fun z => (z.1, h12 z.2 g)) <$> (implG1 S e (NB := NB) sh Y (.inl (.inr (.sign2 i j ρs)))).run s =ᵈ
+    (fun z => (z.1, h12 z.2 g)) <$>
+        (implG1 S e (NB := NB) sh Y (.inl (.inr (.sign2 i j ρs)))).run s =ᵈ
       (impl2 S e NB sh Y (.inl (.inr (.sign2 i j ρs)))).run (h12 s g) := by
   have hsess : (toSt5 s.1 s.2 g).sess = s.1.sess := rfl
   rcases hse : s.1.sess i j with _ | ⟨m, B, hρ⟩
   · refine ord_step (sign2O S sh Y i j ρs) (sign2G S sh Y i j ρs) s g (pure (none, s.1)) (by simp)
       ?_ ?_ ?_
-    · simp [sign2O, hse, tau]
+    · simp [sign2O, hse]
     · simp [sign2G, hsess, hse]
     · intro y hy; simp only [support_pure, Set.mem_singleton_iff] at hy; subst hy; rfl
   · rcases hsl : (s.1.slots i)[j]? with _ | sl
     · refine ord_step (sign2O S sh Y i j ρs) (sign2G S sh Y i j ρs) s g (pure (none, s.1))
         (by simp) ?_ ?_ ?_
-      · simp [sign2O, hse, hsl, tau]
+      · simp [sign2O, hse, hsl]
       · simp [sign2G, hsess, hse, slots_toSt5, hsl]
       · intro y hy; simp only [support_pure, Set.mem_singleton_iff] at hy; subst hy; rfl
     · have hmem : sl ∈ s.1.slots i := List.mem_of_getElem? hsl
@@ -449,12 +480,12 @@ theorem exact_sign2 (s : St1 n π NB F G M × C1 n π NB F G M) (hs : Inv12 s)
               fix := true })) <$>
             hq5 (qTwo (gR5 B (Function.update ρs i (sc.2.2.1 + sc.2.2.2 * hρ)))
               (Y + s.1.off.1 • S.g) m)) (nocoin_hq5 _ _) ?_ ?_ ?_
-        · simp only [sign2O, hse, hsl, hv, if_true]
+        · simp only [sign2O, hse, hsl, hv, ite_true]
           rw [secQ_cached s.2 i sl.tag (hs.cs i sl hmem)]
           rw [simulateQ_map, simulateQ_tau_hq5, map_eq_bind_pure_comp]
           rfl
         · simp only [sign2G, hsess, hse, slots_toSt5, hsl, Option.map_some]
-          rw [if_pos hv]
+          rw [ite_eq_left hv]
           simp only [map_eq_bind_pure_comp, bind_assoc, pure_bind, Function.comp_apply,
             show (toSt5 s.1 s.2 g).off = s.1.off from rfl, hsc]
           refine bind_congr fun c => ?_
@@ -464,9 +495,9 @@ theorem exact_sign2 (s : St1 n π NB F G M × C1 n π NB F G M) (hs : Inv12 s)
           obtain ⟨_, -, rfl⟩ := hy; rfl
       · refine ord_step (sign2O S sh Y i j ρs) (sign2G S sh Y i j ρs) s g
           (pure (none, close1 s.1 i j)) (by simp) ?_ ?_ ?_
-        · simp [sign2O, hse, hsl, hv, tau]
+        · simp [sign2O, hse, hsl, hv]
         · simp only [sign2G, hsess, hse, slots_toSt5, hsl, Option.map_some]
-          rw [if_neg hv]
+          rw [ite_eq_right hv]
           simp [toSt5_close1]
         · intro y hy; simp only [support_pure, Set.mem_singleton_iff] at hy; subst hy; rfl
 
@@ -487,6 +518,7 @@ theorem simulateQ_allM {ι ι' : Type} {spec : OracleSpec ι} {spec' : OracleSpe
     · simp
     · simpa using ih
 
+omit [Field F] [AddCommGroup G] [Module F G] in
 /-- A run keeps every cached answer. -/
 theorem ro1_keeps {α : Type} (p : OracleComp (H1 n π NB F G M) α) :
     ∀ c, ∀ z ∈ support ((simulateQ (H1 n π NB F G M).randomOracle p).run c), ∀ x v,
@@ -513,9 +545,12 @@ theorem ro1_keeps {α : Type} (p : OracleComp (H1 n π NB F G M) α) :
       simp only [support_pure, Set.mem_singleton_iff] at hw
       subst hw; exact hv
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq M] [AddCommGroup G] [Module F G]
+  [SampleableType F] in
 theorem secC_keep (c c' : C1 n π NB F G M) (i : Fin n) (b : Fin NB) (Ks : Fin n → F)
     (h : ∀ x ∈ hsPts (M := M) (G := G) i b Ks, (c x).isSome)
     (hk : ∀ x v, c x = some v → c' x = some v) : secC c' i b Ks = secC c i b Ks := by
+  classical
   funext k
   obtain ⟨h0, h1, h2, h3, h4, h5⟩ := mem_hsPts (M := M) (G := G) i b Ks k
   have key : ∀ x ∈ hsPts (M := M) (G := G) i b Ks, cv c' x = cv c x := by
@@ -525,9 +560,12 @@ theorem secC_keep (c c' : C1 n π NB F G M) (i : Fin n) (b : Fin NB) (Ks : Fin n
   simp only [secC, secOf]
   rw [key _ h0, key _ h1, key _ h2, key _ h3, key _ h4, key _ h5]
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq M] [SampleableType F] in
 theorem valM_qFour (prog : List ((Fin π → KT G) × F)) (l : Fin n) (Φ : F) :
     valM (NB := NB) (M := M) prog (qFour l Φ) = q1 (fwd (qFour l Φ)) := rfl
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
+  [SampleableType F] in
 theorem nocoin_hq5_bind {β : Type} (x : D5 n π F G M) (k : F → OracleComp (RS5 n π F G M) β)
     (hk : ∀ v, (k v).IsQueryBoundP (fun t => t.isLeft = true) 0) :
     (hq5 x >>= k).IsQueryBoundP (fun t => t.isLeft = true) 0 := by
@@ -552,7 +590,8 @@ theorem nocoin_allM {ι : Type} {spec : OracleSpec ι} {α : Type} (P : ι → P
 
 theorem exact_prep3 (s : St1 n π NB F G M × C1 n π NB F G M) (hs : Inv12 s)
     (g : Fin n → Fin π → Sec F) (i : Fin n) (LJ : Fin n → (Fin π → PT G) × (Fin π → F × F)) :
-    (fun z => (z.1, h12 z.2 g)) <$> (implG1 S e (NB := NB) sh Y (.inl (.inr (.prep3 i LJ)))).run s =ᵈ
+    (fun z => (z.1, h12 z.2 g)) <$>
+        (implG1 S e (NB := NB) sh Y (.inl (.inr (.prep3 i LJ)))).run s =ᵈ
       (impl2 S e NB sh Y (.inl (.inr (.prep3 i LJ)))).run (h12 s g) := by
   have hpend : ∀ i, (toSt5 s.1 s.2 g).pend i = (s.1.pend i).map fun p =>
       ⟨π * p.b, if p.Φ = none then g i else secC s.2 i p.b p.Ks, p.Kh, p.Φ, p.Ks⟩ := fun _ => rfl
@@ -633,10 +672,11 @@ theorem exact_prep3 (s : St1 n π NB F G M × C1 n π NB F G M) (hs : Inv12 s)
 omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
   [SampleableType F] in
 /-- Overwriting one coordinate of a uniform vector with a fresh draw keeps it uniform. -/
-theorem unif_update {X β : Type} [SampleableType X] [Fintype X] (i : Fin n)
+theorem unif_update {X β : Type} [SampleableType X] [Finite X] (i : Fin n)
     [SampleableType (Fin n → X)] (k : (Fin n → X) → ProbComp β) :
     (($ᵗ (Fin n → X) : ProbComp _) >>= fun g => ($ᵗ X : ProbComp X) >>= fun x =>
       k (Function.update g i x)) =ᵈ (($ᵗ (Fin n → X) : ProbComp _) >>= k) := by
+  have := Fintype.ofFinite X
   have hb : Function.Bijective (fun p : (Fin n → X) × X => (Function.update p.1 i p.2, p.1 i)) := by
     refine Function.bijective_iff_has_inverse.2 ⟨fun q => (Function.update q.1 i q.2, q.1 i),
       fun p => ?_, fun q => ?_⟩
@@ -651,9 +691,12 @@ theorem unif_update {X β : Type} [SampleableType X] [Fintype X] (i : Fin n)
 
 /-! ## Round 1 -/
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
+  [SampleableType F] in
 theorem kPt_ne_fwd (i : Fin n) (b : Fin NB) (x : D5 n π F G M) :
     (kPt i b : D1 n π NB F G M) ≠ fwd x := by simp [kPt, fwd]
 
+omit [AddCommGroup G] [Module F G] [SampleableType F] in
 theorem secC_cacheQuery_kPt (c : C1 n π NB F G M) (i : Fin n) (b : Fin NB) (u : F) :
     secC (c.cacheQuery (kPt i b) u) = secC c := by
   funext i' b' Ks k
@@ -665,17 +708,19 @@ theorem secC_cacheQuery_kPt (c : C1 n π NB F G M) (i : Fin n) (b : Fin NB) (u :
     QueryCache.cacheQuery_of_ne _ _ (by simp [kPt, oPt]),
     QueryCache.cacheQuery_of_ne _ _ (by simp [kPt, oPt])]
 
+omit [Field F] [AddCommGroup G] [Module F G] [SampleableType F] in
 theorem c5of_cacheQuery_kPt (c : C1 n π NB F G M) (i : Fin n) (b : Fin NB) (u : F) :
     c5of (c.cacheQuery (kPt i b) u) = c5of c := by
   ext x : 1
   simp only [c5of, QueryCache.ofFn_apply]
   rw [QueryCache.cacheQuery_of_ne _ _ (kPt_ne_fwd i b x).symm]
 
-theorem step12_prep1 [Fintype F] (hπ : 0 < π) (s : St1 n π NB F G M × C1 n π NB F G M) (hs : Inv12 s)
+theorem step12_prep1 [Finite F] (hπ : 0 < π) (s : St1 n π NB F G M × C1 n π NB F G M) (hs : Inv12 s)
     (i : Fin n) :
     ((implG1 S e (NB := NB) sh Y (.inl (.inr (.prep1 i)))).run s >>= fun z =>
         fill12 z.2 >>= fun s' => pure (z.1, s')) =ᵈ
       (fill12 s >>= fun s' => (impl2 S e NB sh Y (.inl (.inr (.prep1 i)))).run s') := by
+  have := Fintype.ofFinite F
   unfold fill12
   simp only [bind_map_left]
   change ((run1 (prep1O e (π := π) (G := G) (M := M) i)) s >>= _) =ᵈ
@@ -693,7 +738,7 @@ theorem step12_prep1 [Fintype F] (hπ : 0 < π) (s : St1 n π NB F G M × C1 n �
     have hrun : (run1 (prep1O e (π := π) (G := G) (M := M) i)) s =
         ($ᵗ F : ProbComp F) >>= fun u => pure (some u, (post u, s.2.cacheQuery (kPt i b) u)) := by
       unfold run1 prep1O
-      rw [dif_pos hc]
+      rw [dite_eq_left hc]
       simp only [simulateQ_bind, StateT.run_bind, q1, simulateQ_spec_query, simulateQ_pure,
         StateT.run_pure]
       rw [randomOracle.run_eq, hfresh]
@@ -737,13 +782,13 @@ theorem step12_prep1 [Fintype F] (hπ : 0 < π) (s : St1 n π NB F G M × C1 n �
       exact Nat.lt_of_mul_lt_mul_left h.2.2
     have hrun : (run1 (prep1O e (π := π) (G := G) (M := M) i)) s = pure (none, s) := by
       unfold run1 prep1O
-      rw [dif_neg hc]
+      rw [dite_eq_right hc]
       simp
     rw [hrun]
     simp only [pure_bind]
     refine EvalDistEq.bind_right _ fun g => ?_
     unfold prep1G2
-    rw [if_neg (hc2 g)]
+    rw [ite_eq_right (hc2 g)]
 
 /-! ## Fresh secrets -/
 
@@ -760,12 +805,15 @@ def wrL (c : C1 n π NB F G M) (i : Fin n) (b : Fin NB) (Ks : Fin n → F) :
   | a :: L, v :: vs => wrL (wr1 c i b Ks a v) i b Ks L vs
   | _, _ => c
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
+  [SampleableType F] in
 theorem pts_ne (i : Fin n) (b : Fin NB) (Ks : Fin n → F) (k : Fin π) :
     (dePt i b Ks k 0 : D1 n π NB F G M) ≠ dePt i b Ks k 1 ∧
     ∀ c4 : Fin 4, (oPt i b Ks k c4 : D1 n π NB F G M) ≠ dePt i b Ks k 0 ∧
       (oPt i b Ks k c4 : D1 n π NB F G M) ≠ dePt i b Ks k 1 := by
   refine ⟨by simp [dePt], fun c4 => ⟨by simp [oPt, dePt], by simp [oPt, dePt]⟩⟩
 
+omit [Field F] [AddCommGroup G] [Module F G] in
 /-- Six fresh queries are one uniform tuple. -/
 theorem one_fresh {β : Type} (c : C1 n π NB F G M) (i : Fin n) (b : Fin NB) (Ks : Fin n → F)
     (k : Fin π) (hf : ∀ c2 c4, c (dePt i b Ks k c2) = none ∧ c (oPt i b Ks k c4) = none)
@@ -798,26 +846,27 @@ theorem one_fresh {β : Type} (c : C1 n π NB F G M) (i : Fin n) (b : Fin NB) (K
     QueryCache.cacheQuery_of_ne _ _ (by simp [dePt, oPt]), h2]
   simp only [bind_assoc, pure_bind]
   refine bind_congr fun a => ?_
-  rw [randomOracle.run_eq, QueryCache.cacheQuery_of_ne _ _ (by simp [dePt, oPt]),
+  rw [randomOracle.run_eq, QueryCache.cacheQuery_of_ne _ _ (by simp [oPt]),
     QueryCache.cacheQuery_of_ne _ _ (by simp [dePt, oPt]),
     QueryCache.cacheQuery_of_ne _ _ (by simp [dePt, oPt]), h3]
   simp only [bind_assoc, pure_bind]
   refine bind_congr fun b' => ?_
-  rw [randomOracle.run_eq, QueryCache.cacheQuery_of_ne _ _ (by simp [dePt, oPt]),
-    QueryCache.cacheQuery_of_ne _ _ (by simp [dePt, oPt]),
+  rw [randomOracle.run_eq, QueryCache.cacheQuery_of_ne _ _ (by simp [oPt]),
+    QueryCache.cacheQuery_of_ne _ _ (by simp [oPt]),
     QueryCache.cacheQuery_of_ne _ _ (by simp [dePt, oPt]),
     QueryCache.cacheQuery_of_ne _ _ (by simp [dePt, oPt]), h4]
   simp only [bind_assoc, pure_bind]
   refine bind_congr fun ka => ?_
-  rw [randomOracle.run_eq, QueryCache.cacheQuery_of_ne _ _ (by simp [dePt, oPt]),
-    QueryCache.cacheQuery_of_ne _ _ (by simp [dePt, oPt]),
-    QueryCache.cacheQuery_of_ne _ _ (by simp [dePt, oPt]),
+  rw [randomOracle.run_eq, QueryCache.cacheQuery_of_ne _ _ (by simp [oPt]),
+    QueryCache.cacheQuery_of_ne _ _ (by simp [oPt]),
+    QueryCache.cacheQuery_of_ne _ _ (by simp [oPt]),
     QueryCache.cacheQuery_of_ne _ _ (by simp [dePt, oPt]),
     QueryCache.cacheQuery_of_ne _ _ (by simp [dePt, oPt]), h5]
   simp only [bind_assoc, pure_bind]
   refine bind_congr fun kb => ?_
   rfl
 
+omit [Field F] [AddCommGroup G] [Module F G] [SampleableType F] in
 theorem wr1_other (c : C1 n π NB F G M) (i : Fin n) (b : Fin NB) (Ks : Fin n → F) (k : Fin π)
     (v : Sec F) (x : D1 n π NB F G M)
     (hx : ∀ c2 c4, x ≠ dePt i b Ks k c2 ∧ x ≠ oPt i b Ks k c4) : wr1 c i b Ks k v x = c x := by
@@ -826,6 +875,7 @@ theorem wr1_other (c : C1 n π NB F G M) (i : Fin n) (b : Fin NB) (Ks : Fin n �
     QueryCache.cacheQuery_of_ne _ _ (hx 0 1).2, QueryCache.cacheQuery_of_ne _ _ (hx 0 0).2,
     QueryCache.cacheQuery_of_ne _ _ (hx 1 0).1, QueryCache.cacheQuery_of_ne _ _ (hx 0 0).1]
 
+omit [Field F] [AddCommGroup G] [Module F G] in
 /-- **Fresh queries for a list of tuples are independent uniform tuples.** -/
 theorem mapM_fresh {β : Type} (i : Fin n) (b : Fin NB) (Ks : Fin n → F) :
     ∀ (L : List (Fin π)), L.Nodup → ∀ (c : C1 n π NB F G M),
@@ -878,6 +928,7 @@ theorem mapM_unif_eq {X : Type} [SampleableType X] (L : List (Fin π)) :
     rw [List.mapM_cons, ih]
     rfl
 
+omit [Field F] [DecidableEq F] in
 /-- The tuples of fresh queries over all indices are a uniform vector. -/
 theorem mapM_unif_vec {β : Type} (K : List (Sec F) → ProbComp β) :
     ((List.finRange π).mapM (fun _ => ($ᵗ (Sec F) : ProbComp _)) >>= K) =ᵈ
@@ -887,10 +938,12 @@ theorem mapM_unif_vec {β : Type} (K : List (Sec F) → ProbComp β) :
   simp only [List.ofFn_eq_map]
   exact EvalDistEq.rfl
 
+omit [Field F] [AddCommGroup G] [Module F G] [SampleableType F] in
 theorem wrL_dePt (i : Fin n) (b : Fin NB) (Ks : Fin n → F) (v : Fin π → Sec F) :
     ∀ (L : List (Fin π)), L.Nodup → ∀ (c : C1 n π NB F G M) (k : Fin π) (c2 : Fin 2),
       wrL c i b Ks L (L.map v) (dePt i b Ks k c2) =
-        if k ∈ L then some (if c2 = 0 then (v k).1.1 else (v k).1.2.1) else c (dePt i b Ks k c2) := by
+        if k ∈ L then some (if c2 = 0 then (v k).1.1 else (v k).1.2.1) else
+            c (dePt i b Ks k c2) := by
   intro L
   induction L with
   | nil => intro _ c k c2; simp [wrL]
@@ -901,23 +954,24 @@ theorem wrL_dePt (i : Fin n) (b : Fin NB) (Ks : Fin n → F) (v : Fin π → Sec
     rw [ih hnd.2]
     by_cases hk : k ∈ L
     · simp [hk]
-    · simp only [hk, if_false, List.mem_cons, or_false]
+    · simp only [hk, ite_false, List.mem_cons, or_false]
       by_cases hka : k = a
       · subst hka
-        simp only [if_true]
+        simp only [ite_true]
         unfold wr1
         rw [QueryCache.cacheQuery_of_ne _ _ (by simp [dePt, oPt]),
           QueryCache.cacheQuery_of_ne _ _ (by simp [dePt, oPt]),
           QueryCache.cacheQuery_of_ne _ _ (by simp [dePt, oPt]),
           QueryCache.cacheQuery_of_ne _ _ (by simp [dePt, oPt])]
         fin_cases c2
-        · simp only [Fin.zero_eta, Fin.isValue, if_true]
+        · simp only [Fin.zero_eta, Fin.isValue, ite_true]
           rw [QueryCache.cacheQuery_of_ne _ _ (by simp [dePt]), QueryCache.cacheQuery_self]
-        · simp only [Fin.mk_one, Fin.isValue, one_ne_zero, if_false]
+        · simp only [Fin.mk_one, Fin.isValue, one_ne_zero, ite_false]
           rw [QueryCache.cacheQuery_self]
-      · simp only [hka, if_false]
+      · simp only [hka, ite_false]
         exact wr1_other _ _ _ _ _ _ _ fun c2' c4' => ⟨by simp [dePt, hka], by simp [dePt, oPt]⟩
 
+omit [Field F] [AddCommGroup G] [Module F G] [SampleableType F] in
 theorem wrL_oPt (i : Fin n) (b : Fin NB) (Ks : Fin n → F) (v : Fin π → Sec F) :
     ∀ (L : List (Fin π)), L.Nodup → ∀ (c : C1 n π NB F G M) (k : Fin π) (c4 : Fin 4),
       wrL c i b Ks L (L.map v) (oPt i b Ks k c4) =
@@ -933,30 +987,31 @@ theorem wrL_oPt (i : Fin n) (b : Fin NB) (Ks : Fin n → F) (v : Fin π → Sec 
     rw [ih hnd.2]
     by_cases hk : k ∈ L
     · simp [hk]
-    · simp only [hk, if_false, List.mem_cons, or_false]
+    · simp only [hk, ite_false, List.mem_cons, or_false]
       by_cases hka : k = a
       · subst hka
-        simp only [if_true]
+        simp only [ite_true]
         unfold wr1
         fin_cases c4
-        · simp only [Fin.zero_eta, Fin.isValue, if_true]
+        · simp only [Fin.zero_eta, Fin.isValue, ite_true]
           rw [QueryCache.cacheQuery_of_ne _ _ (by simp [oPt]),
             QueryCache.cacheQuery_of_ne _ _ (by simp [oPt]),
             QueryCache.cacheQuery_of_ne _ _ (by simp [oPt]), QueryCache.cacheQuery_self]
-        · simp only [Fin.mk_one, Fin.isValue, one_ne_zero, if_false, if_true]
+        · simp only [Fin.mk_one, Fin.isValue, one_ne_zero, ite_false, ite_true]
           rw [QueryCache.cacheQuery_of_ne _ _ (by simp [oPt]),
             QueryCache.cacheQuery_of_ne _ _ (by simp [oPt]), QueryCache.cacheQuery_self]
-        · simp only [Fin.reduceFinMk, Fin.isValue, if_false]
-          simp only [show (2 : Fin 4) ≠ 0 by decide, show (2 : Fin 4) ≠ 1 by decide, if_false,
-            if_true]
+        · simp only [Fin.reduceFinMk, Fin.isValue]
+          simp only [show (2 : Fin 4) ≠ 0 by decide, show (2 : Fin 4) ≠ 1 by decide, ite_false,
+            ite_true]
           rw [QueryCache.cacheQuery_of_ne _ _ (by simp [oPt]), QueryCache.cacheQuery_self]
         · simp only [Fin.reduceFinMk, Fin.isValue]
           simp only [show (3 : Fin 4) ≠ 0 by decide, show (3 : Fin 4) ≠ 1 by decide,
-            show (3 : Fin 4) ≠ 2 by decide, if_false]
+            show (3 : Fin 4) ≠ 2 by decide, ite_false]
           rw [QueryCache.cacheQuery_self]
-      · simp only [hka, if_false]
+      · simp only [hka, ite_false]
         exact wr1_other _ _ _ _ _ _ _ fun c2' c4' => ⟨by simp [dePt, oPt], by simp [oPt, hka]⟩
 
+omit [Field F] [AddCommGroup G] [Module F G] [SampleableType F] in
 theorem wrL_other (i : Fin n) (b : Fin NB) (Ks : Fin n → F) (x : D1 n π NB F G M)
     (hx : ∀ k c2 c4, x ≠ dePt i b Ks k c2 ∧ x ≠ oPt i b Ks k c4) :
     ∀ (L : List (Fin π)) (vs : List (Sec F)) (c : C1 n π NB F G M), wrL c i b Ks L vs x = c x := by
@@ -976,6 +1031,7 @@ def wrB (c : C1 n π NB F G M) (i : Fin n) (b : Fin NB) (Ks : Fin n → F) (v : 
     C1 n π NB F G M :=
   wrL c i b Ks (List.finRange π) ((List.finRange π).map v)
 
+omit [AddCommGroup G] [Module F G] [SampleableType F] in
 theorem secC_wrB (c : C1 n π NB F G M) (i : Fin n) (b : Fin NB) (Ks : Fin n → F)
     (v : Fin π → Sec F) : secC (wrB c i b Ks v) i b Ks = v := by
   funext k
@@ -985,21 +1041,25 @@ theorem secC_wrB (c : C1 n π NB F G M) (i : Fin n) (b : Fin NB) (Ks : Fin n →
     wrL_oPt i b Ks v _ (List.nodup_finRange π), wrL_oPt i b Ks v _ (List.nodup_finRange π)]
   simp
 
+omit [Field F] [AddCommGroup G] [Module F G] [SampleableType F] in
 theorem wrB_other (c : C1 n π NB F G M) (i : Fin n) (b : Fin NB) (Ks : Fin n → F)
     (v : Fin π → Sec F) (x : D1 n π NB F G M)
     (hx : ∀ k c2 c4, x ≠ dePt i b Ks k c2 ∧ x ≠ oPt i b Ks k c4) : wrB c i b Ks v x = c x :=
   wrL_other i b Ks x hx _ _ c
 
+omit [Field F] [AddCommGroup G] [Module F G] [SampleableType F] in
 theorem c5of_wrB (c : C1 n π NB F G M) (i : Fin n) (b : Fin NB) (Ks : Fin n → F)
     (v : Fin π → Sec F) : c5of (wrB c i b Ks v) = c5of c := by
   ext x : 1
   simp only [c5of, QueryCache.ofFn_apply]
   exact wrB_other c i b Ks v _ fun k c2 c4 => ⟨by simp [fwd, dePt], by simp [fwd, oPt]⟩
 
+omit [AddCommGroup G] [Module F G] [SampleableType F] in
 theorem secC_wrB_other (c : C1 n π NB F G M) (i : Fin n) (b : Fin NB) (Ks : Fin n → F)
     (v : Fin π → Sec F) (i' : Fin n) (b' : Fin NB) (Ks' : Fin n → F)
     (h : (i', b', Ks') ≠ (i, b, Ks)) : secC (wrB c i b Ks v) i' b' Ks' = secC c i' b' Ks' := by
-  have hx : ∀ (k' : Fin π) (y : D1 n π NB F G M), (y = dePt i' b' Ks' k' 0 ∨ y = dePt i' b' Ks' k' 1 ∨
+  have hx : ∀ (k' : Fin π) (y : D1 n π NB F G M),
+      (y = dePt i' b' Ks' k' 0 ∨ y = dePt i' b' Ks' k' 1 ∨
       y = oPt i' b' Ks' k' 0 ∨ y = oPt i' b' Ks' k' 1 ∨ y = oPt i' b' Ks' k' 2 ∨
       y = oPt i' b' Ks' k' 3) → wrB c i b Ks v y = c y := by
     intro k' y hy
@@ -1013,6 +1073,7 @@ theorem secC_wrB_other (c : C1 n π NB F G M) (i : Fin n) (b : Fin NB) (Ks : Fin
     hx k' _ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))),
     hx k' _ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl)))))]
 
+omit [Field F] [AddCommGroup G] [Module F G] in
 /-- **Fresh secrets of a batch are a uniform vector.** -/
 theorem secM_fresh {β : Type} (c : C1 n π NB F G M) (i : Fin n) (b : Fin NB) (Ks : Fin n → F)
     (hf : ∀ x ∈ hsPts (M := M) (G := G) i b Ks, c x = none)
@@ -1039,7 +1100,8 @@ theorem secM_fresh {β : Type} (c : C1 n π NB F G M) (i : Fin n) (b : Fin NB) (
 /-! ## Round 2 -/
 
 /-- G1's round-2 program on game points once the batch secrets `v` are known. -/
-def p5of (st : St1 n π NB F G M) (i : Fin n) (p : Pend1 n π NB F) (Ks : Fin n → F) (v : Fin π → Sec F) :
+def p5of (st : St1 n π NB F G M) (i : Fin n) (p : Pend1 n π NB F) (Ks : Fin n → F)
+    (v : Fin π → Sec F) :
     OracleComp (RS5 n π F G M)
       (Option ((Fin π → PT G) × (Fin π → F × F)) × St1 n π NB F G M) := do
   let Φ ← hq5 (qPhi (Function.update Ks i p.Kh))
@@ -1047,12 +1109,16 @@ def p5of (st : St1 n π NB F G M) (i : Fin n) (p : Pend1 n π NB F) (Ks : Fin n 
   pure (some (fun k => pub5 S (v k).1,
       fun k => ((v k).2.1 + (v k).1.2.2.1 * c, (v k).2.2 + (v k).1.2.2.2 * c)),
     { st with
-      pend := Function.update st.pend i (some { p with Φ := some Φ, Ks := Function.update Ks i p.Kh })
+      pend :=
+          Function.update st.pend i (some { p with Φ := some Φ, Ks := Function.update Ks i p.Kh })
       prog := st.prog ++ [(batch5 S v, p.Kh)] })
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq M] [Field F] [AddCommGroup G] [Module F G]
+  [SampleableType F] in
 theorem slot_tag_ne (s : St1 n π NB F G M × C1 n π NB F G M) (hs : Inv12 s) (i : Fin n)
     (p : Pend1 n π NB F) (hp : s.1.pend i = some p) (hΦ : p.Φ = none) (sl : Slot1 n π NB F G)
     (hsl : sl ∈ s.1.slots i) : sl.tag.1 ≠ p.b := by
+  classical
   intro h
   obtain ⟨h0, -⟩ := mem_hsPts (M := M) (G := G) i sl.tag.1 sl.tag.2.1 sl.tag.2.2
   have h1 := hs.cs i sl hsl _ h0
@@ -1060,11 +1126,13 @@ theorem slot_tag_ne (s : St1 n π NB F G M × C1 n π NB F G M) (hs : Inv12 s) (
   rw [h2] at h1
   simp at h1
 
+omit [SampleableType F] in
 theorem toSt5_prep2 (st : St1 n π NB F G M) (c : C1 n π NB F G M) (hs : Inv12 (st, c)) (i : Fin n)
     (p : Pend1 n π NB F) (hp : st.pend i = some p) (hΦ : p.Φ = none) (Ks : Fin n → F)
     (v : Fin π → Sec F) (g : Fin n → Fin π → Sec F) (Φ : F) :
     toSt5 { st with
-      pend := Function.update st.pend i (some { p with Φ := some Φ, Ks := Function.update Ks i p.Kh })
+      pend :=
+          Function.update st.pend i (some { p with Φ := some Φ, Ks := Function.update Ks i p.Kh })
       prog := st.prog ++ [(batch5 S v, p.Kh)] }
       (wrB c i p.b (Function.update Ks i p.Kh) v) g =
     { toSt5 st c (Function.update g i v) with
@@ -1090,6 +1158,7 @@ theorem toSt5_prep2 (st : St1 n π NB F G M) (c : C1 n π NB F G M) (hs : Inv12 
         intro h; exact absurd h (slot_tag_ne (st, c) hs l p hp hΦ sl hsl))]
     · rw [secC_wrB_other _ _ _ _ _ _ _ _ (by simp [hl])]
 
+omit [SampleableType F] in
 theorem prep2G_toSt5 (st : St1 n π NB F G M) (c : C1 n π NB F G M) (hs : Inv12 (st, c)) (i : Fin n)
     (p : Pend1 n π NB F) (hp : st.pend i = some p) (hΦ : p.Φ = none) (Ks : Fin n → F)
     (v : Fin π → Sec F) (g : Fin n → Fin π → Sec F) :
@@ -1100,32 +1169,36 @@ theorem prep2G_toSt5 (st : St1 n π NB F G M) (c : C1 n π NB F G M) (hs : Inv12
     simp [toSt5, hp, hΦ]
   unfold prep2G p5of
   rw [hpi]
-  simp only [if_true, map_bind, map_pure]
+  simp only [ite_true, map_bind, map_pure]
   refine bind_congr fun Φ => bind_congr fun c' => ?_
   rw [toSt5_prep2 S st c hs i p hp hΦ Ks v g Φ]
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq M] [SampleableType F] in
 theorem newProg_toSt5 (st : St1 n π NB F G M) (c : C1 n π NB F G M) (i : Fin n)
     (p : Pend1 n π NB F) (hp : st.pend i = some p) (hΦ : p.Φ = none)
     (v : Fin π → Sec F) (g : Fin n → Fin π → Sec F) :
     newProg S (toSt5 st c (Function.update g i v)) i = [(batch5 S v, p.Kh)] := by
   simp [newProg, toSt5, hp, hΦ]
 
+omit [DecidableEq F] [DecidableEq M] [SampleableType F] in
 theorem prep2O_pending (st : St1 n π NB F G M) (i : Fin n) (p : Pend1 n π NB F)
     (hp : st.pend i = some p) (hΦ : p.Φ = none) (Ks : Fin n → F) :
     prep2O S i Ks st = secM i p.b (Function.update Ks i p.Kh) >>= fun l =>
       simulateQ (tau st.prog) (p5of S st i p Ks (secFn l)) := by
+  classical
   unfold prep2O p5of
   rw [hp]
-  simp only [hΦ, if_true]
+  simp only [hΦ, ite_true]
   refine bind_congr fun l => ?_
   simp only [simulateQ_bind, simulateQ_tau_hq5, simulateQ_pure]
   rfl
 
-theorem step12_prep2 [Fintype F] (s : St1 n π NB F G M × C1 n π NB F G M) (hs : Inv12 s)
+theorem step12_prep2 [Finite F] (s : St1 n π NB F G M × C1 n π NB F G M) (hs : Inv12 s)
     (i : Fin n) (Ks : Fin n → F) :
     ((implG1 S e (NB := NB) sh Y (.inl (.inr (.prep2 i Ks)))).run s >>= fun z =>
         fill12 z.2 >>= fun s' => pure (z.1, s')) =ᵈ
       (fill12 s >>= fun s' => (impl2 S e NB sh Y (.inl (.inr (.prep2 i Ks)))).run s') := by
+  have := Fintype.ofFinite F
   change ((run1 (prep2O S i Ks)) s >>= _) =ᵈ (fill12 s >>= fun s' => prep2G2 S i Ks s')
   by_cases hmain : ∃ p, s.1.pend i = some p ∧ p.Φ = none
   · obtain ⟨p, hp, hΦ⟩ := hmain
@@ -1156,7 +1229,8 @@ theorem step12_prep2 [Fintype F] (s : St1 n π NB F G M × C1 n π NB F G M) (hs
             (w.1.1, (w.1.2.1, w.2, w.1.2.2))) <$> Z)
         (sim_fwd s.1.prog (p5of S s.1 i p Ks v) (by
             unfold p5of
-            exact nocoin_hq5_bind _ _ fun _ => nocoin_hq5_bind _ _ fun _ => isQueryBoundP_pure _ _ _)
+            exact nocoin_hq5_bind _ _ fun _ =>
+              nocoin_hq5_bind _ _ fun _ => isQueryBoundP_pure _ _ _)
           (fun y c => (y.1, (toSt5 y.2 c g, y.2.prog))) (fun a c x u => by simp only [toSt5_cq])
           (wrB s.2 i p.b Ks' v))
       simp only [Functor.map_map, c5of_wrB] at hsim
@@ -1187,7 +1261,7 @@ theorem step12_prep2 [Fintype F] (s : St1 n π NB F G M × C1 n π NB F G M) (hs
     -- assemble
     refine ((hA.bind_left _)).trans ?_
     unfold fill12
-    simp only [bind_assoc, bind_map_left, map_eq_bind_pure_comp, Function.comp_def, pure_bind]
+    simp only [bind_assoc, map_eq_bind_pure_comp, Function.comp_def, pure_bind]
     have e3 : ∀ v, (((simulateQ (H1 n π NB F G M).randomOracle (simulateQ (tau s.1.prog)
         (p5of S s.1 i p Ks v))).run (wrB s.2 i p.b Ks' v)) >>= fun z =>
           ($ᵗ (Fin n → Fin π → Sec F) : ProbComp _) >>= fun g =>
@@ -1234,9 +1308,12 @@ def offG (x : D1 n π NB F G M) : Prop := isG x = false
 
 instance (x : D1 n π NB F G M) : Decidable (offG x) := inferInstanceAs (Decidable (_ = _))
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
+  [SampleableType F] in
 theorem offG_fwd (y : D5 n π F G M) : ¬ offG (fwd y : D1 n π NB F G M) := by
   simp [offG, isG, fwd]
 
+omit [Field F] [AddCommGroup G] [Module F G] in
 /-- **A run that never asks an uncached point of `U` leaves `U` uncached.** -/
 theorem ro1_frozen (U : D1 n π NB F G M → Prop) [DecidablePred U] {α : Type}
     (p : OracleComp (H1 n π NB F G M) α) :
@@ -1263,7 +1340,8 @@ theorem ro1_frozen (U : D1 n π NB F G M → Prop) [DecidablePred U] {α : Type}
       obtain ⟨u, -, rfl⟩ := hw
       have hUt : ¬ U t := fun h => ht ⟨h, hct⟩
       have hxt : x ≠ t := fun h => hUt (h ▸ hUx)
-      refine ih u (c.cacheQuery t u) ?_ z hz x hUx (by rw [QueryCache.cacheQuery_of_ne _ _ hxt]; exact hx)
+      refine ih u (c.cacheQuery t u) ?_ z hz x hUx
+          (by rw [QueryCache.cacheQuery_of_ne _ _ hxt]; exact hx)
       refine Frost.ROM.isQueryBoundP_mono_pred (fun y hy => ⟨hy.1, ?_⟩) (hp.2 u)
       by_cases hyt : y = t
       · subst hyt; simp at hy
@@ -1273,6 +1351,8 @@ theorem ro1_frozen (U : D1 n π NB F G M → Prop) [DecidablePred U] {α : Type}
       subst hw
       exact ih u c (hp.2 u) z hz x hUx hx
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
+  [SampleableType F] in
 theorem q1_nb (U : D1 n π NB F G M → Prop) [DecidablePred U] (c : C1 n π NB F G M)
     (x : D1 n π NB F G M) (hx : ¬ (U x ∧ c x = none)) {β : Type}
     (k : F → OracleComp (H1 n π NB F G M) β)
@@ -1283,20 +1363,25 @@ theorem q1_nb (U : D1 n π NB F G M → Prop) [DecidablePred U] (c : C1 n π NB 
   simp only [hx, ite_false, not_false_eq_true, true_or, true_and]
   exact hk
 
+omit [DecidableEq F] [DecidableEq M] [Field F] [AddCommGroup G] [Module F G] [SampleableType F] in
 theorem valM_nb (c : C1 n π NB F G M) (prog : List ((Fin π → KT G) × F)) (x : D5 n π F G M)
     {β : Type} (k : F → OracleComp (H1 n π NB F G M) β)
     (hk : ∀ v, (k v).IsQueryBoundP (fun x => offG x ∧ c x = none) 0) :
     (valM (NB := NB) prog x >>= k).IsQueryBoundP (fun x => offG x ∧ c x = none) 0 := by
+  classical
   rw [valM_progv]
   split
   · simpa using hk _
   · exact q1_nb _ c _ (fun h => offG_fwd x h.1) k hk
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq M] [Field F] [AddCommGroup G] [Module F G]
+  [SampleableType F] in
 theorem secQ_nb (c : C1 n π NB F G M) (i : Fin n) (t : Fin NB × (Fin n → F) × Fin π)
     (h : ∀ x ∈ hsPts (M := M) (G := G) i t.1 t.2.1, (c x).isSome) {β : Type}
     (k : F × F × F × F → OracleComp (H1 n π NB F G M) β)
     (hk : ∀ v, (k v).IsQueryBoundP (fun x => offG x ∧ c x = none) 0) :
     (secQ i t >>= k).IsQueryBoundP (fun x => offG x ∧ c x = none) 0 := by
+  classical
   obtain ⟨h0, h1, h2, h3, -, -⟩ := mem_hsPts (M := M) (G := G) i t.1 t.2.1 t.2.2
   have hn : ∀ x ∈ hsPts (M := M) (G := G) i t.1 t.2.1, ¬ (offG x ∧ c x = none) := by
     intro x hx hh
@@ -1308,6 +1393,8 @@ theorem secQ_nb (c : C1 n π NB F G M) (i : Fin n) (t : Fin NB × (Fin n → F) 
   exact q1_nb _ c _ (hn _ h0) _ fun _ => q1_nb _ c _ (hn _ h1) _ fun _ =>
     q1_nb _ c _ (hn _ h2) _ fun _ => q1_nb _ c _ (hn _ h3) _ fun _ => hk _
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
+  [SampleableType F] in
 theorem inv12_same (s : St1 n π NB F G M × C1 n π NB F G M) (hs : Inv12 s)
     (st' : St1 n π NB F G M) (c' : C1 n π NB F G M)
     (h1 : st'.nxt = s.1.nxt) (h2 : st'.pend = s.1.pend) (h3 : st'.slots = s.1.slots)
@@ -1334,7 +1421,9 @@ theorem inv12_same (s : St1 n π NB F G M × C1 n π NB F G M) (hs : Inv12 s)
   · rw [h3] at hsl; exact hsome _ (hs.cs i sl hsl x hx)
   · rw [h3] at hsl; rw [h1]; exact hs.sb i sl hsl
 
-theorem run1_mem {β : Type} (code : St1 n π NB F G M → OracleComp (H1 n π NB F G M) (β × St1 n π NB F G M))
+omit [Field F] [AddCommGroup G] [Module F G] in
+theorem run1_mem {β : Type}
+    (code : St1 n π NB F G M → OracleComp (H1 n π NB F G M) (β × St1 n π NB F G M))
     (s : St1 n π NB F G M × C1 n π NB F G M) (z : β × (St1 n π NB F G M × C1 n π NB F G M))
     (hz : z ∈ support ((run1 code) s)) :
     ∃ w ∈ support ((simulateQ (H1 n π NB F G M).randomOracle (code s.1)).run s.2),
@@ -1343,12 +1432,14 @@ theorem run1_mem {β : Type} (code : St1 n π NB F G M → OracleComp (H1 n π N
   obtain ⟨w, hw, rfl⟩ := hz
   exact ⟨w, hw, rfl⟩
 
+omit [Field F] [AddCommGroup G] [Module F G] in
 /-- An ordinary step keeps the invariant. -/
 theorem inv12_ord {β : Type}
     (code : St1 n π NB F G M → OracleComp (H1 n π NB F G M) (β × St1 n π NB F G M))
     (s : St1 n π NB F G M × C1 n π NB F G M) (hs : Inv12 s)
     (hq : (code s.1).IsQueryBoundP (fun x => offG x ∧ s.2 x = none) 0)
-    (hst : ∀ y ∈ support (code s.1), y.2.nxt = s.1.nxt ∧ y.2.pend = s.1.pend ∧ y.2.slots = s.1.slots) :
+    (hst : ∀ y ∈ support (code s.1), y.2.nxt = s.1.nxt ∧ y.2.pend = s.1.pend ∧ y.2.slots =
+        s.1.slots) :
     ∀ z ∈ support ((run1 code) s), Inv12 z.2 := by
   intro z hz
   obtain ⟨w, hw, hz2⟩ := run1_mem code s z hz
@@ -1375,7 +1466,8 @@ theorem inv12_fin (s : St1 n π NB F G M × C1 n π NB F G M) (hs : Inv12 s) (mR
     rw [support_map, Set.mem_image] at hy
     obtain ⟨_, -, rfl⟩ := hy; exact ⟨rfl, rfl, rfl⟩
 
-theorem inv12_setOff (s : St1 n π NB F G M × C1 n π NB F G M) (hs : Inv12 s) (Δ : F) (δ : Fin n → F) :
+theorem inv12_setOff (s : St1 n π NB F G M × C1 n π NB F G M) (hs : Inv12 s) (Δ : F)
+    (δ : Fin n → F) :
     ∀ z ∈ support ((implG1 S e (NB := NB) sh Y (.inl (.inr (.setOff Δ δ)))).run s), Inv12 z.2 := by
   refine inv12_ord (fun st => pure ((), setOff1 st Δ δ)) s hs (isQueryBoundP_pure _ _ _) ?_
   intro y hy
@@ -1411,7 +1503,8 @@ theorem inv12_sign1 (s : St1 n π NB F G M × C1 n π NB F G M) (hs : Inv12 s) (
 
 theorem inv12_sign2 (s : St1 n π NB F G M × C1 n π NB F G M) (hs : Inv12 s) (i : Fin n) (j : ℕ)
     (ρs : Fin n → F) :
-    ∀ z ∈ support ((implG1 S e (NB := NB) sh Y (.inl (.inr (.sign2 i j ρs)))).run s), Inv12 z.2 := by
+    ∀ z ∈ support ((implG1 S e (NB := NB) sh Y (.inl (.inr (.sign2 i j ρs)))).run s),
+        Inv12 z.2 := by
   refine inv12_ord (sign2O S sh Y i j ρs) s hs ?_ ?_
   · unfold sign2O
     split
@@ -1430,11 +1523,14 @@ theorem inv12_sign2 (s : St1 n π NB F G M × C1 n π NB F G M) (hs : Inv12 s) (
       · simp only [support_pure, Set.mem_singleton_iff] at hy; subst hy; exact ⟨rfl, rfl, rfl⟩
     · simp only [support_pure, Set.mem_singleton_iff] at hy; subst hy; exact ⟨rfl, rfl, rfl⟩
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq M] [Field F] [AddCommGroup G] [Module F G]
+  [SampleableType F] in
 theorem secM_nb (c : C1 n π NB F G M) (i : Fin n) (b : Fin NB) (Ks : Fin n → F)
     (h : ∀ x ∈ hsPts (M := M) (G := G) i b Ks, (c x).isSome) {β : Type}
     (k : List (Sec F) → OracleComp (H1 n π NB F G M) β)
     (hk : ∀ v, (k v).IsQueryBoundP (fun x => offG x ∧ c x = none) 0) :
     (secM i b Ks >>= k).IsQueryBoundP (fun x => offG x ∧ c x = none) 0 := by
+  classical
   have hn : ∀ x ∈ hsPts (M := M) (G := G) i b Ks, ¬ (offG x ∧ c x = none) := by
     intro x hx hh
     have := h x hx
@@ -1464,7 +1560,9 @@ theorem secM_nb (c : C1 n π NB F G M) (i : Fin n) (b : Fin NB) (Ks : Fin n → 
       q1_nb _ c _ (hn _ h2) _ fun _ => q1_nb _ c _ (hn _ h3) _ fun _ =>
       q1_nb _ c _ (hn _ h4) _ fun _ => q1_nb _ c _ (hn _ h5) _ fun _ => ih _ fun _ => hk _
 
-theorem allM_nb (c : C1 n π NB F G M) (prog : List ((Fin π → KT G) × F)) (l : List (Fin n))
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
+  [SampleableType F] in
+theorem allM_nb (c : C1 n π NB F G M) (l : List (Fin n))
     (f : Fin n → OracleComp (H1 n π NB F G M) Bool)
     (hf : ∀ a, (f a).IsQueryBoundP (fun x => offG x ∧ c x = none) 0) :
     (l.allM f).IsQueryBoundP (fun x => offG x ∧ c x = none) 0 :=
@@ -1480,7 +1578,8 @@ theorem inv12_prep3 (s : St1 n π NB F G M × C1 n π NB F G M) (hs : Inv12 s) (
   rcases hp : s.1.pend i with _ | p
   · have hw1 : w.1.2 = s.1 := by
       have := mem_support_run_fst _ _ _ w hw
-      simp [prep3O, hp] at this
+      simp only [add_apply_inl, add_apply_inr, prep3O, hp, MonadAttach.support_pure,
+          Set.mem_singleton_iff] at this
       rw [this]
     rw [hw1]
     exact inv12_same s hs s.1 w.2 rfl rfl rfl (ro1_keeps _ s.2 w hw) (fun x hx hn =>
@@ -1488,7 +1587,8 @@ theorem inv12_prep3 (s : St1 n π NB F G M × C1 n π NB F G M) (hs : Inv12 s) (
   · rcases hΦ : p.Φ with _ | Φ
     · have hw1 : w.1.2 = s.1 := by
         have := mem_support_run_fst _ _ _ w hw
-        simp [prep3O, hp, hΦ] at this
+        simp only [add_apply_inl, add_apply_inr, prep3O, hp, hΦ, MonadAttach.support_pure,
+            Set.mem_singleton_iff] at this
         rw [this]
       rw [hw1]
       exact inv12_same s hs s.1 w.2 rfl rfl rfl (ro1_keeps _ s.2 w hw) (fun x hx hn =>
@@ -1496,7 +1596,7 @@ theorem inv12_prep3 (s : St1 n π NB F G M × C1 n π NB F G M) (hs : Inv12 s) (
     · have hcp := hs.cp i p hp (by simp [hΦ])
       have hq : (prep3O S i LJ s.1).IsQueryBoundP (fun x => offG x ∧ s.2 x = none) 0 := by
         simp only [prep3O, hp, hΦ]
-        refine isQueryBoundP_bind (m := 0) (allM_nb s.2 s.1.prog _ _ fun l =>
+        refine isQueryBoundP_bind (m := 0) (allM_nb s.2 _ _ fun l =>
           q1_nb _ s.2 _ (fun h => offG_fwd _ h.1) _ fun _ =>
           valM_nb s.2 s.1.prog _ _ fun _ => isQueryBoundP_pure _ _ _) fun ok _ => ?_
         exact secM_nb s.2 i p.b p.Ks hcp _ fun _ => isQueryBoundP_pure _ _ _
@@ -1566,6 +1666,8 @@ theorem inv12_prep3 (s : St1 n π NB F G M × C1 n π NB F G M) (hs : Inv12 s) (
           · rw [Function.update_of_ne hl] at hsl'; exact hs.sb l sl' hsl'
         · exact hs.sb l sl' hsl'
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
+  [SampleableType F] in
 theorem hsPts_ne_kPt (i i' : Fin n) (b b' : Fin NB) (Ks : Fin n → F) :
     ∀ x ∈ hsPts (M := M) (G := G) (π := π) i b Ks, x ≠ kPt i' b' := by
   intro x hx
@@ -1587,7 +1689,7 @@ theorem inv12_prep1 (s : St1 n π NB F G M × C1 n π NB F G M) (hs : Inv12 s) (
           pend := Function.update s.1.pend i (some ⟨b, u, none, fun _ => 0⟩) },
           s.2.cacheQuery (kPt i b) u)) := by
       unfold run1 prep1O
-      rw [dif_pos hc]
+      rw [dite_eq_left hc]
       simp only [simulateQ_bind, StateT.run_bind, q1, simulateQ_spec_query, simulateQ_pure,
         StateT.run_pure]
       rw [randomOracle.run_eq, hfresh]
@@ -1661,19 +1763,25 @@ theorem inv12_prep1 (s : St1 n π NB F G M × C1 n π NB F G M) (hs : Inv12 s) (
       · rw [Function.update_of_ne hl]; exact this
   · have hrun : (run1 (prep1O e (π := π) (G := G) (M := M) i)) s = pure (none, s) := by
       unfold run1 prep1O
-      rw [dif_neg hc]
+      rw [dite_eq_right hc]
       simp
     rw [hrun] at hz
     simp only [support_pure, Set.mem_singleton_iff] at hz
     subst hz; exact hs
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq M] [Field F] [AddCommGroup G] [Module F G]
+  [SampleableType F] in
 theorem mem_hsPts_de (i : Fin n) (b : Fin NB) (Ks : Fin n → F) (k : Fin π) (c2 : Fin 2) :
     dePt i b Ks k c2 ∈ hsPts (M := M) (G := G) i b Ks := by
+  classical
   obtain ⟨h0, h1, -⟩ := mem_hsPts (M := M) (G := G) i b Ks k
   rcases Fin.exists_fin_two.mp ⟨c2, rfl⟩ with h | h <;> subst h <;> assumption
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq M] [Field F] [AddCommGroup G] [Module F G]
+  [SampleableType F] in
 theorem mem_hsPts_o (i : Fin n) (b : Fin NB) (Ks : Fin n → F) (k : Fin π) (c4 : Fin 4) :
     oPt i b Ks k c4 ∈ hsPts (M := M) (G := G) i b Ks := by
+  classical
   obtain ⟨-, -, h2, h3, h4, h5⟩ := mem_hsPts (M := M) (G := G) i b Ks k
   match c4 with
   | 0 => exact h2
@@ -1782,7 +1890,11 @@ theorem inv12_prep2 (s : St1 n π NB F G M × C1 n π NB F G M) (hs : Inv12 s) (
         first
           | (simp at h)
           | (simp at h')
-          | (simp only [dePt, oPt, Sum.inr.injEq, Sum.inl.injEq, Prod.mk.injEq, reduceCtorEq] at h' <;>
+          | (simp only [dePt, oPt, Sum.inr.injEq, Sum.inl.injEq, Prod.mk.injEq, reduceCtorEq]
+               at h'
+             done)
+          | (simp only [dePt, oPt, Sum.inr.injEq, Sum.inl.injEq, Prod.mk.injEq]
+               at h'
              rcases hne with hne | hne <;> first | exact hne h'.1 | exact hne h'.2.1.symm)
     refine ⟨fun l b hb => ?_, fun l b Ks'' hb x hx => ?_, fun l q hq' => ?_,
       fun l q hq' hΦ' x hx => ?_, fun l sl hsl x hx => hsome _ (hs.cs l sl hsl x hx),

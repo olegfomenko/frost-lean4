@@ -56,6 +56,7 @@ def progStep {α : Type} (p : HState d π F G M →
   let z ← (simulateQ (OracleSpec.romImpl (HSpec d π F G Ctx M)) (p st.1.2)).run st.1.1
   pure (z.1.1, ((z.2, z.1.2), st.2))
 
+omit [Field F] [AddCommGroup G] [Module F G] in
 /-- The early fill commutes with every step of the form `progStep`. -/
 theorem fillEarly_progStep {α : Type} (p : HState d π F G M →
       OracleComp (RSpec d π F G Ctx M) (α × HState d π F G M))
@@ -187,21 +188,24 @@ theorem queryPts_run_isSome (xs : List (HDom d π F G Ctx M))
     tauto
 
 
-omit [Field F] [AddCommGroup G] [Module F G] in
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq Ctx]
+  [DecidableEq M] [SampleableType F] in
 theorem queryPts_append (xs ys : List (HDom d π F G Ctx M)) :
     queryPts (xs ++ ys) = (queryPts xs >>= fun _ => queryPts ys) := by
   induction xs with
   | nil => simp [queryPts]
   | cons x xs ih => simp [queryPts, ih]
 
-omit [Field F] [AddCommGroup G] [Module F G] in
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq Ctx]
+  [DecidableEq M] [SampleableType F] in
 theorem progPts_snoc (gh : Ghost d π F G Ctx M) (x : HDom d π F G Ctx M) (b : Bool)
     (bad : Bool) :
     progPts (⟨gh.ses ++ [⟨x, b⟩], bad⟩ : Ghost d π F G Ctx M) =
       progPts gh ++ (if b then [x] else []) := by
   cases b <;> simp [progPts]
 
-omit [Field F] [AddCommGroup G] [Module F G] in
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq Ctx]
+  [DecidableEq M] [SampleableType F] in
 theorem collides_iff (c : (HSpec d π F G Ctx M).QueryCache) (gh : Ghost d π F G Ctx M)
     (x : HDom d π F G Ctx M) : Collides c gh x ↔ (c x).isSome ∨ x ∈ progPts gh := by
   unfold Collides progPts

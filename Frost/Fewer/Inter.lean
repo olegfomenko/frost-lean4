@@ -380,7 +380,8 @@ theorem tk_congrI {ks₁ ks₂ : Fin n → Fin K → F × F} {i : Fin n} (h : ks
 omit [DecidableEq F] [DecidableEq G] [DecidableEq M] in
 theorem honR_congrI {ns₁ ns₂ : Fin n → Fin K → F × F × F × F} {ks₁ ks₂ : Fin n → Fin K → F × F}
     {i : Fin n} (hn : ns₁ i = ns₂ i) (hk : ks₁ i = ks₂ i) :
-    (honR S ns₁ ks₁).pub i = (honR S ns₂ ks₂).pub i ∧ (honR S ns₁ ks₁).ab i = (honR S ns₂ ks₂).ab i ∧
+    (honR S ns₁ ks₁).pub i = (honR S ns₂ ks₂).pub i ∧ (honR S ns₁ ks₁).ab i =
+        (honR S ns₂ ks₂).ab i ∧
       (honR S ns₁ ks₁).k i = (honR S ns₂ ks₂).k i := by
   refine ⟨funext fun j => ?_, funext fun j => ?_, funext fun j => ?_⟩
   · simp only [honR]; rw [tsec_congrI hn]
@@ -403,6 +404,7 @@ theorem corrupt_corruptI (hsub : ∀ i, i ∈ corrSet e → i ∈ corrSet e') (s
   · rw [ite_eq_left h, ite_eq_left h, ite_eq_left (hsub i h)]
   · rw [ite_eq_right h, ite_eq_right h]
 
+omit [DecidableEq M] in
 /-- **A request to a participant**: the `c`-game's step and the wrapped step against the
 `(c + m)`-game answer alike and keep the coupling relation. -/
 theorem reqI_step (hsub : ∀ i, i ∈ corrSet e → i ∈ corrSet e') (sh : Fin n → F)
@@ -419,6 +421,7 @@ theorem reqI_step (hsub : ∀ i, i ∈ corrSet e → i ∈ corrSet e') (sh : Fin
         (wReqI S e e' (corrupt e' sh) Y ns' ks' q σ)).run sT : Id _).1.2
       ((simulateQ (implPI S e' (K := K) (honR S nsT ksT) H (respRI S nsT sh) Y)
         (wReqI S e e' (corrupt e' sh) Y ns' ks' q σ)).run sT : Id _).2 := by
+  classical
   obtain ⟨hAa, hAn, ho1, ho2, hf1, hf2, hrc⟩ := hR
   rcases h₁ : ((implPI S e (K := K) (honR S (mixF (ancI e e') nsT ns') (mixF (ancI e e') ksT ks'))
     H (respRI S (mixF (ancI e e') nsT ns') sh) Y (.inr q)).run sC : Id _) with ⟨o₁, t₁⟩
@@ -469,7 +472,8 @@ theorem reqI_step (hsub : ∀ i, i ∈ corrSet e → i ∈ corrSet e') (sh : Fin
     subst hoo
     have hσA : ∀ a, AgI a σ (if fxQ q o₁ = true then { σ with fix := true } else σ) := fun a => by
       split_ifs <;> exact ⟨rfl, rfl, rfl, rfl, fun _ => Iff.rfl, rfl⟩
-    have hσf : (if fxQ q o₁ = true then { σ with fix := true } else σ).fix = (σ.fix || fxQ q o₁) := by
+    have hσf : (if fxQ q o₁ = true then { σ with fix := true } else σ).fix =
+        (σ.fix || fxQ q o₁) := by
       split_ifs with hb <;> simp [hb]
     refine ⟨rfl, fun a ha' => ?_, fun l hl => ?_, ?_, ?_, ?_, fun hfx => ?_, fun r hr => ?_⟩
     · have hai : a ≠ i := fun h => ha (h ▸ ha')
@@ -569,7 +573,8 @@ theorem win_wrapI (hsub : ∀ i, i ∈ corrSet e → i ∈ corrSet e') [Sampleab
           have hCf : sC.fix = false := hf1.trans hσ
           have hTf : sT.fix = false := hf2 hσ
           unfold setOffI
-          rw [ite_eq_right (by simp [hCf]), ite_eq_right (by simp [hσ]), ite_eq_right (by simp [hTf])]
+          rw [ite_eq_right (by simp [hCf]), ite_eq_right (by simp [hσ]),
+              ite_eq_right (by simp [hTf])]
           refine ⟨rfl, fun a ha => ?_, fun l hl => ?_, rfl, rfl, rfl, fun h => by simp at h, hrc⟩
           · obtain ⟨b1, b2, b3, b4, b5, -⟩ := hAa a ha
             exact ⟨b1, b2, b3, b4, b5, rfl⟩
@@ -607,7 +612,8 @@ omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [De
 theorem fwdL_boundI {α : Type} (X : OracleComp (IH n π F G M) α) :
     ∀ k, X.IsQueryBoundP (fun _ => True) k →
       (simulateQ (fwdL (spec₂ := IGS n π F G M)) X).IsQueryBoundP (fun t => t.isLeft = true) k ∧
-      (simulateQ (fwdL (spec₂ := IGS n π F G M)) X).IsQueryBoundP (fun t => t.isRight = true) 0 := by
+      (simulateQ (fwdL (spec₂ := IGS n π F G M)) X).IsQueryBoundP
+          (fun t => t.isRight = true) 0 := by
   induction X using OracleComp.inductionOn with
   | pure a => intro _ _; exact ⟨trivial, trivial⟩
   | query_bind x k ih =>
@@ -618,11 +624,13 @@ theorem fwdL_boundI {α : Type} (X : OracleComp (IH n π F G M) α) :
     refine ⟨⟨Or.inr hb.1, fun u => (ih u _ (hb.2 u)).1⟩, ⟨Or.inl (by simp), fun u => ?_⟩⟩
     simpa using (ih u _ (hb.2 u)).2
 
+omit [DecidableEq M] in
 /-- A request costs the wrapper at most `2n` hash queries and one request. -/
 theorem wReqI_bound (cs : Fin n → F) (Y : G) (ns' : Fin n → Fin K → F × F × F × F)
     (ks' : Fin n → Fin K → F × F) (q : IQ n π F G M) (σ : ISt n F G M) :
     (wReqI S e e' cs Y ns' ks' q σ).IsQueryBoundP (fun t => t.isLeft = true) (2 * n) ∧
       (wReqI S e e' cs Y ns' ks' q σ).IsQueryBoundP (fun t => t.isRight = true) 1 := by
+  classical
   unfold wReqI
   split_ifs
   · have hb := gameStepI_bound S e cs Y ns' ks' (.inr q) σ
@@ -632,6 +640,7 @@ theorem wReqI_bound (cs : Fin n → F) (Y : G) (ns' : Fin n → Fin K → F × F
   · simp only [fwdR, isQueryBoundP_query_bind_iff]
     exact ⟨⟨Or.inl (by simp), fun _ => trivial⟩, ⟨Or.inr Nat.one_pos, fun _ => trivial⟩⟩
 
+omit [DecidableEq M] in
 /-- A step of the wrapper: one hash query for a hash query; at most `2n` hash queries and one
 request for a request. -/
 theorem wStepI_bound (cs : Fin n → F) (Y : G) (ns' : Fin n → Fin K → F × F × F × F)
@@ -640,6 +649,7 @@ theorem wStepI_bound (cs : Fin n → F) (Y : G) (ns' : Fin n → Fin K → F × 
         (if t.isLeft = true then 1 else 2 * n) ∧
       ((wImplI S e e' cs Y ns' ks' t).run σ).IsQueryBoundP (fun t => t.isRight = true)
         (if t.isLeft = true then 0 else 1) := by
+  classical
   rcases t with x | q
   · change (fwdL (spec₂ := IGS n π F G M) x >>= fun v => pure (v, σ)).IsQueryBoundP _ _ ∧
       (fwdL (spec₂ := IGS n π F G M) x >>= fun v => pure (v, σ)).IsQueryBoundP _ _
@@ -654,7 +664,8 @@ theorem wStepI_bound (cs : Fin n → F) (Y : G) (ns' : Fin n → Fin K → F × 
     | sign2 i j ρs => exact wReqI_bound S e e' cs Y ns' ks' _ σ
     | setOff Δ δ =>
       change (if σ.fix = true then pure ((), σ) else
-        (fwdR (.setOff Δ δ : IQ n π F G M) >>= fun _ => pure ((), setOffI σ Δ δ))).IsQueryBoundP _ _ ∧
+        (fwdR (.setOff Δ δ : IQ n π F G M) >>= fun _ => pure ((), setOffI σ Δ δ))).IsQueryBoundP _
+            _ ∧
         (if σ.fix = true then pure ((), σ) else
         (fwdR (.setOff Δ δ : IQ n π F G M) >>= fun _ => pure ((), setOffI σ Δ δ))).IsQueryBoundP _ _
       split_ifs
@@ -662,6 +673,7 @@ theorem wStepI_bound (cs : Fin n → F) (Y : G) (ns' : Fin n → Fin K → F × 
       · simp only [fwdR, isQueryBoundP_query_bind_iff]
         exact ⟨⟨Or.inl (by simp), fun _ => trivial⟩, ⟨Or.inr Nat.one_pos, fun _ => trivial⟩⟩
 
+omit [DecidableEq M] in
 /-- **The wrapper's hash queries**: at most `q_H + 2n q_O`. -/
 theorem wrapI_hash_bound [SampleableType F] (A : IForger n π F G M) {qH qO : ℕ}
     (hH : ∀ ω cs Y Ys, (A.main ω cs Y Ys).IsQueryBoundP (fun t => t.isLeft = true) qH)
@@ -669,6 +681,7 @@ theorem wrapI_hash_bound [SampleableType F] (A : IForger n π F G M) {qH qO : �
     (τ : (wrapI (K := K) S e e' A).Tape) (cs : Fin n → F) (Y : G) (Ys : Fin n → G) :
     ((wrapI (K := K) S e e' A).main τ cs Y Ys).IsQueryBoundP (fun t => t.isLeft = true)
       (qH + 2 * n * qO) := by
+  classical
   have h := isQueryBoundP_simulateQ_two (p₁ := fun t => t.isLeft = true)
     (p₂ := fun t => t.isRight = true) (wImplI S e e' cs Y τ.2.1 τ.2.2) 1 (2 * n)
     (fun t => by rcases t with x | q <;> simp)
@@ -681,12 +694,14 @@ theorem wrapI_hash_bound [SampleableType F] (A : IForger n π F G M) {qH qO : �
   rw [map_eq_bind_pure_comp]
   exact (isQueryBoundP_bind h fun _ _ => isQueryBoundP_pure _ _ 0).mono (by omega)
 
+omit [DecidableEq M] in
 /-- **The wrapper's requests**: at most `q_O`. -/
 theorem wrapI_req_bound [SampleableType F] (A : IForger n π F G M) {qH qO : ℕ}
     (hH : ∀ ω cs Y Ys, (A.main ω cs Y Ys).IsQueryBoundP (fun t => t.isLeft = true) qH)
     (hO : ∀ ω cs Y Ys, (A.main ω cs Y Ys).IsQueryBoundP (fun t => t.isRight = true) qO)
     (τ : (wrapI (K := K) S e e' A).Tape) (cs : Fin n → F) (Y : G) (Ys : Fin n → G) :
     ((wrapI (K := K) S e e' A).main τ cs Y Ys).IsQueryBoundP (fun t => t.isRight = true) qO := by
+  classical
   have h := isQueryBoundP_simulateQ_two (p₁ := fun t => t.isLeft = true)
     (p₂ := fun t => t.isRight = true) (wImplI S e e' cs Y τ.2.1 τ.2.2) 0 1
     (fun t => by rcases t with x | q <;> simp)
@@ -734,22 +749,26 @@ theorem realGameIF_eager (T : ℕ) {d : ℕ} (e₀ : Fin d ↪ Fin n) (B : IForg
       let ks ← ($ᵗ (Fin n → Fin K → F × F) : ProbComp _)
       let ω ← B.gen
       let H ← ($ᵗ (IDom n π F G M → F) : ProbComp _)
-      pure (decide (WinI S (outH H (oaI S e₀ B ω (fun i => evalCoeffs f (S.pt i)) (f 0 • S.g) ns ks))
+      pure
+          (decide (WinI S (outH H (oaI S e₀ B ω (fun i => evalCoeffs f (S.pt i)) (f 0 • S.g) ns ks))
         (outH H (oaI S e₀ B ω (fun i => evalCoeffs f (S.pt i)) (f 0 • S.g) ns ks)).c))) := by
   unfold realGameIF
   refine EvalDistEq.bind_right _ fun f => EvalDistEq.bind_right _ fun ns =>
     EvalDistEq.bind_right _ fun ks => EvalDistEq.bind_right _ fun ω => ?_
-  have := (lazy_eq_eager (oaI S e₀ B ω (fun i => evalCoeffs f (S.pt i)) (f 0 • S.g) ns ks)).bind_left
+  have :=
+      (lazy_eq_eager (oaI S e₀ B ω (fun i => evalCoeffs f (S.pt i)) (f 0 • S.g) ns ks)).bind_left
     (fun r => (pure (decide (WinI S r r.c)) : ProbComp Bool))
   rw [bind_map_left] at this
   exact this
 
+omit [Fintype F] in
 /-- **The wrapper wins at least as often**: the success probability of `A` with `c` corruptions
 and threshold `c + m + 1` is at most that of `wrapI A` with the `c + m` corruptions `e'`. -/
-theorem realGameIF_le_wrap (e : Fin c ↪ Fin n) (e' : Fin (c + m) ↪ Fin n)
+theorem realGameIF_le_wrap [Finite F] (e : Fin c ↪ Fin n) (e' : Fin (c + m) ↪ Fin n)
     (he' : ∀ j, e' (Fin.castAdd m j) = e j) (A : IForger n π F G M) :
     Pr{let b ← realGameIF (K := K) S (c + m) e A}[b = true] ≤
       Pr{let b ← realGameI (K := K) S e' (wrapI (K := K) S e e' A)}[b = true] := by
+  have := Fintype.ofFinite F
   have hsub : ∀ i, i ∈ corrSet e → i ∈ corrSet e' := by
     intro i hi
     simp only [corrSet, Finset.mem_map, Finset.mem_univ, true_and] at hi ⊢
@@ -784,7 +803,8 @@ theorem realGameIF_le_wrap (e : Fin c ↪ Fin n) (e' : Fin (c + m) ↪ Fin n)
       (EvalDistEq.bind_right _ fun ns' => EvalDistEq.bind_bind_swap _ _ _).trans
         (EvalDistEq.bind_bind_swap _ _ _))
   rw [hL.prEvent_eq (fun b => b = true)]
-  refine prT_bind_mono _ _ _ fun f => prT_bind_mono _ _ _ fun nsT => prT_bind_mono _ _ _ fun ksT => ?_
+  refine prT_bind_mono _ _ _ fun f =>
+    prT_bind_mono _ _ _ fun nsT => prT_bind_mono _ _ _ fun ksT => ?_
   have hLeq : (do
       let ω ← A.gen
       let ns' ← ($ᵗ (Fin n → Fin K → F × F × F × F) : ProbComp _)

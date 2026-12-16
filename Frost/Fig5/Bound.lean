@@ -28,19 +28,23 @@ variable (P : D1 n π NB F G M → Prop) [DecidablePred P] (cO cD : ℕ)
 /-- The cost of a request. -/
 def reqCost (n π cO cD : ℕ) : ℕ := π * (2 * cD + 4 * cO) + 2 * n * cO + 3 * cO + 2 * cD
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M] in
 include hO in
 theorem q1_boundO (o : Oth n π NB F G M) :
     (q1 (.inl o : D1 n π NB F G M)).IsQueryBoundP P cO := by
   unfold q1; rw [isQueryBoundP_query_iff]; exact hO o
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M] in
 include hD in
 theorem q1_boundD (p : DEp n π NB F) :
     (q1 (F := F) (G := G) (M := M) (.inr p : D1 n π NB F G M)).IsQueryBoundP P cD := by
   unfold q1; rw [isQueryBoundP_query_iff]; exact hD p
 
+omit [DecidableEq F] [DecidableEq M] [Field F] [AddCommGroup G] [Module F G] in
 include hO in
 theorem valM_bound (prog : List ((Fin π → KT G) × F)) (x : D5 n π F G M) :
     (valM (NB := NB) prog x).IsQueryBoundP P cO := by
+  classical
   unfold valM
   split
   · split
@@ -48,9 +52,11 @@ theorem valM_bound (prog : List ((Fin π → KT G) × F)) (x : D5 n π F G M) :
     · exact q1_boundO P cO hO _
   · exact q1_boundO P cO hO _
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq M] [Field F] [AddCommGroup G] [Module F G] in
 include hO hD in
 theorem secM_bound (i : Fin n) (b : Fin NB) (Ks : Fin n → F) :
     (secM (G := G) (M := M) i b Ks).IsQueryBoundP P (π * (2 * cD + 4 * cO)) := by
+  classical
   unfold secM
   suffices h : ∀ l : List (Fin π), (l.mapM fun k => do
       let d ← q1 (F := F) (G := G) (M := M) (dePt i b Ks k 0)
@@ -75,9 +81,11 @@ theorem secM_bound (i : Fin n) (b : Fin NB) (Ks : Fin n → F) :
       isQueryBoundP_bind ih fun _ _ => isQueryBoundP_pure _ _ 0).mono ?_
     simp only [List.length_cons]; ring_nf; omega
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq M] [Field F] [AddCommGroup G] [Module F G] in
 include hO hD in
 theorem secQ_bound (i : Fin n) (t : Fin NB × (Fin n → F) × Fin π) :
     (secQ (G := G) (M := M) i t).IsQueryBoundP P (2 * cD + 2 * cO) := by
+  classical
   unfold secQ
   have hD' := q1_boundD P cD hD (G := G) (M := M)
   have hO' := q1_boundO P cO hO (NB := NB) (F := F) (G := G) (M := M)
@@ -85,6 +93,7 @@ theorem secQ_bound (i : Fin n) (t : Fin NB × (Fin n → F) × Fin π) :
     isQueryBoundP_bind (hD' _) fun _ _ => isQueryBoundP_bind (hO' _) fun _ _ =>
     isQueryBoundP_bind (hO' _) fun _ _ => isQueryBoundP_pure _ _ 0).mono (by omega)
 
+omit [DecidableEq M] in
 include hO in
 theorem allM_bound1 (prog : List ((Fin π → KT G) × F)) (Φ : F) (Ks : Fin n → F)
     (LJ : Fin n → (Fin π → PT G) × (Fin π → F × F)) (xs : List (Fin n)) :
@@ -93,6 +102,7 @@ theorem allM_bound1 (prog : List ((Fin π → KT G) × F)) (Φ : F) (Ks : Fin n 
         let Kl ← valM prog (qThree fun k => recomp S ((LJ l).1 k) ((LJ l).2 k) c)
         pure (decide ((∀ k, NZT ((LJ l).1 k)) ∧ Kl = Ks l))).IsQueryBoundP P
       (2 * xs.length * cO) := by
+  classical
   induction xs with
   | nil => exact isQueryBoundP_pure _ _ _
   | cons x xs ih =>
@@ -105,12 +115,14 @@ theorem allM_bound1 (prog : List ((Fin π → KT G) × F)) (Φ : F) (Ks : Fin n 
     · exact isQueryBoundP_pure _ _ _
     · exact ih
 
+omit [DecidableEq M] in
 include hO hD in
 /-- **One step**: a hash query costs `cO`, a request at most `reqCost`. -/
 theorem gameStep1_bound (sh : Fin n → F) (Y : G) (t : (S5 n π F G M).Domain)
     (st : St1 n π NB F G M) :
     ((game1 S e (NB := NB) sh Y t).run st).IsQueryBoundP P
       (if t.isLeft = true then cO else reqCost n π cO cD) := by
+  classical
   have hO' := q1_boundO P cO hO (NB := NB) (F := F) (G := G) (M := M)
   have hR : 2 * cO ≤ reqCost n π cO cD := by unfold reqCost; omega
   rcases t with x | q
@@ -174,6 +186,7 @@ theorem gameStep1_bound (sh : Fin n → F) (Y : G) (t : (S5 n π F G M).Domain)
       · exact isQueryBoundP_pure _ _ _
     | setOff Δ δ => exact isQueryBoundP_pure _ _ _
 
+omit [DecidableEq M] in
 include hO hD in
 /-- **A run** with `nH` hash queries and `nO` requests costs at most `nH cO + nO reqCost`. -/
 theorem gameRun1_bound (sh : Fin n → F) (Y : G) {α : Type} (oa : OracleComp (S5 n π F G M) α) :
@@ -181,6 +194,7 @@ theorem gameRun1_bound (sh : Fin n → F) (Y : G) {α : Type} (oa : OracleComp (
       oa.IsQueryBoundP (fun t => t.isRight = true) nO → ∀ st,
         ((simulateQ (game1 S e (NB := NB) sh Y) oa).run st).IsQueryBoundP P
           (nH * cO + nO * reqCost n π cO cD) := by
+  classical
   induction oa using OracleComp.inductionOn with
   | pure a => intro _ _ _ _ _; exact isQueryBoundP_pure _ _ _
   | query_bind t k ih =>

@@ -24,6 +24,7 @@ section core
 variable [DecidableEq G] [DecidableEq M] [DecidableEq F] (S : Setup n F G Ctx)
   (e : Fin c ↪ Fin n) (e' : Fin (c + m) ↪ Fin n)
 
+omit [DecidableEq G] [DecidableEq M] in
 /-- The reconstruction only reads the anchor values of the queried anchors. -/
 theorem valsA_congr (y : F) (σ : Fin c → F) (av av' : Fin m → F) (L₁ L₂ : List (Rec n F G M))
     (hq : ∀ a ∈ qList S e' (K := K) L₁ L₂, av a = av' a) :
@@ -129,7 +130,7 @@ noncomputable def coreA (A : PForger n π F G M) (ω : A.Tape) (chal : Fin (2 * 
 
 /-! ### Deterministic evaluation -/
 
-omit [DecidableEq F] in
+omit [DecidableEq F] [DecidableEq M] in
 theorem ptsA_mono (chal : Fin (2 * (n * K) + m + 1) → G) (σ : Fin c → F) {st st' : PSt n F G M}
     (h' : ∀ r ∈ st.recs, r ∈ st'.recs) : ptsA S e' chal σ st ⊆ ptsA S e' chal σ st' := by
   intro P hP
@@ -138,6 +139,7 @@ theorem ptsA_mono (chal : Fin (2 * (n * K) + m + 1) → G) (σ : Fin c → F) {s
   obtain ⟨r, hr, rfl⟩ := hP
   exact ⟨r, h' r hr, rfl⟩
 
+omit [DecidableEq F] [DecidableEq M] in
 theorem implCA_step (Kf K' : PD n G M → F) (ro : PD n G M → OracleComp (CSpec n F G M) F)
     (hro : ∀ y T, evalK S.g Kf (ro y) T = (K' y, T)) (chal : Fin (2 * (n * K) + m + 1) → G)
     (σ : Fin c → F) (t : (PSp n π F G M).Domain) (st : PSt n F G M) (U : Finset G)
@@ -147,6 +149,7 @@ theorem implCA_step (Kf K' : PD n G M → F) (ro : PD n G M → OracleComp (CSpe
           st : Id _),
         U ∪ ptsA S e' chal σ ((implP e (K := K) S.g K' (chalPair (cmA chal)) (respDA S e' chal σ)
           (cmA chal 0) t).run st : Id _).2) := by
+  classical
   rcases t with y | q
   · change evalK S.g Kf ((liftM (ro y) : StateT (PSt n F G M) (OracleComp (CSpec n F G M)) F
       ).run st) U = ((K' y, st), U ∪ ptsA S e' chal σ st)
@@ -177,8 +180,8 @@ theorem implCA_step (Kf K' : PD n G M → F) (ro : PD n G M → OracleComp (CSpe
             (cmA chal 0) i mm B st).2)
       simp only [implCA, signP, StateT.run]
       by_cases hc : i ∈ corrSet e
-      · rw [if_pos hc, if_pos hc, evalK_pure, Finset.union_eq_left.mpr hU]
-      rw [if_neg hc, if_neg hc]
+      · rw [ite_eq_left hc, ite_eq_left hc, evalK_pure, Finset.union_eq_left.mpr hU]
+      rw [ite_eq_right hc, ite_eq_right hc]
       cases hf : findPair (chalPair (cmA chal)) st i B with
       | none =>
         simp only
@@ -186,7 +189,7 @@ theorem implCA_step (Kf K' : PD n G M → F) (ro : PD n G M → OracleComp (CSpe
       | some j =>
         simp only
         by_cases hnz : NZ B
-        · rw [if_pos hnz, if_pos hnz]
+        · rw [ite_eq_left hnz, ite_eq_left hnz]
           have hmap := evalK_mapM_gen S Kf (fun l : Fin n => if (B l).isSome then
               ro (.inl (l, mm, B)) else pure 0) (fun l => if (B l).isSome then K' (.inl (l, mm, B))
               else 0) (fun _ => ∅) (fun l T => by
@@ -204,8 +207,9 @@ theorem implCA_step (Kf K' : PD n G M → F) (ro : PD n G M → OracleComp (CSpe
           rw [← Finset.union_assoc, Finset.union_eq_left.mpr (show (List.map (fun r =>
             ptA S e' chal σ r.i r.j r.B r.ρ r.c) st.recs).toFinset ⊆ U from hU),
             Finset.union_singleton]
-        · rw [if_neg hnz, if_neg hnz, evalK_pure, Finset.union_eq_left.mpr hU]
+        · rw [ite_eq_right hnz, ite_eq_right hnz, evalK_pure, Finset.union_eq_left.mpr hU]
 
+omit [DecidableEq M] [DecidableEq F] in
 theorem implCA_run (Kf K' : PD n G M → F) (ro : PD n G M → OracleComp (CSpec n F G M) F)
     (hro : ∀ y T, evalK S.g Kf (ro y) T = (K' y, T)) (chal : Fin (2 * (n * K) + m + 1) → G)
     (σ : Fin c → F) {α : Type} (oa : OracleComp (PSp n π F G M) α) :
@@ -215,6 +219,7 @@ theorem implCA_run (Kf K' : PD n G M → F) (ro : PD n G M → OracleComp (CSpec
             (cmA chal 0)) oa).run st : Id _),
           U ∪ ptsA S e' chal σ ((simulateQ (implP e (K := K) S.g K' (chalPair (cmA chal))
             (respDA S e' chal σ) (cmA chal 0)) oa).run st : Id _).2) := by
+  classical
   induction oa using OracleComp.inductionOn with
   | pure a =>
     intro st U hU
@@ -234,10 +239,12 @@ theorem implCA_run (Kf K' : PD n G M → F) (ro : PD n G M → OracleComp (CSpec
         st'.2))]
     rfl
 
+omit [DecidableEq M] in
 theorem solveCA_eval (Kf : PD n G M → F) (chal : Fin (2 * (n * K) + 1) → G) (sh : Fin n → F)
     (r₁ r₂ : Option (Rec n F G M)) (i : Fin n) (j : ℕ) (U : Finset G) :
     evalK S.g Kf (solveCA S chal sh r₁ r₂ i j) U =
       (solvePA S chal sh r₁ r₂ i j, U ∪ compP chal r₁ r₂ i j) := by
+  classical
   rcases r₁ with _ | a <;> rcases r₂ with _ | b
   · simp only [solveCA, solvePA, compP, evalK_bind, evalK_dl, evalK_pure]
     congr 1
@@ -248,9 +255,9 @@ theorem solveCA_eval (Kf : PD n G M → F) (chal : Fin (2 * (n * K) + 1) → G) 
     rw [Finset.union_singleton]
   · by_cases hρ : a.ρ ≠ b.ρ
     · simp only [solveCA, solvePA, compP]
-      rw [if_pos hρ, if_pos hρ, if_pos hρ, evalK_pure, Finset.union_empty]
+      rw [ite_eq_left hρ, ite_eq_left hρ, ite_eq_left hρ, evalK_pure, Finset.union_empty]
     · simp only [solveCA, solvePA, compP]
-      rw [if_neg hρ, if_neg hρ, if_neg hρ]
+      rw [ite_eq_right hρ, ite_eq_right hρ, ite_eq_right hρ]
       simp only [evalK_bind, evalK_dl, evalK_pure]
       rw [Finset.union_singleton]
 
@@ -279,6 +286,7 @@ theorem assembleA_congr (y : F) (κ : Fin m → F) {sol sol' : Fin n → ℕ →
 
 variable [SampleableType F] [Fintype G] [Fintype M]
 
+omit [SampleableType F] [Fintype G] [Fintype M] in
 /-- **The core, evaluated against `H`, is the eager analysis object.** -/
 theorem coreA_eval (A : PForger n π F G M) (ω : A.Tape) (chal : Fin (2 * (n * K) + m + 1) → G)
     (σ : Fin c → F) (c' : F) (H : PD n G M → F) :

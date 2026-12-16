@@ -42,15 +42,18 @@ def outer {α σ : Type} (m : OracleComp (XSpec D' R) (α × σ)) (Sc : (D' →�
     ProbComp ((α × σ) × (D' →ₒ R).QueryCache) :=
   (simulateQ (OracleSpec.romImpl (D' →ₒ R)) m).run Sc
 
+omit [DecidableEq R] in
 theorem outer_bind {α β σ τ : Type} (m : OracleComp (XSpec D' R) (α × σ))
     (k : α × σ → OracleComp (XSpec D' R) (β × τ)) (Sc : (D' →ₒ R).QueryCache) :
     outer (m >>= k) Sc = outer m Sc >>= fun p => outer (k p.1) p.2 := by
   simp [outer, simulateQ_bind, StateT.run_bind]
 
+omit [DecidableEq R] in
 theorem outer_pure {α σ : Type} (a : α × σ) (Sc : (D' →ₒ R).QueryCache) :
     outer (pure a : OracleComp (XSpec D' R) (α × σ)) Sc = pure (a, Sc) := by
   simp [outer]
 
+omit [DecidableEq R] in
 theorem outer_xq {α σ : Type} (y : D') (f : R → α × σ) (Sc : (D' →ₒ R).QueryCache) :
     outer (f <$> xq (R := R) y) Sc =
       (fun p => (f p.1, p.2)) <$> ((OracleSpec.randomOracle (spec := D' →ₒ R)) y).run Sc := by
@@ -58,17 +61,22 @@ theorem outer_xq {α σ : Type} (y : D') (f : R → α × σ) (Sc : (D' →ₒ R
 
 variable {emb}
 
+omit [DecidableEq R] in
 /-- **Mirroring is the lazy random oracle on the mirror.** -/
 theorem mirror_run (hemb : Function.Injective emb) {α : Type} (oa : OracleComp (D →ₒ R) α) :
     ∀ M Sc, MInv emb M Sc →
       (fun p => p.1) <$> outer ((simulateQ (mirrorRO emb) oa).run M) Sc =ᵈ
         (simulateQ (OracleSpec.randomOracle (spec := D →ₒ R)) oa).run M ∧
       ∀ p ∈ support (outer ((simulateQ (mirrorRO emb) oa).run M) Sc), MInv emb p.1.2 p.2 := by
+  classical
   induction oa using OracleComp.inductionOn with
   | pure a =>
     intro M Sc hinv
     simp only [simulateQ_pure, StateT.run_pure, outer_pure, map_pure]
-    exact ⟨EvalDistEq.refl _, fun p hp => by simp at hp; subst hp; exact hinv⟩
+    refine ⟨EvalDistEq.refl _, fun p hp => ?_⟩
+    simp only [MonadAttach.support_pure, Set.mem_singleton_iff] at hp
+    subst hp
+    exact hinv
   | query_bind x k ih =>
     intro M Sc hinv
     simp only [simulateQ_bind, simulateQ_spec_query, StateT.run_bind, outer_bind]
@@ -124,11 +132,13 @@ def mirrorRom : QueryImpl (unifSpec + (D →ₒ R))
 
 variable {emb}
 
+omit [DecidableEq D] [DecidableEq D'] [SampleableType R] [DecidableEq R] in
 theorem mirrorMInv_mono {M M' : (D →ₒ R).QueryCache} {Sc : (D' →ₒ R).QueryCache}
     (h : MInv emb M Sc) (hle : M ≤ M') : MInv emb M' Sc := fun x v hx => by
   obtain ⟨w, hw⟩ := Option.isSome_iff_exists.mp (h x v hx)
   rw [hle hw]; rfl
 
+omit [DecidableEq D'] [SampleableType R] [DecidableEq R] in
 /-- Overwriting a mirror entry keeps the invariant. -/
 theorem MInv.cacheQuery {M : (D →ₒ R).QueryCache} {Sc : (D' →ₒ R).QueryCache}
     (h : MInv emb M Sc) (x : D) (v : R) : MInv emb (M.cacheQuery x v) Sc := fun y w hy => by
@@ -136,9 +146,11 @@ theorem MInv.cacheQuery {M : (D →ₒ R).QueryCache} {Sc : (D' →ₒ R).QueryC
   · subst hyx; simp
   · rw [QueryCache.cacheQuery_of_ne _ _ hyx]; exact h y w hy
 
+omit [DecidableEq D] [DecidableEq D'] [SampleableType R] [DecidableEq R] in
 /-- The invariant for an empty external cache. -/
 theorem MInv.empty (M : (D →ₒ R).QueryCache) : MInv emb M ∅ := fun _ _ h => by simp at h
 
+omit [DecidableEq D] [DecidableEq D'] [SampleableType R] [DecidableEq R] in
 /-- The invariant is kept when the external cache only grows by entries mirrored. -/
 theorem MInv.mono_ext {M : (D →ₒ R).QueryCache} {Sc Sc' : (D' →ₒ R).QueryCache}
     (h : MInv emb M Sc') (hle : Sc ≤ Sc') : MInv emb M Sc := fun x v hx => h x v (hle hx)
@@ -149,6 +161,7 @@ theorem unifFwd_run {ι : Type} (spec : OracleSpec ι) (n : ℕ) (s : spec.Query
   have := unifFwdImpl.simulateQ_run (hashSpec := spec) (liftM (unifSpec.query n) : ProbComp _) s
   simpa using this
 
+omit [DecidableEq R] in
 /-- **Mirroring, for programs that also sample.** -/
 theorem mirrorRom_run (hemb : Function.Injective emb) {α : Type}
     (oa : OracleComp (unifSpec + (D →ₒ R)) α) :
@@ -156,6 +169,7 @@ theorem mirrorRom_run (hemb : Function.Injective emb) {α : Type}
       (fun p => p.1) <$> outer ((simulateQ (mirrorRom emb) oa).run M) Sc =ᵈ
         (simulateQ (OracleSpec.romImpl (D →ₒ R)) oa).run M ∧
       ∀ p ∈ support (outer ((simulateQ (mirrorRom emb) oa).run M) Sc), MInv emb p.1.2 p.2 := by
+  classical
   induction oa using OracleComp.inductionOn with
   | pure a =>
     intro M Sc hinv
@@ -168,7 +182,8 @@ theorem mirrorRom_run (hemb : Function.Injective emb) {α : Type}
     simp only [simulateQ_bind, simulateQ_spec_query, StateT.run_bind, outer_bind]
     rcases t with n | x
     · have e1 : (mirrorRom emb (.inl n)).run M =
-          (fun u => (u, M)) <$> (liftM ((XSpec D' R).query (.inl n)) : OracleComp (XSpec D' R) _) := by
+          (fun u => (u, M)) <$>
+              (liftM ((XSpec D' R).query (.inl n)) : OracleComp (XSpec D' R) _) := by
         simp [mirrorRom, unifPass, StateT.run, map_eq_bind_pure_comp]
       have e2 : (OracleSpec.romImpl (D →ₒ R) (.inl n)).run M =
           (fun u => (u, M)) <$> (liftM (unifSpec.query n) : ProbComp _) :=
@@ -275,7 +290,8 @@ theorem seedROM_run (hemb : Function.Injective emb) {α : Type} (oa : OracleComp
           | none => rfl
           | some w => have := hinv x w h'; simp [hMx] at this
         have e1 : (seedROM emb (.inl x)).run st =
-            (fun v => (v, (st.1.cacheQuery x v, st.2.1, st.2.2 ++ [x]))) <$> xq (R := R) (emb x) := by
+            (fun v => (v, (st.1.cacheQuery x v, st.2.1, st.2.2 ++ [x]))) <$>
+                xq (R := R) (emb x) := by
           simp [seedROM, StateT.run, hMx, map_eq_bind_pure_comp]
         have e3 : ((OracleSpec.randomOracle (spec := D' →ₒ R)) (emb x)).run Sc =
             (($ᵗ R : ProbComp R) >>= fun v => pure (v, Sc.cacheQuery (emb x) v)) := by
@@ -301,11 +317,13 @@ theorem seedROM_run (hemb : Function.Injective emb) {α : Type} (oa : OracleComp
       simp only [pure_bind]
       exact ih _ _ Sc hs (mirrorMInv_mono hinv (progC_mono _ _))
 
+omit [DecidableEq R] in
 /-- New mirror entries of a mirrored random-oracle run are external answers, and the external
 cache only grows. -/
 theorem mirror_new {α : Type} (oa : OracleComp (D →ₒ R) α) :
     ∀ M Sc, ∀ p ∈ support (outer ((simulateQ (mirrorRO emb) oa).run M) Sc),
       Sc ≤ p.2 ∧ ∀ x v, p.1.2 x = some v → M x = some v ∨ p.2 (emb x) = some v := by
+  classical
   induction oa using OracleComp.inductionOn with
   | pure a =>
     intro M Sc p hp
@@ -344,11 +362,13 @@ theorem mirror_new {α : Type} (oa : OracleComp (D →ₒ R) α) :
           exact Or.inl h
       · exact Or.inr h
 
+omit [DecidableEq R] in
 /-- New mirror entries of a mirrored program are external answers, and the external cache only
 grows. -/
 theorem mirrorRom_new {α : Type} (oa : OracleComp (unifSpec + (D →ₒ R)) α) :
     ∀ M Sc, ∀ p ∈ support (outer ((simulateQ (mirrorRom emb) oa).run M) Sc),
       Sc ≤ p.2 ∧ ∀ x v, p.1.2 x = some v → M x = some v ∨ p.2 (emb x) = some v := by
+  classical
   induction oa using OracleComp.inductionOn with
   | pure a =>
     intro M Sc p hp
@@ -363,7 +383,8 @@ theorem mirrorRom_new {α : Type} (oa : OracleComp (unifSpec + (D →ₒ R)) α)
     obtain ⟨h1, h2⟩ := ih w.1.1 w.1.2 w.2 p hp
     rcases t with n | x
     · have e1 : (mirrorRom emb (.inl n)).run M =
-          (fun u => (u, M)) <$> (liftM ((XSpec D' R).query (.inl n)) : OracleComp (XSpec D' R) _) := by
+          (fun u => (u, M)) <$>
+              (liftM ((XSpec D' R).query (.inl n)) : OracleComp (XSpec D' R) _) := by
         simp [mirrorRom, unifPass, StateT.run, map_eq_bind_pure_comp]
       rw [e1] at hw
       simp only [outer, simulateQ_map, StateT.run_map, support_map, Set.mem_image] at hw
@@ -438,7 +459,8 @@ theorem seedROM_new (P : D → Prop) [DecidablePred P] {α : Type} (oa : OracleC
         subst hw; exact ⟨h1, h2⟩
       | none =>
         have e1 : (seedROM emb (.inl x)).run st =
-            (fun v => (v, (st.1.cacheQuery x v, st.2.1, st.2.2 ++ [x]))) <$> xq (R := R) (emb x) := by
+            (fun v => (v, (st.1.cacheQuery x v, st.2.1, st.2.2 ++ [x]))) <$>
+                xq (R := R) (emb x) := by
           simp [seedROM, StateT.run, hMx, map_eq_bind_pure_comp]
         rw [e1, outer_xq] at hw
         simp only [support_map, Set.mem_image] at hw
@@ -475,6 +497,7 @@ theorem seedROM_new (P : D → Prop) [DecidablePred P] {α : Type} (oa : OracleC
       · exact Or.inr (Or.inl h)
       · exact Or.inr (Or.inr h)
 
+omit [DecidableEq R] in
 /-- **Coupling whole runs.** If every step of `implB`, run against the external oracle from a
 state satisfying `J`, has the distribution of the step of `implA` and stays in `J`, so do whole
 runs. -/
@@ -488,6 +511,7 @@ theorem twoLayer_run {ι : Type} {spec : OracleSpec ι} {σ : Type}
     ∀ s Sc, J s Sc →
       (fun q => q.1) <$> outer ((simulateQ implB oa).run s) Sc =ᵈ (simulateQ implA oa).run s ∧
       ∀ q ∈ support (outer ((simulateQ implB oa).run s) Sc), J q.1.2 q.2 := by
+  classical
   induction oa using OracleComp.inductionOn with
   | pure a =>
     intro s Sc hJ

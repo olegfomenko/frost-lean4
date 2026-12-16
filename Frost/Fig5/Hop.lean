@@ -18,6 +18,7 @@ variable {F G M Ctx : Type} [Field F] [AddCommGroup G] [Module F G] {n d π NB :
   [DecidableEq F] [DecidableEq G] [DecidableEq M] (S : Setup n F G Ctx) (e : Fin d ↪ Fin n)
   [SampleableType F]
 
+omit [DecidableEq F] [DecidableEq M] [SampleableType F] in
 theorem win5_fill (Y : G) (z : ((M × G × F) × F) × (St1 n π NB F G M × C1 n π NB F G M))
     (g : Fin n → Fin π → Sec F) :
     Win5 S (res5 Y S.g (z.1, f2 S (h12 z.2 g))) z.1.2 ↔ Win1 S (res1 Y S.g z) z.1.2 := by
@@ -42,7 +43,7 @@ theorem prEvent_drop2 {α β : Type} (A : ProbComp α) (B : α → ProbComp β) 
   exact this
 
 /-- **The hop, for a fixed key and tape.** -/
-theorem hop_inner [Fintype F] (hπ : 0 < π) (A : Forger5 n π F G M) (ω : A.Tape)
+theorem hop_inner [Finite F] (hπ : 0 < π) (A : Forger5 n π F G M) (ω : A.Tape)
     (sh : Fin n → F) (Y : G) :
     Pr{let z ← (simulateQ (impl0 S e sh Y) (oaF S e A ω sh Y)).run (St5.init, ∅)}[
         Win5 S (res5 Y S.g z) z.1.2] ≤
@@ -50,6 +51,7 @@ theorem hop_inner [Fintype F] (hπ : 0 < π) (A : Forger5 n π F G M) (ω : A.Ta
           Win1 S (res1 Y S.g z) z.1.2] +
         Pr{let z ← (simulateQ (implG1 S e (NB := NB) sh Y) (oaF S e A ω sh Y)).run (St1.init, ∅);
            let s' ← fill12 z.2}[bad2 S NB s'] := by
+  have := Fintype.ofFinite F
   refine (g0_le_g2 S e NB sh Y (oaF S e A ω sh Y) (fun z => Win5 S (res5 Y S.g z) z.1.2)).trans ?_
   rw [g2_eq_g1_fill S e sh Y hπ (oaF S e A ω sh Y)
     (fun w => Win5 S (res5 Y S.g (w.1, f2 S w.2)) w.1.2 ∨ bad2 S NB w.2)]
@@ -57,7 +59,8 @@ theorem hop_inner [Fintype F] (hπ : 0 < π) (A : Forger5 n π F G M) (ω : A.Ta
   set A1 := (simulateQ (implG1 S e (NB := NB) sh Y) (oaF S e A ω sh Y)).run (St1.init, ∅) with hA1
   have key : Pr{let w ← A1 >>= fun z => (fun s' => (z, s')) <$> fill12 z.2}[
         Win5 S (res5 Y S.g (w.1.1, f2 S w.2)) w.1.1.2 ∨ bad2 S NB w.2] ≤
-      Pr{let w ← A1 >>= fun z => (fun s' => (z, s')) <$> fill12 z.2}[Win1 S (res1 Y S.g w.1) w.1.1.2] +
+      Pr{let w ← A1 >>= fun z => (fun s' => (z, s')) <$> fill12 z.2}[
+          Win1 S (res1 Y S.g w.1) w.1.1.2] +
       Pr{let w ← A1 >>= fun z => (fun s' => (z, s')) <$> fill12 z.2}[bad2 S NB w.2] := by
     refine prEvent_bind_le_add_of_forall_le (m := ProbComp) _ _ _ _ _ _ _ fun z => ?_
     rw [prEvent_map, prEvent_map, prEvent_map]
@@ -66,7 +69,7 @@ theorem hop_inner [Fintype F] (hπ : 0 < π) (A : Forger5 n π F G M) (ω : A.Ta
     unfold fill12 at hs'
     rw [support_map, Set.mem_image] at hs'
     obtain ⟨g, -, rfl⟩ := hs'
-    simp only [Function.comp_apply] at h
+    simp only at h
     rcases h with h | h
     · exact Or.inl ((win5_fill S Y z g).mp h)
     · exact Or.inr h

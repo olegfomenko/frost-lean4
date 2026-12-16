@@ -37,20 +37,24 @@ theorem lazyP_run_inr (p : D × R) (c : (D →ₒ R).QueryCache) :
     (lazyP (D := D) (R := R) (.inr p)).run c = pure (progOk c p, progC c p) := by
   simp [lazyP, progLazy, StateT.run]
 
+omit [SampleableType R] [DecidableEq R] in
 theorem progC_of_some {c : (D →ₒ R).QueryCache} {p : D × R} {w : R} (h : c p.1 = some w) :
     progC c p = c := by
   simp [progC, h]
 
+omit [SampleableType R] [DecidableEq R] in
 theorem progC_of_none {c : (D →ₒ R).QueryCache} {p : D × R} (h : c p.1 = none) :
     progC c p = c.cacheQuery p.1 p.2 := by
   simp [progC, h]
 
+omit [SampleableType R] [DecidableEq R] in
 theorem progC_apply_of_ne (c : (D →ₒ R).QueryCache) (p : D × R) {y : D} (hy : y ≠ p.1) :
     progC c p y = c y := by
   unfold progC; split_ifs
   · rfl
   · exact QueryCache.cacheQuery_of_ne _ _ hy
 
+omit [SampleableType R] [DecidableEq R] in
 theorem progC_cacheQuery_comm (c : (D →ₒ R).QueryCache) (p : D × R) {y : D} (hy : y ≠ p.1)
     (w : R) : progC (c.cacheQuery y w) p = (progC c p).cacheQuery y w := by
   unfold progC
@@ -59,6 +63,7 @@ theorem progC_cacheQuery_comm (c : (D →ₒ R).QueryCache) (p : D × R) {y : D}
   · rfl
   · exact QueryCache.cacheQuery_comm (spec := D →ₒ R) c hy w p.2
 
+omit [SampleableType R] [DecidableEq R] in
 theorem progC_progC_comm (c : (D →ₒ R).QueryCache) (p q : D × R) (h : q.1 ≠ p.1) :
     progC (progC c q) p = progC (progC c p) q := by
   unfold progC
@@ -78,13 +83,20 @@ theorem lazyP_step_mono (t : (PSpec D R).Domain) (c : (D →ₒ R).QueryCache) :
   intro z hz
   rcases t with x | p
   · cases hcx : c x with
-    | some w => rw [lazyP_run_inl_some hcx] at hz; simp at hz; subst hz; exact le_rfl
+    | some w =>
+      rw [lazyP_run_inl_some hcx] at hz
+      simp only [add_apply_inl, MonadAttach.support_pure, Set.mem_singleton_iff] at hz
+      subst hz
+      exact le_rfl
     | none =>
       rw [lazyP_run_inl_none hcx] at hz
       simp only [mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at hz
       obtain ⟨w, _, rfl⟩ := hz
       exact QueryCache.le_cacheQuery _ hcx
-  · rw [lazyP_run_inr] at hz; simp at hz; subst hz; exact progC_mono _ _
+  · rw [lazyP_run_inr] at hz
+    simp only [add_apply_inr, MonadAttach.support_pure, Set.mem_singleton_iff] at hz
+    subst hz
+    exact progC_mono _ _
 
 /-- A bad point stays bad. -/
 theorem lazyP_preserves_badAt (X : D) (v : R) :
@@ -184,7 +196,12 @@ theorem lazyP_dominated_fill (X : D) (v : R) :
 theorem lazyP_run_mono {α : Type} (oa : OracleComp (PSpec D R) α) (c : (D →ₒ R).QueryCache) :
     ∀ z ∈ support ((simulateQ (lazyP (D := D) (R := R)) oa).run c), c ≤ z.2 := by
   induction oa using OracleComp.inductionOn generalizing c with
-  | pure a => intro z hz; simp at hz; subst hz; exact le_rfl
+  | pure a =>
+    intro z hz
+    simp only [simulateQ_pure, StateT.run_pure, MonadAttach.support_pure,
+        Set.mem_singleton_iff] at hz
+    subst hz
+    exact le_rfl
   | query_bind t k ih =>
     intro z hz
     simp only [simulateQ_bind, simulateQ_spec_query, StateT.run_bind, mem_support_bind_iff] at hz
@@ -193,7 +210,7 @@ theorem lazyP_run_mono {α : Type} (oa : OracleComp (PSpec D R) α) (c : (D →�
 
 /-- **Pre-filling dominates, for whole runs.** -/
 theorem lazyP_fill_le {α : Type} (oa : OracleComp (PSpec D R) α) (c : (D →ₒ R).QueryCache)
-    (X : D) (v : R) (hc : ¬BadAt X v c) (Q : α × (D →ₒ R).QueryCache → Prop) :
+    (X : D) (v : R) (Q : α × (D →ₒ R).QueryCache → Prop) :
     Pr{let z ← (simulateQ (lazyP (D := D) (R := R)) oa).run c}[Q (z.1, progC z.2 (X, v)) ∧
         ¬BadAt X v z.2] ≤
       Pr{let z ← (simulateQ (lazyP (D := D) (R := R)) oa).run (progC c (X, v))}[Q z] :=

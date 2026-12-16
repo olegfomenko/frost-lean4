@@ -48,7 +48,8 @@ noncomputable def prep1L (fb : Bool) (i : Fin n) :
 
 /-- The honest participants with the secrets from the list. -/
 noncomputable def honest5L (fb : Bool) (sh : Fin n → F) (Y : G) :
-    QueryImpl (G5S n π F G M) (StateT (St5 n π F G M × List (Secs π F)) (OracleComp (RS5 n π F G M)))
+    QueryImpl (G5S n π F G M)
+        (StateT (St5 n π F G M × List (Secs π F)) (OracleComp (RS5 n π F G M)))
   | .prep1 i => prep1L S e fb i
   | q => fun s => (fun z => (z.1, (z.2, s.2))) <$> (honest5 S e sh Y q).run s.1
 
@@ -122,9 +123,11 @@ theorem mem_support_simulateQ {ι ι' : Type} {spec : OracleSpec ι} {spec' : Or
     rw [mem_support_bind_iff]
     exact ⟨u, by simp, ih u z hz⟩
 
+omit [DecidableEq M] in
 /-- Every request but round 1 keeps the batch counters. -/
 theorem honest5_nxt (sh : Fin n → F) (Y : G) (q : Q5 n π F G M) (hq : ∀ i, q ≠ .prep1 i)
     (st : St5 n π F G M) : ∀ y ∈ support ((honest5 S e sh Y q).run st), y.2.nxt = st.nxt := by
+  classical
   intro y hy
   cases q with
   | prep1 i => exact absurd rfl (hq i)
@@ -135,6 +138,7 @@ section dom
 
 variable {Dh : Type} [DecidableEq Dh] (emb : D5 n π F G M → Dh)
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M] in
 theorem runE_mem {σ α : Type} (p : σ → OracleComp (RS5 n π F G M) (α × σ)) (s : σ × Ch Dh F) :
     ∀ z ∈ support ((runE emb p) s), (z.1, z.2.1) ∈ support (p s.1) := by
   intro z hz
@@ -142,6 +146,8 @@ theorem runE_mem {σ α : Type} (p : σ → OracleComp (RS5 n π F G M) (α × �
   obtain ⟨w, hw, rfl⟩ := hz
   exact mem_support_simulateQ _ _ _ (mem_support_run_fst _ _ _ w hw)
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
+  [SampleableType F] [DecidableEq Dh] in
 theorem simulateQ_embR_liftComp {α : Type} (p : ProbComp α) :
     simulateQ (embR (F := F) emb) (liftComp p (RS5 n π F G M)) = liftComp p (Rh Dh F) := by
   induction p using OracleComp.inductionOn with
@@ -158,6 +164,8 @@ section inter
 
 variable {Dh : Type} [DecidableEq Dh] (emb : D5 n π F G M → Dh)
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
+  [DecidableEq Dh] in
 theorem fill_commute {β : Type} (len : ℕ) (s : St5 n π F G M × Ch Dh F)
     (A : ProbComp (β × (St5 n π F G M × Ch Dh F))) (hA : ∀ z ∈ support A, cnt z.2.1 = cnt s.1)
     (B : (St5 n π F G M × List (Secs π F)) × Ch Dh F →
@@ -174,31 +182,37 @@ theorem fill_commute {β : Type} (len : ℕ) (s : St5 n π F G M × Ch Dh F)
     simp only [map_eq_bind_pure_comp, Function.comp_def]
     exact EvalDistEq.rfl
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M] in
 theorem runE_lift {α : Type} (p : St5 n π F G M → OracleComp (RS5 n π F G M) (α × St5 n π F G M))
     (st : St5 n π F G M) (L : List (Secs π F)) (c : Ch Dh F) :
     runE emb (fun s : St5 n π F G M × List (Secs π F) =>
         (fun z => (z.1, (z.2, s.2))) <$> p s.1) ((st, L), c) =
       (fun z => (z.1, ((z.2.1, L), z.2.2))) <$> runE emb p (st, c) := by
-  simp [runE, simulateQ_map, StateT.run_map, map_eq_bind_pure_comp]
+  simp [runE, map_eq_bind_pure_comp]
 
+omit [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
+  [SampleableType F] in
 theorem cnt_st1' (hπ : 0 < π) (st : St5 n π F G M) (i : Fin n) (sec : Secs π F) (Kh : F) :
     cnt (st1' st i sec Kh) = cnt st + 1 := by
   unfold cnt st1'
   have : (∑ j, Function.update st.nxt i (st.nxt i + π) j) = (∑ j, st.nxt j) + π := by
-    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i), ← Finset.add_sum_erase _ _ (Finset.mem_univ i),
+    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i),
+        ← Finset.add_sum_erase _ _ (Finset.mem_univ i),
       Function.update_self]
     rw [Finset.sum_congr rfl fun x hx => Function.update_of_ne (Finset.ne_of_mem_erase hx) _ _]
     ring
   simp only
   rw [this, Nat.add_div_right _ hπ]
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq M] in
 theorem runE_prep1G (i : Fin n) (s : St5 n π F G M × Ch Dh F)
     (hc : i ∉ corrSet e ∧ s.1.pend i = none) :
     runE emb (prep1G S e (π := π) (M := M) i) s = (($ᵗ (Fin π → Sec F) : ProbComp _) >>= fun sec =>
       ((Dh →ₒ F).randomOracle (emb (qThree (batch5 S sec)))).run s.2 >>= fun w =>
         pure (some w.1, (st1' s.1 i sec w.1, w.2))) := by
+  classical
   unfold runE prep1G
-  rw [if_pos hc]
+  rw [ite_eq_left hc]
   simp only [simulateQ_bind]
   rw [simulateQ_embR_liftComp]
   simp only [StateT.run_bind, liftComp_eq_liftM, OracleSpec.simulateQ_romImpl_liftM_run,
@@ -212,6 +226,7 @@ section inter2
 
 variable {Dh : Type} [DecidableEq Dh] (emb : D5 n π F G M → Dh)
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq M] in
 theorem runE_prep1L (i : Fin n) (s : (St5 n π F G M × List (Secs π F)) × Ch Dh F)
     (hc : i ∉ corrSet e ∧ s.1.1.pend i = none) :
     runE emb (prep1L S e true i) s = (simulateQ (Dh →ₒ F).romImpl (simulateQ (embR emb)
@@ -219,22 +234,26 @@ theorem runE_prep1L (i : Fin n) (s : (St5 n π F G M × List (Secs π F)) × Ch 
       ((Dh →ₒ F).randomOracle (emb (qThree (batch5 S x.1)))).run x.2 >>= fun w =>
         pure (some w.1, ((st1' s.1.1 i x.1 w.1, s.1.2.tail), w.2)) := by
   unfold runE prep1L
-  rw [if_pos hc]
+  rw [ite_eq_left hc]
   simp only [simulateQ_bind, StateT.run_bind, bind_assoc, simulateQ_pure, StateT.run_pure,
     pure_bind, hq5, simulateQ_spec_query, embR]
   rfl
 
+omit [DecidableEq M] in
 /-- **The list game intertwines with the coin game.** -/
-theorem intertwinesL [Fintype F] (hπ : 0 < π) (len : ℕ) (sh : Fin n → F) (Y : G) :
+theorem intertwinesL [Finite F] (hπ : 0 < π) (len : ℕ) (sh : Fin n → F) (Y : G) :
     QueryImpl.IntertwinesOn (fun _ => True) (fillL (Dh := Dh) len) (implC S e emb sh Y)
       (implL S e emb true sh Y) := by
+  classical
+  have := Fintype.ofFinite F
   refine QueryImpl.IntertwinesOn.of_evalDistEq fun t s _ => ?_
   rcases t with x | q
   · refine fill_commute len s _ (fun z hz => ?_) _ (fun L => ?_)
     · change z ∈ support ((roE x : StateT _ ProbComp F) s) at hz
       simp only [roE, support_bind, support_pure, Set.mem_iUnion, Set.mem_singleton_iff] at hz
       obtain ⟨_, -, rfl⟩ := hz; rfl
-    · show (roE x : StateT _ ProbComp F) ((s.1, L), s.2) = (fun z => (z.1, ((z.2.1, L), z.2.2))) <$>
+    · change (roE x : StateT _ ProbComp F) ((s.1, L), s.2) =
+        (fun z => (z.1, ((z.2.1, L), z.2.2))) <$>
         (roE x : StateT (St5 n π F G M × Ch Dh F) ProbComp F) s
       simp [roE, map_eq_bind_pure_comp]
   · cases q with
@@ -260,17 +279,17 @@ theorem intertwinesL [Fintype F] (hπ : 0 < π) (len : ℕ) (sh : Fin n → F) (
           exact EvalDistEq.bind_bind_swap _ _ _
       · refine fill_commute len s _ (fun z hz => ?_) _ (fun L => ?_)
         · have h0 : runE emb (prep1G S e (π := π) (M := M) i) s = pure (none, s) := by
-            unfold runE prep1G; rw [if_neg hc]; simp
+            unfold runE prep1G; rw [ite_eq_right hc]; simp
           change z ∈ support (runE emb (prep1G S e (π := π) (M := M) i) s) at hz
           rw [h0] at hz
           simp only [support_pure, Set.mem_singleton_iff] at hz
           subst hz; rfl
         · have h0 : runE emb (prep1G S e (π := π) (M := M) i) s = pure (none, s) := by
-            unfold runE prep1G; rw [if_neg hc]; simp
+            unfold runE prep1G; rw [ite_eq_right hc]; simp
           change runE emb (prep1L S e true i) ((s.1, L), s.2) = _
           rw [h0]
           unfold runE prep1L
-          rw [if_neg hc]
+          rw [ite_eq_right hc]
           simp
     | prep2 i Ks =>
       exact fill_commute len s _ (fun z hz => by
@@ -300,17 +319,21 @@ theorem intertwinesL [Fintype F] (hπ : 0 < π) (len : ℕ) (sh : Fin n → F) (
 
 end inter2
 
+omit [DecidableEq M] in
 theorem honest5L_ne (fb : Bool) (sh : Fin n → F) (Y : G) (q : Q5 n π F G M) (hq : ∀ i, q ≠ .prep1 i)
     (s : St5 n π F G M × List (Secs π F)) :
-    (honest5L S e fb sh Y q).run s = (fun z => (z.1, (z.2, s.2))) <$> (honest5 S e sh Y q).run s.1 := by
+    (honest5L S e fb sh Y q).run s = (fun z => (z.1, (z.2, s.2))) <$>
+        (honest5 S e sh Y q).run s.1 := by
   cases q with
   | prep1 i => exact absurd rfl (hq i)
   | _ => rfl
 
+omit [DecidableEq M] in
 theorem runE_honest5L_list {Dh : Type} [DecidableEq Dh] (emb : D5 n π F G M → Dh) (fb : Bool)
     (sh : Fin n → F) (Y : G) (q : Q5 n π F G M) (hq : ∀ i, q ≠ .prep1 i)
     (s : (St5 n π F G M × List (Secs π F)) × Ch Dh F) :
     ∀ z ∈ support (runE emb (honest5L S e fb sh Y q).run s), z.2.1.2 = s.1.2 := by
+  classical
   intro z hz
   have hz' := runE_mem emb _ s z hz
   rw [honest5L_ne S e fb sh Y q hq, support_map, Set.mem_image] at hz'
@@ -321,10 +344,12 @@ section budget
 
 variable {Dh : Type} [DecidableEq Dh] (emb : D5 n π F G M → Dh)
 
+omit [DecidableEq M] in
 theorem implL_len (fb : Bool) (sh : Fin n → F) (Y : G) (t : (Sh n π Dh F G M).Domain)
     (s : (St5 n π F G M × List (Secs π F)) × Ch Dh F) :
     ∀ z ∈ support ((implL S e emb fb sh Y t).run s), s.1.2.length ≤ z.2.1.2.length + 1 ∧
       (t.isRight = false → z.2.1.2 = s.1.2) := by
+  classical
   intro z hz
   rcases t with x | q
   · change z ∈ support ((roE x : StateT _ ProbComp F) s) at hz
@@ -356,20 +381,24 @@ theorem implL_len (fb : Bool) (sh : Fin n → F) (Y : G) (t : (Sh n π Dh F G M)
       have h : z.2.1.2 = s.1.2 := runE_honest5L_list S e emb fb sh Y (.sign1 i m B) (by simp) s z hz
       rw [h]; omega
     | sign2 i j ρs =>
-      have h : z.2.1.2 = s.1.2 := runE_honest5L_list S e emb fb sh Y (.sign2 i j ρs) (by simp) s z hz
+      have h : z.2.1.2 = s.1.2 :=
+          runE_honest5L_list S e emb fb sh Y (.sign2 i j ρs) (by simp) s z hz
       rw [h]; omega
     | setOff Δ δ =>
       have h : z.2.1.2 = s.1.2 := runE_honest5L_list S e emb fb sh Y (.setOff Δ δ) (by simp) s z hz
       rw [h]; omega
 
+omit [DecidableEq M] in
 /-- **The coin fallback is never used** when the list is as long as the request bound. -/
 theorem fallback_eq (sh : Fin n → F) (Y : G) {α : Type} (oa : OracleComp (Sh n π Dh F G M) α)
     (q : ℕ) (hq : oa.IsQueryBoundP (fun t => t.isRight = true) q)
     (s : (St5 n π F G M × List (Secs π F)) × Ch Dh F) (hs : q ≤ s.1.2.length) :
     (simulateQ (implL S e emb true sh Y) oa).run s =ᵈ
       (simulateQ (implL S e emb false sh Y) oa).run s := by
+  classical
   rw [isQueryBoundP_iff_isQueryBound_if] at hq
-  refine OracleComp.ProgramLogic.Relational.evalDistEq_simulateQ_run_of_impl_eq_queryBound _ _ (fun s b => b ≤ s.1.2.length) _ _
+  refine OracleComp.ProgramLogic.Relational.evalDistEq_simulateQ_run_of_impl_eq_queryBound _ _
+      (fun s b => b ≤ s.1.2.length) _ _
     oa q hq (fun t s b hs hc => ?_) (fun t s b hs hc z hz => ?_) s hs
   · rcases t with x | q'
     · rfl
@@ -391,15 +420,18 @@ theorem fallback_eq (sh : Fin n → F) (Y : G) {α : Type} (oa : OracleComp (Sh 
     · simp only [Sum.isRight_inr, ite_true] at hc ⊢
       omega
 
+omit [DecidableEq M] in
 /-- **Coins are a uniform list**, on the signing phase from the start. -/
-theorem coins_eq_list [Fintype F] (hπ : 0 < π) (sh : Fin n → F) (Y : G) {α : Type}
+theorem coins_eq_list [Finite F] (hπ : 0 < π) (sh : Fin n → F) (Y : G) {α : Type}
     (oa : OracleComp (Sh n π Dh F G M) α) (len q : ℕ) (hql : q ≤ len)
     (hq : oa.IsQueryBoundP (fun t => t.isRight = true) q) (c0 : Ch Dh F) :
     (simulateQ (implC S e emb sh Y) oa).run (St5.init, c0) =ᵈ
       (Frost.ROM.unifList (Secs π F) len >>= fun L =>
         (fun z => (z.1, (z.2.1.1, z.2.2))) <$>
           (simulateQ (implL S e emb false sh Y) oa).run ((St5.init, L), c0)) := by
-  letI : MeasurableSpace (α × (St5 n π F G M × Ch Dh F)) := ⊤
+  classical
+  have := Fintype.ofFinite F
+  let : MeasurableSpace (α × (St5 n π F G M × Ch Dh F)) := ⊤
   have h := (intertwinesL S e emb hπ len sh Y).evalDist_simulateQ_run
     (fun _ _ _ _ _ => trivial) oa (St5.init, c0) trivial
     (fun a s' => (pure (a, (s'.1.1, s'.2)) : ProbComp _))

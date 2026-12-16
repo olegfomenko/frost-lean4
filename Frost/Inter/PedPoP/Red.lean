@@ -28,7 +28,15 @@ open OracleComp OracleSpec
 namespace Frost.Inter.PedPoP
 
 open Frost.DKG Frost.Plain Frost.ROM Frost.Inter
-open Frost.Plain.PedPoP (runSeed_pure KD kgPt kgOk corrL hShares FeldOk keyPP shareOf dummyMsg hbOf hpt ptsC commitB rB seedStep seedDet runSeed runSeed_query_bind runSeed_bind seedStep_of_some seedStep_of_cons runH_fst_log outH_query_bind seed_eager seedRO₀_det seedRO_lift_det seedStep_cache_mono seedStep_cache_self runSeed_cache_mono LogInv logInv_seedStep logInv_runSeed seedStep_log_length runSeed_log_length length_of_mem_support_reps reps_map_evalDistEq bind_const_evalDistEq prEvent_bind_le_add bind_const_evalDistEq' unif_update_evalDistEq cacheP mask merge_cacheP_pt program_evalDistEq cov_bijective pair_cov sum_split commitB_zero allM_bound corrL_length bound_false mapM_bound sum_ite_corr commitB_eq)
+open Frost.Plain.PedPoP
+    (runSeed_pure KD kgPt kgOk corrL hShares FeldOk keyPP shareOf dummyMsg hbOf hpt ptsC commitB rB
+    seedStep seedDet runSeed runSeed_query_bind runSeed_bind seedStep_of_some seedStep_of_cons
+    runH_fst_log outH_query_bind seed_eager seedRO₀_det seedRO_lift_det seedStep_cache_mono
+    seedStep_cache_self runSeed_cache_mono LogInv logInv_seedStep logInv_runSeed seedStep_log_length
+    runSeed_log_length length_of_mem_support_reps reps_map_evalDistEq bind_const_evalDistEq
+    prEvent_bind_le_add bind_const_evalDistEq' unif_update_evalDistEq cacheP mask merge_cacheP_pt
+    program_evalDistEq cov_bijective pair_cov sum_split commitB_zero allM_bound corrL_length
+    bound_false mapM_bound sum_ite_corr commitB_eq)
 
 variable {F G M Ctx : Type} [Field F] [AddCommGroup G] [Module F G] {n d π K : ℕ}
 

@@ -24,6 +24,7 @@ section generic
 
 variable {D ι σ α : Type} [DecidableEq D] {spec : OracleSpec ι}
 
+omit [Field F] in
 theorem runH_sim_fst (H : D → F) (impl : QueryImpl spec (StateT σ (OracleComp (D →ₒ F))))
     (implP : QueryImpl spec (StateT σ Id))
     (hstep : ∀ t st L, (runH H ((impl t).run st) L).1 = ((implP t).run st : Id _))
@@ -37,6 +38,7 @@ theorem runH_sim_fst (H : D → F) (impl : QueryImpl spec (StateT σ (OracleComp
     rw [hstep, ih]
     rfl
 
+omit [Field F] in
 theorem runH_sim_inv (H : D → F) (impl : QueryImpl spec (StateT σ (OracleComp (D →ₒ F))))
     (I : σ → List D → Prop)
     (hstep : ∀ t st L, I st L →
@@ -109,7 +111,7 @@ noncomputable def respR (ns : Fin n → Fin K → F × F) (sh : Fin n → F) (i 
     (B : CL n G) (ρ c δ : F) : F :=
   (nonce ns i j).1 + (nonce ns i j).2 * ρ + lamS S B i * (sh i + δ) * c
 
-omit [DecidableEq G] [DecidableEq M] in
+omit [DecidableEq G] [DecidableEq M] [Field F] [AddCommGroup G] [Module F G] in
 theorem runH_hq [DecidableEq G] [DecidableEq M] (H : PD n G M → F) (x : PD n G M)
     (L : List (PD n G M)) :
     runH H (hq (F := F) x) L = (H x, if x ∈ L then L else L ++ [x]) := by
@@ -117,6 +119,7 @@ theorem runH_hq [DecidableEq G] [DecidableEq M] (H : PD n G M → F) (x : PD n G
     (bind_pure _).symm, runH_query_bind, runH_pure]
   congr
 
+omit [AddCommGroup G] [Module F G] in
 theorem runH_rq (H : PD n G M → F) (m : M) (B : CL n G) (l : Fin n) (L : List (PD n G M)) :
     (runH H (rq (F := F) m B l) L).1 = (if (B l).isSome then H (.inl (l, m, B)) else 0) ∧
       ((B l).isSome → (.inl (l, m, B) : PD n G M) ∈ (runH H (rq (F := F) m B l) L).2) ∧
@@ -133,6 +136,7 @@ theorem runH_rq (H : PD n G M → F) (m : M) (B : CL n G) (l : Fin n) (L : List 
       · exact List.mem_append_left _ hy
   · simp [hl]
 
+omit [AddCommGroup G] [Module F G] in
 theorem runH_mapM_rq (H : PD n G M → F) (m : M) (B : CL n G) (xs : List (Fin n)) :
     ∀ L, (runH H (xs.mapM fun l => rq (F := F) m B l) L).1 =
         xs.map (fun l => if (B l).isSome then H (.inl (l, m, B)) else 0) ∧
@@ -152,6 +156,7 @@ theorem runH_mapM_rq (H : PD n G M → F) (m : M) (B : CL n G) (xs : List (Fin n
     · exact i3 _ (r2 hs)
     · exact i2 l hl hs
 
+omit [AddCommGroup G] [Module F G] in
 theorem runH_rhoList (H : PD n G M → F) (m : M) (B : CL n G) (L : List (PD n G M)) :
     (runH H (rhoList (F := F) m B) L).1 = rhoOf H m B :=
   (runH_mapM_rq H m B _ L).1
@@ -162,16 +167,17 @@ theorem runH_signH (H : PD n G M → F) (sh : Fin n → F) (Y : G) (ns : Fin n �
       signP e S.g H (cpair S ns) (respR S ns sh) Y i m B st := by
   unfold signH signP
   by_cases hc : i ∈ corrSet e
-  · rw [if_pos hc, if_pos hc]; rfl
-  · rw [if_neg hc, if_neg hc]
+  · rw [ite_eq_left hc, ite_eq_left hc]; rfl
+  · rw [ite_eq_right hc, ite_eq_right hc]
     cases hf : findPair (cpair S ns) st i B with
     | none => rfl
     | some j =>
       simp only
       by_cases hnz : NZ B
-      · rw [if_pos hnz, if_pos hnz, runH_bind, runH_rhoList, runH_bind, runH_hq, runH_pure]
+      · rw [ite_eq_left hnz, ite_eq_left hnz, runH_bind, runH_rhoList, runH_bind, runH_hq,
+          runH_pure]
         rfl
-      · rw [if_neg hnz, if_neg hnz]; rfl
+      · rw [ite_eq_right hnz, ite_eq_right hnz]; rfl
 
 theorem runH_gameStep (H : PD n G M → F) (sh : Fin n → F) (Y : G) (ns : Fin n → Fin K → F × F)
     (t : (PSp n π F G M).Domain) (st : PSt n F G M) (L : List (PD n G M)) :
@@ -209,6 +215,7 @@ theorem oaGame_out (A : PForger n π F G M) (ω : A.Tape) (sh : Fin n → F) (Y 
   rw [runH_bind, runH_sim_fst H _ _ (runH_gameStep S e H sh Y ns), runH_bind, runH_hq,
     runH_pure]
 
+omit [AddCommGroup G] [Module F G] [DecidableEq G] [DecidableEq M] in
 theorem rhoOf_getD (H : PD n G M → F) (m : M) (B : CL n G) (l : Fin n) :
     (rhoOf H m B).getD l 0 = if (B l).isSome then H (.inl (l, m, B)) else 0 := by
   unfold rhoOf
@@ -228,12 +235,13 @@ def RecInv (g : G) (H : PD n G M → F) (cp : Fin n → ℕ → G × G)
     r.c = H (.inr (r.R, Y + st.off.1 • g, r.m)) ∧ r.δ = st.off.2 r.i ∧
     r.z = resp r.i r.j r.B r.ρ r.c r.δ
 
+omit [DecidableEq G] [DecidableEq M] in
 theorem recInv_init (g : G) (H : PD n G M → F) (cp : Fin n → ℕ → G × G)
     (resp : Fin n → ℕ → CL n G → F → F → F → F) (Y : G) :
     RecInv e (K := K) g H cp resp Y PSt.init := by
   simp [RecInv, PSt.init]
 
-omit [DecidableEq M] in
+omit [DecidableEq M] [Field F] [AddCommGroup G] [Module F G] in
 theorem findPair_spec {cp : Fin n → ℕ → G × G} {st : PSt n F G M} {i : Fin n} {B : CL n G}
     {j : ℕ} (hf : findPair cp st i B = some j) :
     j < st.pub i ∧ (i, j) ∉ st.used ∧ B i = some (cp i j) := by
@@ -242,11 +250,13 @@ theorem findPair_spec {cp : Fin n → ℕ → G × G} {st : PSt n F G M} {i : Fi
   simp only [decide_eq_true_eq] at hp
   exact ⟨List.mem_range.mp hmem, hp.1, hp.2⟩
 
+omit [DecidableEq M] in
 theorem recInv_step (g : G) (H : PD n G M → F) (cp : Fin n → ℕ → G × G)
     (resp : Fin n → ℕ → CL n G → F → F → F → F) (Y : G) (t : (PSp n π F G M).Domain)
     (st : PSt n F G M) (hI : RecInv e (K := K) g H cp resp Y st) :
     RecInv e (K := K) g H cp resp Y
       ((implP e (K := K) g H cp resp Y t).run st : Id _).2 := by
+  classical
   obtain ⟨hK, hu, hnd, hfx, hr⟩ := hI
   rcases t with x | q
   · exact ⟨hK, hu, hnd, hfx, hr⟩
@@ -280,8 +290,8 @@ theorem recInv_step (g : G) (H : PD n G M → F) (cp : Fin n → ℕ → G × G)
       change RecInv e g H cp resp Y (signP e g H cp resp Y i m B st).2
       unfold signP
       by_cases hc : i ∈ corrSet e
-      · rw [if_pos hc]; exact ⟨hK, hu, hnd, hfx, hr⟩
-      rw [if_neg hc]
+      · rw [ite_eq_left hc]; exact ⟨hK, hu, hnd, hfx, hr⟩
+      rw [ite_eq_right hc]
       cases hf : findPair cp st i B with
       | none => exact ⟨hK, hu, hnd, hfx, hr⟩
       | some j =>
@@ -309,14 +319,17 @@ theorem recInv_step (g : G) (H : PD n G M → F) (cp : Fin n → ℕ → G × G)
               rw [rhoOf_getD, hjc]; rfl
         · exact ⟨hK, hu, hnd, hfx, hr⟩
 
+omit [DecidableEq M] in
 /-- The records of a pure game run are consistent. -/
 theorem gameP_recInv (g : G) (A : PForger n π F G M) (ω : A.Tape) (H : PD n G M → F)
     (cp : Fin n → ℕ → G × G) (resp : Fin n → ℕ → CL n G → F → F → F → F) (cs : Fin n → F)
     (Y : G) (Ys : Fin n → G) :
-    RecInv e (K := K) g H cp resp Y (gameP e (K := K) g A ω H cp resp cs Y Ys).2 :=
-  sim_inv_id _ _ (fun t st hI => recInv_step e g H cp resp Y t st hI) _ _
-    (recInv_init e g H cp resp Y)
+    RecInv e (K := K) g H cp resp Y (gameP e (K := K) g A ω H cp resp cs Y Ys).2 := by
+  classical
+  exact sim_inv_id _ _ (fun t st hI => recInv_step e g H cp resp Y t st hI) _ _
+      (recInv_init e g H cp resp Y)
 
+omit [Field F] [AddCommGroup G] [Module F G] in
 theorem runH_log_mono {α : Type} (H : PD n G M → F) (oa : OracleComp (PH n F G M) α)
     (L : List (PD n G M)) : ∀ y ∈ L, y ∈ (runH H oa L).2 := by
   intro y hy
@@ -345,13 +358,13 @@ theorem logInv_step (H : PD n G M → F) (sh : Fin n → F) (Y : G) (ns : Fin n 
     split_ifs <;> simp [this]
   · cases q with
     | prep i =>
-      show LogInv (runH H (pure (prepH e (π := π) K (cpair S ns) st i)) L).1.2
+      change LogInv (runH H (pure (prepH e (π := π) K (cpair S ns) st i)) L).1.2
         (runH H (pure (prepH e (π := π) K (cpair S ns) st i)) L).2
       rw [runH_pure]
       unfold prepH
       split_ifs <;> exact hI
     | setOff Δ δ =>
-      show LogInv (runH H (pure ((), setOffH st Δ δ)) L).1.2
+      change LogInv (runH H (pure ((), setOffH st Δ δ)) L).1.2
         (runH H (pure ((), setOffH st Δ δ)) L).2
       rw [runH_pure]
       unfold setOffH
@@ -361,8 +374,8 @@ theorem logInv_step (H : PD n G M → F) (sh : Fin n → F) (Y : G) (ns : Fin n 
         (runH H (signH S e sh Y ns i m B st) L).2
       unfold signH
       by_cases hc : i ∈ corrSet e
-      · rw [if_pos hc]; exact hI
-      rw [if_neg hc]
+      · rw [ite_eq_left hc]; exact hI
+      rw [ite_eq_right hc]
       cases hf : findPair (cpair S ns) st i B with
       | none => exact hI
       | some j =>

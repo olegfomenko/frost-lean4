@@ -27,7 +27,8 @@ section red
 variable [DecidableEq G] [DecidableEq M] [DecidableEq F] (S : Setup n F G Ctx) (e : Fin d ↪ Fin n)
 
 theorem pidx_lt {K : ℕ} (i : Fin n) {j : ℕ} (hj : j < K) : i.val * K + j < n * K :=
-  lt_of_lt_of_le (Nat.add_lt_add_left hj _) (by rw [← Nat.succ_mul]; exact Nat.mul_le_mul_right _ i.isLt)
+  lt_of_lt_of_le (Nat.add_lt_add_left hj _)
+      (by rw [← Nat.succ_mul]; exact Nat.mul_le_mul_right _ i.isLt)
 
 /-- The honest commitment pairs from the challenges. -/
 def chalPair (chal : Fin (2 * (n * K) + 1) → G) (i : Fin n) (j : ℕ) : G × G :=
@@ -78,6 +79,7 @@ noncomputable def ptsOf (chal : Fin (2 * (n * K) + 1) → G) (σ : Fin d → F) 
     Finset G :=
   (st.recs.map fun r => ptB S e chal σ r.i r.j r.B r.ρ r.c).toFinset
 
+omit [DecidableEq M] [DecidableEq F] in
 theorem implP_recs_mono (H : PD n G M → F) (cp : Fin n → ℕ → G × G)
     (resp : Fin n → ℕ → CL n G → F → F → F → F) (Y : G) {α : Type}
     (oa : OracleComp (PSp n π F G M) α) (st : PSt n F G M) :
@@ -97,19 +99,20 @@ theorem implP_recs_mono (H : PD n G M → F) (cp : Fin n → ℕ → G × G)
       change r ∈ (signP e S.g H cp resp Y i m B st').2.recs
       unfold signP
       by_cases hc : i ∈ corrSet e
-      · rw [if_pos hc]; exact this
-      · rw [if_neg hc]
+      · rw [ite_eq_left hc]; exact this
+      · rw [ite_eq_right hc]
         cases findPair cp st' i B with
         | none => exact this
         | some j =>
           simp only
           by_cases hnz : NZ B
-          · rw [if_pos hnz]; exact List.mem_append_left _ this
-          · rw [if_neg hnz]; exact this
+          · rw [ite_eq_left hnz]; exact List.mem_append_left _ this
+          · rw [ite_eq_right hnz]; exact this
     | setOff Δ δ =>
       change r ∈ (setOffH st' Δ δ).recs
       unfold setOffH; split_ifs <;> exact this
 
+omit [DecidableEq M] [DecidableEq F] in
 theorem ptsOf_mono (chal : Fin (2 * (n * K) + 1) → G) (σ : Fin d → F) {st st' : PSt n F G M}
     (h' : ∀ r ∈ st.recs, r ∈ st'.recs) : ptsOf S e chal σ st ⊆ ptsOf S e chal σ st' := by
   intro P hP

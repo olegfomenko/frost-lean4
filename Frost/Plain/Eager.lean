@@ -110,17 +110,25 @@ theorem runH_agree (H H' : D → F) (x : D) (hag : ∀ y, y ≠ x → H y = H' y
         exact absurd (hMN.1 ▸ List.mem_cons_self) hM
     · rw [← hag y hyx]
       by_cases hyL : y ∈ L
-      · rw [if_pos hyL]
+      · rw [ite_eq_left hyL]
         exact ih (H y) L hL
-      · rw [if_neg hyL]
+      · rw [ite_eq_right hyL]
         have hL1 : x ∉ L ++ [y] := by simp [hL, Ne.symm hyx]
         obtain ⟨ih1, ih2⟩ := ih (H y) _ hL1
         refine ⟨ih1, fun M N hM hMN => ?_⟩
         obtain ⟨R, hR⟩ := runH_log_ext H (k (H y)) (L ++ [y])
         cases M with
-        | nil => rw [hR] at hMN; simp at hMN; exact absurd hMN.1 hyx
+        | nil =>
+          rw [hR] at hMN
+          simp only [List.append_assoc, List.cons_append, List.nil_append, List.append_nil,
+              List.append_cancel_left_eq, List.cons.injEq] at hMN
+          exact absurd hMN.1 hyx
         | cons m M =>
-          have hmy : m = y := by rw [hR] at hMN; simp at hMN; exact hMN.1.symm
+          have hmy : m = y := by
+            rw [hR] at hMN
+            simp only [List.append_assoc, List.cons_append, List.nil_append,
+                List.append_cancel_left_eq, List.cons.injEq] at hMN
+            exact hMN.1.symm
           subst hmy
           obtain ⟨N', hN'⟩ := ih2 M N (fun h => hM (List.mem_cons_of_mem _ h))
             (by rw [hMN]; simp)
@@ -301,7 +309,7 @@ theorem sum_prEvent_le_of_disjoint (T : Finset ι) (mx : ProbComp γ) (P : ι �
     Set.disjoint_left.mpr fun z h1 h2 => hdis i hi j hj hij z h1 h2)
     (fun _ _ => MeasurableSet.of_discrete)]
   refine measure_mono fun z hz => ?_
-  simp only [Set.mem_iUnion, Set.mem_setOf_eq] at hz
+  simp only [Set.mem_iUnion, Set.mem_ofPred_eq] at hz
   obtain ⟨i, hi, h⟩ := hz
   exact hPQ i hi z h
 
@@ -317,12 +325,12 @@ theorem prEvent_and_eq_uniform_le [Fintype F] (mx : ProbComp γ) (P : γ → Pro
     rw [prEvent_eq_tsum_ite]
     congr 1; ext z; split_ifs <;> simp
   rw [h1, h2, ← ENNReal.tsum_mul_right]
-  refine ENNReal.tsum_le_tsum ?_
-  intro z
+  refine tsum_le_tsum fun z => ?_
+  change _ * _ ≤ _ * _ * _
   rw [mul_assoc]
   refine mul_le_mul' le_rfl ?_
   by_cases hP : P z
-  · simp only [hP, true_and, if_true, one_mul]
+  · simp only [hP, true_and, ite_true, one_mul]
     rw [SampleableType.prEvent_uniformSample]
     have : (Finset.univ.filter (fun c => f z = c)).card = 1 := by
       rw [Finset.card_eq_one]; exact ⟨f z, by ext; simp [eq_comm]⟩
@@ -346,15 +354,17 @@ def ForkOK (oa : OracleComp (D →ₒ F) α) (tgt : α → D) (W : α → F → 
 noncomputable def pairS (S : ProbComp σ) : ProbComp (σ × (D → F)) :=
   S >>= fun s => ($ᵗ (D → F) : ProbComp _) >>= fun H => pure (s, H)
 
+omit [DecidableEq D] in
 theorem pr2_eq (S : ProbComp σ) (P : σ → (D → F) → Prop) :
     Pr{let s ← S; let H ← ($ᵗ (D → F) : ProbComp _)}[P s H] =
       Pr{let z ← pairS S}[P z.1 z.2] := by
   simp only [pairS, map_eq_bind_pure_comp, Function.comp_def, bind_assoc, pure_bind]
 
+omit [DecidableEq D] in
 theorem pr3_eq (S : ProbComp σ) (P : σ → (D → F) → F → Prop) :
     Pr{let s ← S; let H ← ($ᵗ (D → F) : ProbComp _); let c ← ($ᵗ F : ProbComp F)}[P s H c] =
       Pr{let z ← pairS S; let c ← ($ᵗ F : ProbComp F)}[P z.1 z.2 c] := by
-  simp only [pairS, map_bind, bind_assoc, pure_bind]
+  simp only [pairS, bind_assoc, pure_bind]
 
 /-- The run on `H` accepts. -/
 def Acc (oa : OracleComp (D →ₒ F) α) (tgt : α → D) (W : α → F → Prop) (H : D → F) : Prop :=
@@ -416,6 +426,7 @@ theorem fork_pos_le [Fintype F] (S : ProbComp σ) (oa : σ → OracleComp (D →
   simp only [map_eq_bind_pure_comp, Function.comp_def]
   exact hm.trans hor
 
+omit [Fintype D] [SampleableType F] in
 theorem fkPos_forkOK (oa : OracleComp (D →ₒ F) α) (tgt : α → D) (W : α → F → Prop) (j : ℕ)
     (H : D → F) (c : F) (h : FkPos oa tgt W j H c) : ForkOK oa tgt W H c := by
   obtain ⟨⟨hA, hx⟩, ⟨hA', hx'⟩, hne⟩ := h
@@ -429,6 +440,7 @@ theorem fkPos_forkOK (oa : OracleComp (D →ₒ F) α) (tgt : α → D) (W : α 
   rw [ht, Function.update_self] at this
   exact this
 
+omit [Fintype D] [SampleableType F] in
 theorem fkPos_disj (oa : OracleComp (D →ₒ F) α) (tgt : α → D) (W : α → F → Prop) (i j : ℕ)
     (hij : i ≠ j) (H : D → F) (c c' : F) (hi : FkPos oa tgt W i H c) :
     ¬ FkPos oa tgt W j H c' := by
@@ -485,8 +497,7 @@ theorem prEvent_some_eq_uniform_le {γ : Type} [Fintype F] (mx : ProbComp γ) (f
     prEvent_bind_eq_tsum_prEvent _ _]
   calc ∑' z, Pr{let y ← mx}[y = z] * Pr{let c ← ($ᵗ F : ProbComp F)}[f z = some c]
       ≤ ∑' z, Pr{let y ← mx}[y = z] * (Fintype.card F : ℝ≥0∞)⁻¹ := by
-        refine ENNReal.tsum_le_tsum ?_
-        intro z
+        refine tsum_le_tsum fun z => ?_
         refine mul_le_mul' le_rfl ?_
         rw [SampleableType.prEvent_uniformSample]
         have : (Finset.univ.filter (fun c => f z = some c)).card ≤ 1 := by
@@ -523,7 +534,7 @@ theorem collide_pos [Fintype F] (S : ProbComp σ) (oa : σ → OracleComp (D →
       (logH (rs (oa w.1) k w.2.1 w.2.2) (oa w.1))[k]? = some b ∧
       rs (oa w.1) k w.2.1 w.2.2 a = rs (oa w.1) k w.2.1 w.2.2 b)
     (fun w => ((logH w.2.1 (oa w.1))[i]?).map w.2.1 = some w.2.2) (fun w hw => ?_)
-  · simp only [map_bind, map_pure, bind_assoc, pure_bind] at hm
+  · simp only [map_bind, map_pure] at hm
     exact hm
   obtain ⟨s, H, c⟩ := w
   obtain ⟨a, b, ha, hb, hab⟩ := hw
@@ -576,7 +587,10 @@ theorem birthday [Fintype F] (S : ProbComp σ) (oa : σ → OracleComp (D →ₒ
           (logH z.2 (oa z.1))[p.2]? = some b ∧ z.2 a = z.2 b]
         ≤ ∑ _p ∈ T, (Fintype.card F : ℝ≥0∞)⁻¹ := by
           refine Finset.sum_le_sum fun p hp => ?_
-          have := collide_pos S oa p.1 p.2 (by simp [T] at hp; exact hp.2)
+          have hp2 : p.1 < p.2 := by
+            simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_range, T] at hp
+            exact hp.2
+          have := collide_pos S oa p.1 p.2 hp2
           rw [pr2_eq] at this
           exact this
       _ = T.card * (Fintype.card F : ℝ≥0∞)⁻¹ := by simp
@@ -588,6 +602,7 @@ theorem birthday [Fintype F] (S : ProbComp σ) (oa : σ → OracleComp (D →ₒ
 def ovImpl (x : D) (c : F) : QueryImpl (D →ₒ F) (OracleComp (D →ₒ F)) := fun y =>
   if y = x then pure c else liftM (OracleSpec.query (spec := D →ₒ F) y)
 
+omit [Fintype D] [SampleableType F] in
 /-- The output of a run does not depend on the initial log. -/
 theorem runH_fst (H : D → F) (oa : OracleComp (D →ₒ F) α) (L L' : List D) :
     (runH H oa L).1 = (runH H oa L').1 := by
@@ -595,6 +610,7 @@ theorem runH_fst (H : D → F) (oa : OracleComp (D →ₒ F) α) (L L' : List D)
   | pure a => rfl
   | query_bind x k ih => simp only [runH_query_bind]; exact ih _ _ _
 
+omit [Fintype D] [SampleableType F] in
 theorem runH_ov (H : D → F) (x : D) (c : F) (oa : OracleComp (D →ₒ F) α) :
     ∀ L L', (runH H (simulateQ (ovImpl x c) oa) L).1 = (runH (Function.update H x c) oa L').1 ∧
       (∀ y ∈ (runH H (simulateQ (ovImpl x c) oa) L).2,
@@ -611,14 +627,14 @@ theorem runH_ov (H : D → F) (x : D) (c : F) (oa : OracleComp (D →ₒ F) α) 
     simp only [simulateQ_bind, simulateQ_spec_query, runH_query_bind]
     by_cases hyx : y = x
     · subst hyx
-      simp only [ovImpl, if_true, pure_bind, Function.update_self]
+      simp only [ovImpl, ite_true, pure_bind, Function.update_self]
       obtain ⟨h1, h2, h3⟩ := ih c L (if y ∈ L' then L' else L' ++ [y])
       refine ⟨h1, fun z hz => ?_, fun z hz hz' hzx => h3 z hz ?_ hzx⟩
       · rcases h2 z hz with h | h
         · exact Or.inl h
         · exact Or.inr h
       · split_ifs <;> simp [hz', hzx]
-    · simp only [ovImpl, hyx, if_false]
+    · simp only [ovImpl, hyx, ite_false]
       rw [show (liftM (OracleSpec.query (spec := D →ₒ F) y) >>= fun v =>
           simulateQ (ovImpl y c |> fun _ => ovImpl x c) (k v)) =
           (liftM (OracleSpec.query (spec := D →ₒ F) y) >>= fun v => simulateQ (ovImpl x c) (k v))
@@ -631,7 +647,7 @@ theorem runH_ov (H : D → F) (x : D) (c : F) (oa : OracleComp (D →ₒ F) α) 
           · exact Or.inl h
           · rcases List.mem_append.mp h with h | h
             · exact Or.inl h
-            · simp at h; subst h
+            · simp only [List.mem_cons, List.not_mem_nil, or_false] at h; subst h
               right
               obtain ⟨M, hM⟩ := runH_log_ext (Function.update H x c) (k (H z))
                 (if z ∈ L' then L' else L' ++ [z])
@@ -651,12 +667,14 @@ noncomputable def comb (oa : OracleComp (D →ₒ F) α) (tgt : α → D) (c : F
   let b ← simulateQ (ovImpl (tgt a) c) oa
   pure (a, b)
 
-theorem logH_comb (oa : OracleComp (D →ₒ F) α) (tgt : α → D) (c : F) (H : D → F) :
+omit [Fintype D] [SampleableType F] in
+theorem logH_comb [Finite D] (oa : OracleComp (D →ₒ F) α) (tgt : α → D) (c : F) (H : D → F) :
     (∀ y ∈ logH H oa, y ∈ logH H (comb oa tgt c)) ∧
     (∀ y ∈ logH (Function.update H (tgt (outH H oa)) c) oa, y ≠ tgt (outH H oa) →
       y ∈ logH H (comb oa tgt c)) ∧
     (logH H (comb oa tgt c)).length ≤
       (logH H oa).length + (logH (Function.update H (tgt (outH H oa)) c) oa).length := by
+  have := Fintype.ofFinite D
   have hc : runH H (comb oa tgt c) [] = runH H (simulateQ (ovImpl (tgt (outH H oa)) c) oa >>=
       fun b => pure (outH H oa, b)) (logH H oa) := by
     simp only [comb, runH_bind]; rfl
@@ -737,6 +755,7 @@ theorem crossCollision [Fintype F] (S : ProbComp σ) (oa : σ → OracleComp (D 
 /-- The function seen by a computation whose cache is `c` and whose fresh answers come from `H`. -/
 def merge (c : (D →ₒ F).QueryCache) (H : D → F) : D → F := fun x => (c x).getD (H x)
 
+omit [Fintype D] [SampleableType F] in
 theorem merge_cacheQuery (c : (D →ₒ F).QueryCache) (H : D → F) {x : D} (hx : c x = none)
     (v : F) : merge (c.cacheQuery x v) H = merge c (Function.update H x v) := by
   funext y

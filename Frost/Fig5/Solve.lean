@@ -19,7 +19,7 @@ variable {F G M Ctx : Type} [Field F] [AddCommGroup G] [Module F G] {n d π NB :
   [DecidableEq F] [DecidableEq G] [DecidableEq M] (S : Setup n F G Ctx) (e : Fin d ↪ Fin n)
   {Lc : ℕ}
 
-omit [DecidableEq G] [DecidableEq M] in
+omit [DecidableEq G] [DecidableEq M] [Field F] [AddCommGroup G] [Module F G] in
 theorem findR5_spec {L : List (Rec1 n π NB F G M)} {i : Fin n}
     {t : Fin NB × (Fin n → F) × Fin π} {a : Rec1 n π NB F G M} (h : findR5 L i t = some a) :
     a ∈ L ∧ a.i = i ∧ a.tag = t := by
@@ -28,7 +28,7 @@ theorem findR5_spec {L : List (Rec1 n π NB F G M)} {i : Fin n}
   simp only [decide_eq_true_eq] at hp
   exact ⟨hm, hp⟩
 
-omit [DecidableEq G] in
+omit [DecidableEq G] [Field F] [AddCommGroup G] [Module F G] [DecidableEq M] in
 theorem findR5_of_mem {L : List (Rec1 n π NB F G M)}
     (hnd : (L.map fun r => (r.i, r.tag)).Nodup) {r : Rec1 n π NB F G M} (hr : r ∈ L) :
     findR5 L r.i r.tag = some r := by
@@ -46,7 +46,7 @@ theorem findR5_of_mem {L : List (Rec1 n π NB F G M)}
 omit [DecidableEq F] [DecidableEq G] [DecidableEq M] in
 theorem xsAt_eq (xs : Fin (Lc + 1) → F) {t : ℕ} (ht : t < Lc) :
     xsAt xs t = xs ⟨t + 1, by omega⟩ := by
-  unfold xsAt; rw [dif_pos (by omega)]
+  unfold xsAt; rw [dite_eq_left (by omega)]
 
 section solve
 
@@ -54,10 +54,11 @@ variable (Kf : Oth n π NB F G M → F) (xs : Fin (Lc + 1) → F) (σ : Fin d �
   (hinj : Function.Injective (· • S.g : F → G))
 include hinj
 
-omit [DecidableEq M] in
+omit [DecidableEq M] [DecidableEq F] [DecidableEq G] in
 theorem dlog_chalAt (t : ℕ) : dlogOf S.g (chalAt (fun i => xs i • S.g) t) = xsAt xs t := by
   rw [chalAt_smul, dlogOf_smul hinj]
 
+omit [DecidableEq M] in
 /-- **Every position is solved**, when the records' responses are those of the nonces at their
 positions. -/
 theorem solve5P_eq (Hde : DEp n π NB F → F) (L₁ L₂ : List (Rec1 n π NB F G M))
@@ -68,7 +69,9 @@ theorem solve5P_eq (Hde : DEp n π NB F → F) (L₁ L₂ : List (Rec1 n π NB F
         lam5 S r.B r.i * (shareF S e (xs 0) σ r.i + r.δ) * r.c)
     (hc : ∀ r ∈ L₁ ++ L₂, ∀ c, (ss.1 (r.i, r.tag.1, r.tag.2.1, r.tag.2.2, c)).isSome = true)
     {t : ℕ} (ht : t < Lc) :
-    solve5P S e Kf xs σ (xs 0) L₁ L₂ ss.2.2 (fun p => (ss.1 p).getD 0) t = xs ⟨t + 1, by omega⟩ := by
+    solve5P S e Kf xs σ (xs 0) L₁ L₂ ss.2.2 (fun p => (ss.1 p).getD 0) t =
+        xs ⟨t + 1, by omega⟩ := by
+  classical
   have hw : ∀ r ∈ L₁ ++ L₂, wOf5 S e σ (xs 0) r = Hde (r.i, r.tag.1, r.tag.2.1, r.tag.2.2, 0) +
       Hde (r.i, r.tag.1, r.tag.2.1, r.tag.2.2, 1) * r.ρ := by
     intro r hr; unfold wOf5; rw [hz r hr]; ring
@@ -126,7 +129,7 @@ theorem solve5P_eq (Hde : DEp n π NB F → F) (L₁ L₂ : List (Rec1 n π NB F
       rw [hri, hrt] at er
       simp only
       by_cases hρ : a.ρ ≠ r.ρ
-      · rw [if_pos hρ, evalKD_pure]
+      · rw [ite_eq_left hρ, evalKD_pure]
         simp only
         have hρ' : a.ρ - r.ρ ≠ 0 := sub_ne_zero.mpr hρ
         have hee : (wOf5 S e σ (xs 0) a - wOf5 S e σ (xs 0) r) / (a.ρ - r.ρ) =
@@ -137,7 +140,7 @@ theorem solve5P_eq (Hde : DEp n π NB F → F) (L₁ L₂ : List (Rec1 n π NB F
           rw [hee, ea, ← hval]; simp only [Fin.zero_eta]; ring
         · simp only [Fin.mk_one, Fin.isValue, one_ne_zero, ite_false]
           rw [hee, ← hval]; rfl
-      · rw [if_neg hρ]
+      · rw [ite_eq_right hρ]
         simp only [evalKD_dl_bind, evalKD_pure]
         have e1 := hE a ha''
         rw [hai, hat] at e1
@@ -158,7 +161,8 @@ variable (Kf : Oth n π NB F G M → F) (xs : Fin (Lc + 1) → F) (σ : Fin d �
 
 /-- The response point of a record, with positions `pos`. -/
 noncomputable def ptP (pos : DEp n π NB F → ℕ) (r : Rec1 n π NB F G M) : G :=
-  ptR S e (fun i => xs i • S.g) σ r.i (chalAt (fun i => xs i • S.g) (pos (r.i, r.tag.1, r.tag.2.1, r.tag.2.2, 0)))
+  ptR S e (fun i => xs i • S.g) σ r.i
+      (chalAt (fun i => xs i • S.g) (pos (r.i, r.tag.1, r.tag.2.1, r.tag.2.2, 0)))
     (chalAt (fun i => xs i • S.g) (pos (r.i, r.tag.1, r.tag.2.1, r.tag.2.2, 1))) r.B r.ρ r.c
 
 /-- The point charged to position `t`. -/
@@ -174,6 +178,7 @@ noncomputable def chg (L₁ L₂ : List (Rec1 n π NB F G M)) (log : List (DEp n
     | some a, none => if c = 0 then ptP S e xs σ pos a else chalAt (fun i => xs i • S.g) t
     | none, some r => if c = 0 then ptP S e xs σ pos r else chalAt (fun i => xs i • S.g) t
 
+omit [DecidableEq M] in
 /-- **At most `Lc` distinct queries.** -/
 theorem card_le5 (y : F) (L₁ L₂ : List (Rec1 n π NB F G M)) (ss : PS n π NB F)
     (hP : PosI Lc ss)
@@ -184,11 +189,13 @@ theorem card_le5 (y : F) (L₁ L₂ : List (Rec1 n π NB F G M)) (ss : PS n π N
       (L₂.map (ptP S e xs σ fun p => (ss.1 p).getD 0)).toFinset ∪
       (List.range Lc).toFinset.biUnion fun t =>
         comp5 S e Kf xs σ y L₁ L₂ ss.2.2 (fun p => (ss.1 p).getD 0) t).card ≤ Lc := by
+  classical
   set pos : DEp n π NB F → ℕ := fun p => (ss.1 p).getD 0 with hpos
   set φ := chg S e xs σ L₁ L₂ ss.2.2 pos with hφ
   -- positions of cached points
   have hcp : ∀ r ∈ L₁ ++ L₂, ∀ c, ss.2.2[pos (r.i, r.tag.1, r.tag.2.1, r.tag.2.2, c)]? =
-      some (r.i, r.tag.1, r.tag.2.1, r.tag.2.2, c) ∧ pos (r.i, r.tag.1, r.tag.2.1, r.tag.2.2, c) < Lc := by
+      some (r.i, r.tag.1, r.tag.2.1, r.tag.2.2, c) ∧ pos (r.i, r.tag.1, r.tag.2.1, r.tag.2.2, c) <
+          Lc := by
     intro r hr c
     obtain ⟨v, hv⟩ := Option.isSome_iff_exists.mp (hc r hr c)
     have hl := (hP.2.2 _ v).mp hv
@@ -244,7 +251,7 @@ theorem card_le5 (y : F) (L₁ L₂ : List (Rec1 n π NB F G M)) (ss : PS n π N
     unfold comp5 solve5 at hPt
     rcases hl : ss.2.2[t]? with _ | ⟨i, b, K, k, c⟩
     · rw [hl] at hPt
-      simp only [evalKD_dl_bind, evalKD_pure] at hPt
+      simp only at hPt
       rw [show dlD (D := Oth n π NB F G M) (F := F) (chalAt (fun i => xs i • S.g) t) =
         dlD _ >>= pure from (bind_pure _).symm, evalKD_dl_bind, evalKD_pure] at hPt
       simp only [Finset.insert_empty, Finset.mem_singleton] at hPt
@@ -253,7 +260,8 @@ theorem card_le5 (y : F) (L₁ L₂ : List (Rec1 n π NB F G M)) (ss : PS n π N
       rw [hφ]; unfold chg; rw [hl]
     · rw [hl] at hPt
       simp only at hPt
-      rcases ha : findR5 L₁ i (b, K, k) with _ | a <;> rcases hb : findR5 L₂ i (b, K, k) with _ | r <;>
+      rcases ha : findR5 L₁ i (b, K, k) with _ | a <;>
+          rcases hb : findR5 L₂ i (b, K, k) with _ | r <;>
         rw [ha, hb] at hPt <;> simp only at hPt
       · rw [show dlD (D := Oth n π NB F G M) (F := F) (chalAt (fun i => xs i • S.g) t) =
           dlD _ >>= pure from (bind_pure _).symm, evalKD_dl_bind, evalKD_pure] at hPt
@@ -276,8 +284,8 @@ theorem card_le5 (y : F) (L₁ L₂ : List (Rec1 n π NB F G M)) (ss : PS n π N
       · obtain ⟨ha1, hai, hat⟩ := findR5_spec ha
         obtain ⟨hl1, hlt1⟩ := hE i b K k a (List.mem_append_left _ ha1) hai hat
         by_cases hρ : a.ρ ≠ r.ρ
-        · rw [if_pos hρ, evalKD_pure] at hPt; simp at hPt
-        · rw [if_neg hρ] at hPt
+        · rw [ite_eq_left hρ, evalKD_pure] at hPt; simp at hPt
+        · rw [ite_eq_right hρ] at hPt
           simp only [evalKD_dl_bind, evalKD_pure, Finset.insert_empty, Finset.mem_singleton] at hPt
           subst hPt
           convert himg _ hlt1 using 1
@@ -287,6 +295,7 @@ end count
 
 /-! ## Along a run -/
 
+omit [DecidableEq M] in
 theorem cached_run (Kf : Oth n π NB F G M → F) (xs : Fin (Lc + 1) → F) (σ : Fin d → F) {α : Type}
     (oa : OracleComp (S5 n π F G M) α) :
     ∀ (st : St1 n π NB F G M) (ss : PS n π NB F), Cached ((st, ss) : RSt n π NB F G M) →
@@ -294,6 +303,7 @@ theorem cached_run (Kf : Oth n π NB F G M → F) (xs : Fin (Lc + 1) → F) (σ 
           (xs 0 • S.g)) oa).run st) ss).1.2,
         (runPos Kf xs ((simulateQ (game1 S e (NB := NB) (shareF S e (xs 0) σ) (xs 0 • S.g))
           oa).run st) ss).2) : RSt n π NB F G M) := by
+  classical
   induction oa using OracleComp.inductionOn with
   | pure a => intro st ss h; exact h
   | query_bind t k ih =>

@@ -224,22 +224,38 @@ def sign1P1 (H : D1 n π NB F G M → F) (i : Fin n) (m : M) (B : CL n G) (st : 
 
 /-- Signing round 2, responses `resp i tag B ρ c δ`. -/
 noncomputable def sign2P1 (H : D1 n π NB F G M → F)
-    (resp : Fin n → Fin NB × (Fin n → F) × Fin π → CL n G → F → F → F → F) (Y : G) (i : Fin n) (j : ℕ)
+    (resp : Fin n → Fin NB × (Fin n → F) × Fin π → CL n G → F → F → F → F) (Y : G) (i : Fin n)
+        (j : ℕ)
     (ρs : Fin n → F) (st : St1 n π NB F G M) : Option F × St1 n π NB F G M :=
   match st.sess i j, (st.slots i)[j]? with
   | some (m, B, hρ), some sl =>
     if Vrf5 S i sl.row B hρ ρs then
       (some (resp i sl.tag B ((secT H i sl.tag).2.2.1 + (secT H i sl.tag).2.2.2 * hρ)
-          (H (fwd (qTwo (gR5 B (Function.update ρs i ((secT H i sl.tag).2.2.1 + (secT H i sl.tag).2.2.2 * hρ)))
+          (H
+              (fwd
+              (qTwo
+              (gR5 B
+              (Function.update ρs i ((secT H i sl.tag).2.2.1 + (secT H i sl.tag).2.2.2 * hρ)))
             (Y + st.off.1 • S.g) m))) (st.off.2 i)),
         { close1 st i j with
-          recs := st.recs ++ [⟨i, j, m, B, hρ, (secT H i sl.tag).2.2.1 + (secT H i sl.tag).2.2.2 * hρ,
-            H (fwd (qTwo (gR5 B (Function.update ρs i ((secT H i sl.tag).2.2.1 + (secT H i sl.tag).2.2.2 * hρ)))
+          recs := st.recs ++
+              [⟨i, j, m, B, hρ, (secT H i sl.tag).2.2.1 + (secT H i sl.tag).2.2.2 * hρ,
+            H
+                (fwd
+                (qTwo
+                (gR5 B
+                (Function.update ρs i ((secT H i sl.tag).2.2.1 + (secT H i sl.tag).2.2.2 * hρ)))
               (Y + st.off.1 • S.g) m)),
             resp i sl.tag B ((secT H i sl.tag).2.2.1 + (secT H i sl.tag).2.2.2 * hρ)
-              (H (fwd (qTwo (gR5 B (Function.update ρs i ((secT H i sl.tag).2.2.1 + (secT H i sl.tag).2.2.2 * hρ)))
+              (H
+                  (fwd
+                  (qTwo
+                  (gR5 B
+                  (Function.update ρs i ((secT H i sl.tag).2.2.1 + (secT H i sl.tag).2.2.2 * hρ)))
                 (Y + st.off.1 • S.g) m))) (st.off.2 i),
-            st.off.2 i, gR5 B (Function.update ρs i ((secT H i sl.tag).2.2.1 + (secT H i sl.tag).2.2.2 * hρ)),
+            st.off.2 i,
+                gR5 B
+                (Function.update ρs i ((secT H i sl.tag).2.2.1 + (secT H i sl.tag).2.2.2 * hρ)),
             sl.row, sl.tag⟩]
           fix := true })
     else (none, close1 st i j)

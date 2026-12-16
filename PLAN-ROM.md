@@ -1,9 +1,11 @@
 # FROST in Lean 4 — Phase 3 plan: the query-based random-oracle model
 
-Status (2026-12-11): R1–R2 done; **R3 done** (second half: `SimKeyGen.lean`, exact lazy
-programming); K done; **R5 done up to an explicit programming-collision term**
-(`realGame_le_sim`); **R4 in progress** (retry-fork machinery and KeyGen extraction done;
-preprocessing extraction and the extraction game open); R6 open. See "Progress" below.
+Status (2026-12-14): **all of R1–R6 done**; Theorem 1 is proved as a corrected variant with a
+CDH term (`Frost.ROM.Interactive.theorem1`, `theorem1_dlogFree`). The README is the current
+description of what is proved. The sections below are the working notes written while the phase
+was in progress, kept for the design rationale; where they say "in progress", "open" or "next",
+read them as history (the DL reduction, the statistics and the CDH reduction they plan are all
+done).
 Builds on Phase 1 (`PLAN.md`) and Phase 2 (`PLAN-Signing.md`).
 
 ## Why

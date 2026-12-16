@@ -25,10 +25,12 @@ variable {F G Ctx M : Type} [Field F] [AddCommGroup G] [Module F G] {d π : ℕ}
 def hitFin (z : PObs d π F G Ctx M A.St) (c v₀ : F) : Finset F :=
   {z.1.Φ, z.1.ch, v₀ - c + z.1.ch} ∪ Finset.univ.image z.1.Ks
 
+omit [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F] in
 theorem mem_hitFin {z : PObs d π F G Ctx M A.St} {c v₀ v : F} :
     v ∈ hitFin A z c v₀ ↔ v ∈ hitSet A z c v₀ := by
   simp [hitFin, hitSet, or_assoc]
 
+omit [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F] in
 theorem card_hitFin (z : PObs d π F G Ctx M A.St) (c v₀ : F) : (hitFin A z c v₀).card ≤ d + 4 := by
   unfold hitFin
   refine (Finset.card_union_le _ _).trans ?_
@@ -118,7 +120,8 @@ theorem prepOne_fail_le [Fintype F] (c₀ : (HSpec d π F G Ctx M).QueryCache) (
       (ValidObs (prepTgt A) (prepValid S h A) l (seedObs r.2.1) ∧
         (∃ s < Q, posOf (prepTgt (Ctx := Ctx) (M := M) A) l (seedObs r.2.1) = some s) ∧
         r.2.2 = none) ∨
-      ∃ b, r.2.2 = some b ∧ ∃ s, posOf (prepTgt (Ctx := Ctx) (M := M) A) l (seedObs r.2.1) = some s ∧
+      ∃ b, r.2.2 = some b ∧ ∃ s, posOf (prepTgt (Ctx := Ctx) (M := M) A) l (seedObs r.2.1) =
+          some s ∧
         BadRerun A (seedObs r.2.1) b s
           ((chalOf (prepTgt (Ctx := Ctx) (M := M) A) l (seedObs r.2.1)).getD 0)) ?_).trans
     ((prEvent_or_le _ _ _).trans (add_le_add ?_ ?_))

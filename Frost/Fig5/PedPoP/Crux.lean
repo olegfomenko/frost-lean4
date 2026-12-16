@@ -18,7 +18,10 @@ open OracleComp OracleSpec
 namespace Frost.Fig5.PedPoP
 
 open Frost.DKG Frost.Plain Frost.ROM Frost.Inter Frost.Fig5
-open Frost.Plain.PedPoP (shF runSeed_pure KD kgPt kgOk corrL hShares FeldOk keyPP shareOf dummyMsg hbOf hpt seedStep runSeed runSeed_query_bind runSeed_bind outH_query_bind runH_fst_log sum_split commitB_zero commitB_eq)
+open Frost.Plain.PedPoP
+    (shF runSeed_pure KD kgPt kgOk corrL hShares FeldOk keyPP shareOf dummyMsg hbOf hpt seedStep
+    runSeed runSeed_query_bind runSeed_bind outH_query_bind runH_fst_log sum_split commitB_zero
+    commitB_eq)
 
 variable {F G M Ctx : Type} [Field F] [AddCommGroup G] [Module F G] {n d π : ℕ} {α : Type}
 
@@ -63,6 +66,7 @@ def normL (s : St5 n π F G M × List (Secs π F)) : St5 n π F G M × List (Sec
 def SRel (Δ : F) (δ : Fin n → F) (pB pP : St5 n π F G M × List (Secs π F)) : Prop :=
   normL pB = normL pP ∧ pB.1.off = (Δ, δ) ∧ pP.1.off = (0, fun _ => 0)
 
+omit [DecidableEq M] in
 /-- **One request, at the program level**: the reduction's honest participants and the PedPoP
 ones give the same answers and normalized states. -/
 theorem honest_rel (sh : Fin n → F) (Y : G) (Δ : F) (δ : Fin n → F) (q : SQ5 n π F G M)
@@ -70,6 +74,7 @@ theorem honest_rel (sh : Fin n → F) (Y : G) (Δ : F) (δ : Fin n → F) (q : S
     (fun z => (z.1, normL z.2)) <$> (honest5L S e false sh Y q.toQ5).run pB =
       (fun z => (z.1, normL z.2)) <$>
         (honest5L S e false (fun i => sh i + δ i) (Y + Δ • S.g) q.toQ5).run pP := by
+  classical
   rcases pB with ⟨⟨a1, a2, a3, a4, a5, a6, a7, a8⟩, LB⟩
   rcases pP with ⟨⟨b1, b2, b3, b4, b5, b6, b7, b8⟩, LP⟩
   obtain ⟨hN, hoB, hoP⟩ := hR
@@ -103,7 +108,7 @@ theorem honest_rel (sh : Fin n → F) (Y : G) (Δ : F) (δ : Fin n → F) (q : S
     · simp [hp, normL, normS, hrec]
     · rcases hΦ : p.Φ with _ | Φ
       · simp [hp, hΦ, normL, normS, hrec]
-      · simp [hp, hΦ, map_bind, normL, normS, hrec]
+      · simp [hp, hΦ, normL, normS, hrec]
   | sign1 i m B =>
     simp only [SQ5.toQ5]
     rw [honest5L_ne S e _ _ _ _ (by simp), honest5L_ne S e _ _ _ _ (by simp)]
@@ -112,10 +117,10 @@ theorem honest_rel (sh : Fin n → F) (Y : G) (Δ : F) (δ : Fin n → F) (q : S
     by_cases hc : i ∈ corrSet e
     · simp [hc, normL, normS, hrec]
     · rcases hsl : (a3 i)[a4 i]? with _ | sl
-      · simp [hc, hsl, normL, normS, hrec]
+      · simp [hc, normL, normS, hrec]
       · by_cases hr : RowOk i sl B
-        · simp [hc, hsl, hr, map_bind, normL, normS, hrec]
-        · simp [hc, hsl, hr, normL, normS, hrec]
+        · simp [hc, hr, normL, normS, hrec]
+        · simp [hc, hr, normL, normS, hrec]
   | sign2 i j ρs =>
     simp only [SQ5.toQ5]
     rw [honest5L_ne S e _ _ _ _ (by simp), honest5L_ne S e _ _ _ _ (by simp)]
@@ -125,16 +130,18 @@ theorem honest_rel (sh : Fin n → F) (Y : G) (Δ : F) (δ : Fin n → F) (q : S
     rcases hs : a5 i j with _ | ⟨m, B, hρ⟩
     · simp [hs, normL, normS, hrec]
     · rcases hsl : (a3 i)[j]? with _ | sl
-      · simp [hs, hsl, normL, normS, hrec]
+      · simp [hs, normL, normS, hrec]
       · by_cases hv : Vrf5 S i sl.row B hρ ρs
-        · simp [hs, hsl, hv, map_bind, normL, normS, hrec, close5, zδ]
-        · simp [hs, hsl, hv, normL, normS, hrec, close5]
+        · simp [hs, hv, normL, normS, hrec, close5, zδ]
+        · simp [hs, hv, normL, normS, hrec, close5]
 
+omit [DecidableEq M] in
 /-- **The requests keep the offsets.** -/
 theorem honest_off (sh : Fin n → F) (Y : G) (q : SQ5 n π F G M)
     (s : St5 n π F G M × List (Secs π F)) :
     (fun z => z.2.1.off) <$> (honest5L S e false sh Y q.toQ5).run s =
       (fun _ => s.1.off) <$> (honest5L S e false sh Y q.toQ5).run s := by
+  classical
   rcases s with ⟨⟨a1, a2, a3, a4, a5, a6, a7, a8⟩, L⟩
   cases q with
   | prep1 i =>
@@ -142,7 +149,7 @@ theorem honest_off (sh : Fin n → F) (Y : G) (q : SQ5 n π F G M)
       (fun _ => a7) <$> (prep1L S e false i _ : OracleComp (RS5 n π F G M) _)
     unfold prep1L
     split_ifs with hc
-    · simp only [map_bind, Functor.map_map, map_pure]
+    · simp only [map_bind, map_pure]
     · rfl
   | prep2 i Ks =>
     simp only [SQ5.toQ5]
@@ -163,7 +170,7 @@ theorem honest_off (sh : Fin n → F) (Y : G) (q : SQ5 n π F G M)
     · simp [hp]
     · rcases hΦ : p.Φ with _ | Φ
       · simp [hp, hΦ]
-      · simp [hp, hΦ, map_bind]
+      · simp [hp, hΦ]
   | sign1 i m B =>
     simp only [SQ5.toQ5]
     rw [honest5L_ne S e _ _ _ _ (by simp)]
@@ -172,10 +179,10 @@ theorem honest_off (sh : Fin n → F) (Y : G) (q : SQ5 n π F G M)
     by_cases hc : i ∈ corrSet e
     · simp [hc]
     · rcases hsl : (a3 i)[a4 i]? with _ | sl
-      · simp [hc, hsl]
+      · simp [hc]
       · by_cases hr : RowOk i sl B
-        · simp [hc, hsl, hr, map_bind]
-        · simp [hc, hsl, hr]
+        · simp [hc, hr]
+        · simp [hc, hr]
   | sign2 i j ρs =>
     simp only [SQ5.toQ5]
     rw [honest5L_ne S e _ _ _ _ (by simp)]
@@ -184,10 +191,10 @@ theorem honest_off (sh : Fin n → F) (Y : G) (q : SQ5 n π F G M)
     rcases hs : a5 i j with _ | ⟨m, B, hρ⟩
     · simp [hs]
     · rcases hsl : (a3 i)[j]? with _ | sl
-      · simp [hs, hsl]
+      · simp [hs]
       · by_cases hv : Vrf5 S i sl.row B hρ ρs
-        · simp [hs, hsl, hv, map_bind, close5]
-        · simp [hs, hsl, hv, close5]
+        · simp [hs, hv, close5]
+        · simp [hs, hv, close5]
 
 /-- **One request against the hashes `Hp`.** -/
 theorem stepP_rel (Hp : D5 n π F G M → F) (sh : Fin n → F) (Y : G) (Δ : F) (δ : Fin n → F)
@@ -297,7 +304,7 @@ theorem hShares_aOf {A : PPForger5 n d π F G M} (hh : h ∉ corrSet e) (f : Fin
   unfold hShares hsB aOf corrupt shF
   split_ifs with h1 h2 h3 <;> simp_all [Function.update_of_ne]
 
-omit [DecidableEq F] [DecidableEq M] [SampleableType F] [Inhabited M] in
+omit [DecidableEq F] [DecidableEq M] [SampleableType F] [Inhabited M] [DecidableEq G] in
 theorem keyPP_eq {A : PPForger5 n d π F G M} (hh : h ∉ corrSet e) (f : Fin (d + 1) → F)
     (τ : BTape A) (bc : Fin n → Round1Msg (d + 1) F G) :
     keyPP e (hbT S e h f τ) bc = f 0 • S.g +
@@ -313,7 +320,7 @@ theorem keyPP_eq {A : PPForger5 n d π F G M} (hh : h ∉ corrSet e) (f : Fin (d
     · simp [hc]
     · simp only [hc, ite_false]
       unfold hbT hbsB
-      rw [if_neg hc]
+      rw [ite_eq_right hc]
       by_cases hl : l = h
       · subst hl; simp only [ite_true]; exact commitB_zero S e _ _
       · simp [hl, commit]
@@ -323,12 +330,13 @@ theorem keyPP_eq {A : PPForger5 n d π F G M} (hh : h ∉ corrSet e) (f : Fin (d
   refine Finset.sum_congr rfl fun l _ => ?_
   split_ifs <;> simp
 
-omit [DecidableEq F] [DecidableEq G] [DecidableEq M] [SampleableType F] [Inhabited M] in
+omit [DecidableEq F] [DecidableEq G] [DecidableEq M] [SampleableType F] [Inhabited M] [Finite F] in
 theorem shareOf_eq {A : PPForger5 n d π F G M} (hh : h ∉ corrSet e) (f : Fin (d + 1) → F)
     (τ : BTape A) (rcs : Fin n → Fin n → F) (i : Fin n) :
     shareOf S e (aOf h f τ) rcs i = shF S f i + δB S e h τ rcs i := by
   unfold shareOf δB aOf shF
-  have : ∀ l, (if l ∈ corrSet e then rcs l i else evalCoeffs (Function.update τ.aT h f l) (S.pt i)) =
+  have : ∀ l,
+      (if l ∈ corrSet e then rcs l i else evalCoeffs (Function.update τ.aT h f l) (S.pt i)) =
       (if l ∈ corrSet e then rcs l i else if l = h then evalCoeffs f (S.pt i)
         else evalCoeffs (τ.aT l) (S.pt i)) := by
     intro l
@@ -336,7 +344,7 @@ theorem shareOf_eq {A : PPForger5 n d π F G M} (hh : h ∉ corrSet e) (f : Fin 
     · simp [hc]
     · by_cases hl : l = h
       · subst hl; simp [hc]
-      · simp [hc, hl, Function.update_of_ne hl]
+      · simp [hc, hl]
   simp only [this]
   rw [sum_split e h hh, add_assoc]
   congr 1
@@ -360,13 +368,13 @@ theorem bWin_of_pp (hh : h ∉ corrSet e) (A : PPForger5 n d π F G M) (Q N : �
   set R1 := R1T S e h A f τ Hp with hR1
   by_cases hok : R1.1.2.2 = true
   swap
-  · rw [if_neg hok] at hpp; exact absurd hpp (by simp)
-  rw [if_pos hok, subP_bind, runSeed_bind, hShares_aOf S e h hh] at hpp
+  · rw [ite_eq_right hok] at hpp; exact absurd hpp (by simp)
+  rw [ite_eq_left hok, subP_bind, runSeed_bind, hShares_aOf S e h hh] at hpp
   set R2 := runSeed (subP Hp (A.kg2 R1.1.1 (hsB S e h (corrupt e (shF S f)) τ))) R1.2 with hR2
   by_cases hF : FeldOk S e R1.1.2.1 R2.1.2
   swap
-  · rw [if_neg hF] at hpp; exact absurd hpp (by simp)
-  rw [if_pos hF, subP_bind, runSeed_bind, seed_ppImpl] at hpp
+  · rw [ite_eq_right hF] at hpp; exact absurd hpp (by simp)
+  rw [ite_eq_left hF, subP_bind, runSeed_bind, seed_ppImpl] at hpp
   simp only [pq] at hpp
   rw [subP_query_inr] at hpp
   simp only [subP_pure, runSeed_pure, decide_eq_true_eq] at hpp
@@ -397,14 +405,14 @@ theorem bWin_of_pp (hh : h ∉ corrSet e) (A : PPForger5 n d π F G M) (Q N : �
     rw [implP_bImplH]
     simp only [pure_bind]
     rw [show runSeed (subP Hp (kgComp S e A τ.ω (hbsB S e h (corrupt e (shF S f)) (f 0 • S.g) τ)))
-      (c0B S e h (f 0 • S.g) τ, τ.u, []) = R1 from rfl, if_pos hok]
+      (c0B S e h (f 0 • S.g) τ, τ.u, []) = R1 from rfl, ite_eq_left hok]
     simp only [simulateQ_bind, StateT.run_bind]
     rw [implP_extractAll]
     simp only [pure_bind]
     rw [implP_bImplH]
     simp only [pure_bind]
     rw [show runSeed (subP Hp (A.kg2 R1.1.1 (hsB S e h (corrupt e (shF S f)) τ))) R1.2 = R2
-      from rfl, if_pos hF]
+      from rfl, ite_eq_left hF]
     simp only [simulateQ_bind, StateT.run_bind]
     rw [show ((simulateQ (implP5 S e Hp (shF S f) (f 0 • S.g))
       (setOffQ (π := π) (M := M) (offB e h τ (seedObs R1) (extractAllD S e Hp A τ.ω

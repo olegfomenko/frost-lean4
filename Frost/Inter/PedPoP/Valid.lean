@@ -14,7 +14,15 @@ open OracleComp OracleSpec
 namespace Frost.Inter.PedPoP
 
 open Frost.DKG Frost.Plain Frost.ROM Frost.Inter
-open Frost.Plain.PedPoP (shF runSeed_pure KD kgPt kgOk corrL hShares FeldOk keyPP shareOf dummyMsg hbOf hpt ptsC commitB rB seedStep seedDet runSeed runSeed_query_bind runSeed_bind seedStep_of_some seedStep_of_cons runH_fst_log outH_query_bind seed_eager seedRO₀_det seedRO_lift_det seedStep_cache_mono seedStep_cache_self runSeed_cache_mono LogInv logInv_seedStep logInv_runSeed seedStep_log_length runSeed_log_length length_of_mem_support_reps reps_map_evalDistEq bind_const_evalDistEq prEvent_bind_le_add bind_const_evalDistEq' unif_update_evalDistEq cacheP mask merge_cacheP_pt program_evalDistEq cov_bijective pair_cov sum_split commitB_zero allM_bound corrL_length bound_false mapM_bound sum_ite_corr commitB_eq)
+open Frost.Plain.PedPoP
+    (shF runSeed_pure KD kgPt kgOk corrL hShares FeldOk keyPP shareOf dummyMsg hbOf hpt ptsC commitB
+    rB seedStep seedDet runSeed runSeed_query_bind runSeed_bind seedStep_of_some seedStep_of_cons
+    runH_fst_log outH_query_bind seed_eager seedRO₀_det seedRO_lift_det seedStep_cache_mono
+    seedStep_cache_self runSeed_cache_mono LogInv logInv_seedStep logInv_runSeed seedStep_log_length
+    runSeed_log_length length_of_mem_support_reps reps_map_evalDistEq bind_const_evalDistEq
+    prEvent_bind_le_add bind_const_evalDistEq' unif_update_evalDistEq cacheP mask merge_cacheP_pt
+    program_evalDistEq cov_bijective pair_cov sum_split commitB_zero allM_bound corrL_length
+    bound_false mapM_bound sum_ite_corr commitB_eq)
 
 variable {D F α : Type} [DecidableEq D] [Zero F]
 
@@ -23,11 +31,20 @@ end Frost.Inter.PedPoP
 namespace Frost.Inter.PedPoP
 
 open Frost.DKG Frost.Plain Frost.ROM Frost.Inter
-open Frost.Plain.PedPoP (shF runSeed_pure KD kgPt kgOk corrL hShares FeldOk keyPP shareOf dummyMsg hbOf hpt ptsC commitB rB seedStep seedDet runSeed runSeed_query_bind runSeed_bind seedStep_of_some seedStep_of_cons runH_fst_log outH_query_bind seed_eager seedRO₀_det seedRO_lift_det seedStep_cache_mono seedStep_cache_self runSeed_cache_mono LogInv logInv_seedStep logInv_runSeed seedStep_log_length runSeed_log_length length_of_mem_support_reps reps_map_evalDistEq bind_const_evalDistEq prEvent_bind_le_add bind_const_evalDistEq' unif_update_evalDistEq cacheP mask merge_cacheP_pt program_evalDistEq cov_bijective pair_cov sum_split commitB_zero allM_bound corrL_length bound_false mapM_bound sum_ite_corr commitB_eq)
+open Frost.Plain.PedPoP
+    (shF runSeed_pure KD kgPt kgOk corrL hShares FeldOk keyPP shareOf dummyMsg hbOf hpt ptsC commitB
+    rB seedStep seedDet runSeed runSeed_query_bind runSeed_bind seedStep_of_some seedStep_of_cons
+    runH_fst_log outH_query_bind seed_eager seedRO₀_det seedRO_lift_det seedStep_cache_mono
+    seedStep_cache_self runSeed_cache_mono LogInv logInv_seedStep logInv_runSeed seedStep_log_length
+    runSeed_log_length length_of_mem_support_reps reps_map_evalDistEq bind_const_evalDistEq
+    prEvent_bind_le_add bind_const_evalDistEq' unif_update_evalDistEq cacheP mask merge_cacheP_pt
+    program_evalDistEq cov_bijective pair_cov sum_split commitB_zero allM_bound corrL_length
+    bound_false mapM_bound sum_ite_corr commitB_eq)
 
 variable {F G M Ctx : Type} [Field F] [AddCommGroup G] [Module F G] {n d π K : ℕ} {α : Type}
   [DecidableEq G] [DecidableEq M] (S : Setup n F G Ctx) (e : Fin d ↪ Fin n) (h : Fin n)
 
+omit [DecidableEq M] in
 /-- **An accepting verification caches valid challenges** for every corrupted proof. -/
 theorem kgVerify_valid (Hp : IDom n π F G M → F) (bc : Fin n → Round1Msg (d + 1) F G)
     (xs : List (Fin n)) :
@@ -61,17 +78,27 @@ end Frost.Inter.PedPoP
 namespace Frost.Inter.PedPoP
 
 open Frost.DKG Frost.Plain Frost.ROM Frost.Inter
-open Frost.Plain.PedPoP (shF runSeed_pure KD kgPt kgOk corrL hShares FeldOk keyPP shareOf dummyMsg hbOf hpt ptsC commitB rB seedStep seedDet runSeed runSeed_query_bind runSeed_bind seedStep_of_some seedStep_of_cons runH_fst_log outH_query_bind seed_eager seedRO₀_det seedRO_lift_det seedStep_cache_mono seedStep_cache_self runSeed_cache_mono LogInv logInv_seedStep logInv_runSeed seedStep_log_length runSeed_log_length length_of_mem_support_reps reps_map_evalDistEq bind_const_evalDistEq prEvent_bind_le_add bind_const_evalDistEq' unif_update_evalDistEq cacheP mask merge_cacheP_pt program_evalDistEq cov_bijective pair_cov sum_split commitB_zero allM_bound corrL_length bound_false mapM_bound sum_ite_corr commitB_eq)
+open Frost.Plain.PedPoP
+    (shF runSeed_pure KD kgPt kgOk corrL hShares FeldOk keyPP shareOf dummyMsg hbOf hpt ptsC commitB
+    rB seedStep seedDet runSeed runSeed_query_bind runSeed_bind seedStep_of_some seedStep_of_cons
+    runH_fst_log outH_query_bind seed_eager seedRO₀_det seedRO_lift_det seedStep_cache_mono
+    seedStep_cache_self runSeed_cache_mono LogInv logInv_seedStep logInv_runSeed seedStep_log_length
+    runSeed_log_length length_of_mem_support_reps reps_map_evalDistEq bind_const_evalDistEq
+    prEvent_bind_le_add bind_const_evalDistEq' unif_update_evalDistEq cacheP mask merge_cacheP_pt
+    program_evalDistEq cov_bijective pair_cov sum_split commitB_zero allM_bound corrL_length
+    bound_false mapM_bound sum_ite_corr commitB_eq)
 
 variable {F G M Ctx : Type} [Field F] [AddCommGroup G] [Module F G] {n d π K : ℕ}
   [DecidableEq F] [DecidableEq G] [DecidableEq M] [Finite F] [SampleableType F] [Inhabited M]
   (S : Setup n F G Ctx) (e : Fin d ↪ Fin n) (h : Fin n)
 
+omit [SampleableType F] [Inhabited M] in
 /-- **A successful seeded PedPoP run has extractable proofs.** -/
 theorem pp_valid {A : PPForger n d π F G M} {q₁ q₂ qM qS : ℕ} (hA : PPBounded A q₁ q₂ qM qS)
     (Q : ℕ) (hQ : q₁ + d ≤ Q) (f : Fin (d + 1) → F) (ns : Fin n → Fin K → F × F × F × F)
     (ks : Fin n → Fin K → F × F) (τ : BTape A)
-    (Hp : IDom n π F G M → F) (hpp : ppSeed S e h A f ns ks τ Hp = true) (l : Fin n) (hl : l ∈ corrSet e) :
+    (Hp : IDom n π F G M → F) (hpp : ppSeed S e h A f ns ks τ Hp = true) (l : Fin n)
+        (hl : l ∈ corrSet e) :
     ValidObs (kgTgt (A := A)) (kgValid S A) l
         (zOf S e Hp A τ.ω (hbT S e h f τ) (c0T S e h f τ) τ.u) ∧
       ∃ s < Q, posOf (kgTgt (A := A)) l
@@ -81,7 +108,7 @@ theorem pp_valid {A : PPForger n d π F G M} {q₁ q₂ qM qS : ℕ} (hA : PPBou
   set R1 := runSeed (subP Hp (kgComp S e A τ.ω (hbT S e h f τ))) (c0T S e h f τ, τ.u, []) with hR1
   have hok : R1.1.2.2 = true := by
     by_contra hc
-    rw [if_neg hc] at hpp
+    rw [ite_eq_right hc] at hpp
     exact absurd hpp (by simp)
   set R0 := runSeed (subP Hp (A.kg1 τ.ω (hbT S e h f τ))) (c0T S e h f τ, τ.u, []) with hR0
   set Rv := runSeed (subP Hp (kgVerify S e (M := M) R0.1.2)) R0.2 with hRv

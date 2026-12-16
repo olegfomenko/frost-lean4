@@ -17,20 +17,23 @@ variable {D R : Type} [DecidableEq D] [SampleableType R] [DecidableEq R]
 /-- The random-oracle queries among the queries of a seeded computation. -/
 def roQuery : (PSpec D R).Domain → Prop := fun t => t.isLeft
 
-instance : DecidablePred (roQuery (D := D) (R := R)) := fun t => inferInstanceAs (Decidable (_ = _))
+instance : DecidablePred (roQuery (D := D) (R := R)) := fun _ => inferInstanceAs (Decidable (_ = _))
 
 /-- A computation makes no programming query. -/
 def NoProg {α : Type} (oa : OracleComp (PSpec D R) α) : Prop :=
   oa.IsQueryBoundP (fun t => t.isRight) 0
 
+omit [DecidableEq D] [SampleableType R] [DecidableEq R] in
 theorem NoProg.bind {α β : Type} {oa : OracleComp (PSpec D R) α}
     {ob : α → OracleComp (PSpec D R) β} (h₁ : NoProg oa) (h₂ : ∀ a, NoProg (ob a)) :
     NoProg (oa >>= ob) :=
   (isQueryBoundP_bind h₁ fun a _ => h₂ a).mono (by omega)
 
+omit [DecidableEq D] [SampleableType R] [DecidableEq R] in
 theorem NoProg.pure {α : Type} (a : α) : NoProg (pure a : OracleComp (PSpec D R) α) :=
   isQueryBoundP_pure _ _ _
 
+omit [DecidableEq D] [SampleableType R] [DecidableEq R] in
 theorem noProg_liftComp {α : Type} (oa : OracleComp (D →ₒ R) α) :
     NoProg (liftComp oa (PSpec D R)) := by
   unfold NoProg
@@ -44,6 +47,7 @@ theorem noProg_liftComp {α : Type} (oa : OracleComp (D →ₒ R) α) :
     rw [OracleComp.liftM_eq_liftM_liftM, OracleQuery.liftM_add_left_query]
     simp
 
+omit [DecidableEq D] [SampleableType R] [DecidableEq R] in
 theorem noProg_query (x : D) :
     NoProg (liftM ((PSpec D R).query (.inl x)) : OracleComp (PSpec D R) R) := by
   unfold NoProg; simp
@@ -72,15 +76,23 @@ theorem seedRO_cache_noProg {α : Type} (oa : OracleComp (PSpec D R) α) (hoa : 
       · -- the answer was in the cache after the step
         cases hcy : st.1 y with
         | some u =>
-          rw [seedRO_run_some hcy] at hw; simp at hw; subst hw; exact Or.inl h1
+          rw [seedRO_run_some hcy] at hw
+          simp only [add_apply_inl, MonadAttach.support_pure, Set.mem_singleton_iff] at hw
+          subst hw
+          exact Or.inl h1
         | none =>
           have hstep : w.2.1 = st.1.cacheQuery y w.1 ∧ w.2.2.2 = st.2.2 ++ [y] := by
             cases hu : st.2.1 with
             | nil =>
-              rw [seedRO_run_nil hcy hu] at hw; simp at hw
+              rw [seedRO_run_nil hcy hu] at hw
+              simp only [add_apply_inl, bind_pure_comp, MonadAttach.support_map,
+                  support_uniformSample, Set.image_univ, Set.mem_range] at hw
               obtain ⟨u, _, rfl⟩ := hw; exact ⟨rfl, rfl⟩
             | cons u r =>
-              rw [seedRO_run_cons hcy u r hu] at hw; simp at hw; subst hw; exact ⟨rfl, rfl⟩
+              rw [seedRO_run_cons hcy u r hu] at hw
+              simp only [add_apply_inl, MonadAttach.support_pure, Set.mem_singleton_iff] at hw
+              subst hw
+              exact ⟨rfl, rfl⟩
           by_cases hxy : x = y
           · subst hxy
             right
@@ -95,14 +107,23 @@ theorem seedRO_cache_noProg {α : Type} (oa : OracleComp (PSpec D R) α) (hoa : 
       · right
         refine ⟨i, le_trans ?_ hi, hi', he⟩
         cases hcy : st.1 y with
-        | some u => rw [seedRO_run_some hcy] at hw; simp at hw; subst hw; exact le_rfl
+        | some u =>
+          rw [seedRO_run_some hcy] at hw
+          simp only [add_apply_inl, MonadAttach.support_pure, Set.mem_singleton_iff] at hw
+          subst hw
+          exact le_rfl
         | none =>
           cases hu : st.2.1 with
           | nil =>
-            rw [seedRO_run_nil hcy hu] at hw; simp at hw
+            rw [seedRO_run_nil hcy hu] at hw
+            simp only [add_apply_inl, bind_pure_comp, MonadAttach.support_map,
+                support_uniformSample, Set.image_univ, Set.mem_range] at hw
             obtain ⟨u, _, rfl⟩ := hw; simp
           | cons u r =>
-            rw [seedRO_run_cons hcy u r hu] at hw; simp at hw; subst hw; simp
+            rw [seedRO_run_cons hcy u r hu] at hw
+            simp only [add_apply_inl, MonadAttach.support_pure, Set.mem_singleton_iff] at hw
+            subst hw
+            simp
     · simp at hoa
 
 /-- The log grows by at most the number of random-oracle queries. -/
@@ -125,18 +146,29 @@ theorem seedRO_log_length_le {α : Type} (oa : OracleComp (PSpec D R) α) {q : �
       have h1 := ih w.1 (hq.2 w.1) w.2 z hz
       have h2 : w.2.2.2.length ≤ st.2.2.length + 1 := by
         cases hcy : st.1 y with
-        | some u => rw [seedRO_run_some hcy] at hw; simp at hw; subst hw; simp
+        | some u =>
+          rw [seedRO_run_some hcy] at hw
+          simp only [add_apply_inl, MonadAttach.support_pure, Set.mem_singleton_iff] at hw
+          subst hw
+          simp
         | none =>
           cases hu : st.2.1 with
           | nil =>
-            rw [seedRO_run_nil hcy hu] at hw; simp at hw
+            rw [seedRO_run_nil hcy hu] at hw
+            simp only [add_apply_inl, bind_pure_comp, MonadAttach.support_map,
+                support_uniformSample, Set.image_univ, Set.mem_range] at hw
             obtain ⟨u, _, rfl⟩ := hw; simp
           | cons u r =>
-            rw [seedRO_run_cons hcy u r hu] at hw; simp at hw; subst hw; simp
+            rw [seedRO_run_cons hcy u r hu] at hw
+            simp only [add_apply_inl, MonadAttach.support_pure, Set.mem_singleton_iff] at hw
+            subst hw
+            simp
       have := hq.1.resolve_left (by simp)
       omega
     · simp only [roQuery, Sum.isLeft_inr, Bool.false_eq_true, ite_false] at hq
-      rw [seedRO_run_prog] at hw; simp at hw; subst hw
+      rw [seedRO_run_prog] at hw
+      simp only [add_apply_inr, MonadAttach.support_pure, Set.mem_singleton_iff] at hw
+      subst hw
       have := ih _ (hq.2 _) _ z hz
       simpa using this
 

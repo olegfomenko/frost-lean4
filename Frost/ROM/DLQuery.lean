@@ -70,6 +70,7 @@ theorem isQueryBoundP_liftComp_left {ι₁ ι₂ : Type} {spec₁ : OracleSpec �
     · exact ih u _ (hn.2 u)
     · exact (ih u _ (hn.2 u)).mono (Nat.sub_le _ _)
 
+omit [DecidableEq Ctx] [Inhabited F] in
 /-- The honest programs make at most `2 d + 4` hash queries. -/
 theorem progWith_bound (q : GQuery d π F G M) (s : HState d π F G M) :
     (progWith (Ctx := Ctx) S h (simPrep1Prog S) (simSign2Prog S h) q s).IsQueryBoundP
@@ -169,17 +170,20 @@ theorem qb_pure {ι : Type} {spec : OracleSpec ι} {p : ι → Prop} [DecidableP
 /-- The external-query predicate. -/
 abbrev XQ : (BX d π F G Ctx M).Domain → Prop := fun t => t.isRight
 
+omit [Field F] [Module F G] [Inhabited F] [SampleableType F] in
 theorem progStepB_bound {α : Type}
     (p : HState d π F G M → OracleComp (RSpec d π F G Ctx M) (α × HState d π F G M)) {n : ℕ}
     (hp : ∀ hs, (p hs).IsQueryBoundP (fun t => t.isRight) n) (st : XState d π F G Ctx M) :
     (progStepB p st).IsQueryBoundP XQ n :=
   qb_bind (isQueryBoundP_mirrorRom _ _ n (hp _) _) (fun _ => qb_pure _ 0) (by omega)
 
+omit [Field F] [Module F G] [Inhabited F] [SampleableType F] in
 theorem roB_bound (x : HDom d π F G Ctx M) (M' : (HSpec d π F G Ctx M).QueryCache) :
     ((simulateQ (mirrorRom (R := F) (embS (d := d) (π := π) (F := F) (G := G) (Ctx := Ctx)
       (M := M))) (ro (π := π) (Ctx := Ctx) (M := M) x)).run M').IsQueryBoundP XQ 1 :=
   isQueryBoundP_mirrorRom _ _ 1 (by simp [ro]) _
 
+omit [Inhabited F] [SampleableType F] in
 theorem sign1PB_bound (pt : G → M → Slot d F G → F → HDom d π F G Ctx M) (m : M)
     (st : XState d π F G Ctx M) : ((sign1PB S h pt m).run st).IsQueryBoundP XQ 1 := by
   change (sign1PB S h pt m st).IsQueryBoundP XQ _
@@ -190,6 +194,7 @@ theorem sign1PB_bound (pt : G → M → Slot d F G → F → HDom d π F G Ctx M
     · exact qb_bind (roB_bound _ _) (fun _ => qb_pure _ 0) (by omega)
   · exact qb_pure _ _
 
+omit [Inhabited F] in
 /-- Each step of the mirrored simulator makes at most `2 d + 4` external hash queries. -/
 theorem simImplB_bound (t : (Spec d π F G Ctx M).Domain) (st : XState d π F G Ctx M) :
     ((simImplB S h hg t).run st).IsQueryBoundP XQ (2 * d + 4) := by
@@ -203,20 +208,28 @@ theorem simImplB_bound (t : (Spec d π F G Ctx M).Domain) (st : XState d π F G 
       rw [simImplB_inr_run S h hg q hq]
       exact progStepB_bound _ (fun hs => progWith_bound S h q hs) st
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq Ctx]
+  [DecidableEq M] [SampleableType F] [Inhabited F] in
 theorem isQueryBoundP_gq_total (q : GQuery d π F G M) :
     (gq (Ctx := Ctx) q).IsQueryBoundP (fun _ => True) 1 := by
   simp [gq]
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F]
+  [Inhabited F] in
 theorem kgSeg_bound {qA : ℕ} (hA : A.Bounded qA) :
     A.kgSeg.IsQueryBoundP (fun _ => True) (qA + 2) := by
+  classical
   unfold Forger.kgSeg
   exact qb_bind (isQueryBoundP_gq_total _) (fun hb =>
     qb_bind (isQueryBoundP_liftComp_left _ qA (hA.kg1 hb)) (fun p =>
       qb_bind (isQueryBoundP_gq_total _) (fun _ => qb_pure _ 0) (le_refl _)) (le_refl _))
     (by omega)
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F]
+  [Inhabited F] in
 theorem prepSeg_bound {qA : ℕ} (hA : A.Bounded qA) (σ : A.St) :
     (A.prepSeg σ).IsQueryBoundP (fun _ => True) (2 * qA + 3) := by
+  classical
   unfold Forger.prepSeg
   exact qb_bind (isQueryBoundP_gq_total _) (fun Kh =>
     qb_bind (isQueryBoundP_liftComp_left _ qA (hA.prep1 _ Kh)) (fun p =>
@@ -225,29 +238,37 @@ theorem prepSeg_bound {qA : ℕ} (hA : A.Bounded qA) (σ : A.St) :
           qb_bind (isQueryBoundP_gq_total _) (fun _ => qb_pure _ 0) (le_refl _)) (le_refl _))
         (le_refl _)) (le_refl _)) (by omega)
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq Ctx]
+  [DecidableEq M] [SampleableType F] [Inhabited F] in
 theorem bro_bound (x : HDom d π F G Ctx M) :
     (bro (π := π) (Ctx := Ctx) (M := M) x).IsQueryBoundP (fun t => t.isLeft) 1 := by
   simp [bro]
 
+omit [DecidableEq F] [DecidableEq Ctx] [DecidableEq M] [SampleableType F] [Inhabited F] in
 theorem kgComp_bound {qA : ℕ} (hA : A.Bounded qA) (hb : Round1Msg (d + 1) F G) :
     (kgComp S h A hb).IsQueryBoundP (fun t => t.isLeft) (qA + (d + 1)) := by
+  classical
   unfold kgComp kgVerify
   refine qb_bind (isQueryBoundP_liftComp_left _ qA (hA.kg1 hb)) (fun p =>
     qb_bind (isQueryBoundP_allM_others h _ 1 fun l =>
       qb_bind (bro_bound _) (fun _ => qb_pure _ 0) (le_refl _)) (fun _ => qb_pure _ 0)
       (by omega)) (le_refl _)
 
+omit [DecidableEq Ctx] [DecidableEq M] [SampleableType F] [Inhabited F] in
 theorem prepVerify_bound (LJ : Fin (d + 1) → (Fin π → PubTuple G) × (Fin π → F × F)) (Φ : F)
     (Ks : Fin (d + 1) → F) :
     (prepVerify (Ctx := Ctx) (M := M) S h LJ Φ Ks).IsQueryBoundP (fun t => t.isLeft)
-      ((d + 1) * 2) :=
-  isQueryBoundP_allM_others h _ 2 fun l =>
-    qb_bind (bro_bound _) (fun _ => qb_bind (bro_bound _) (fun _ => qb_pure _ 0) (le_refl _))
-      (le_refl _)
+      ((d + 1) * 2) := by
+  classical
+  exact isQueryBoundP_allM_others h _ 2 fun _ =>
+      qb_bind (bro_bound _) (fun _ => qb_bind (bro_bound _) (fun _ => qb_pure _ 0) (le_refl _))
+        (le_refl _)
 
+omit [DecidableEq Ctx] [DecidableEq M] [SampleableType F] [Inhabited F] in
 theorem prepCompP_bound {qA : ℕ} (hA : A.Bounded qA) (σ : A.St) (hpub : Fin π → PubTuple G)
     (Kh : F) (μ : Fin π → F × F) :
     (prepCompP S h A σ hpub Kh μ).IsQueryBoundP (fun t => t.isLeft) (2 * qA + 2 * d + 4) := by
+  classical
   rw [prepCompP_eq]
   refine qb_bind (qb_bind (isQueryBoundP_liftComp_left _ qA (hA.prep1 _ Kh)) (fun _ =>
       qb_bind (bro_bound _) (fun _ => qb_bind (bro_bound _) (fun _ => qb_pure _ 0) (le_refl _))
@@ -260,11 +281,16 @@ theorem prepCompP_bound {qA : ℕ} (hA : A.Bounded qA) (σ : A.St) (hpub : Fin �
 /-- The per-step external-query budget of the reduction's game. -/
 def stepK (qA : ℕ) : ℕ := (2 * qA + 3) * (2 * d + 4)
 
+omit [Field F] [AddCommGroup G] [Module F G] [Inhabited F] [DecidableEq F] [DecidableEq G]
+  [DecidableEq Ctx] [DecidableEq M] [SampleableType F] in
 theorem liftX_bind {α β : Type} (oa : ProbComp α) {f : α → MB d π F G Ctx M β} {k : ℕ}
     (hf : ∀ x, (f x).IsQueryBoundP XQ k) :
-    (liftComp oa (BX d π F G Ctx M) >>= f).IsQueryBoundP XQ k :=
-  qb_bind (n := 0) (isQueryBoundP_liftComp_X _) hf (by omega)
+    (liftComp oa (BX d π F G Ctx M) >>= f).IsQueryBoundP XQ k := by
+  classical
+  exact qb_bind (n := 0) (isQueryBoundP_liftComp_X _) hf (by omega)
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq Ctx]
+  [DecidableEq M] [SampleableType F] [Inhabited F] in
 theorem wrapB_bound {α : Type} (m : StateT (XState d π F G Ctx M) (MB d π F G Ctx M) α) {n : ℕ}
     (hm : ∀ x, (m.run x).IsQueryBoundP XQ n) (st : EState d π F G Ctx M) :
     ((liftExtB (liftAuxB m)).run st).IsQueryBoundP XQ n :=
@@ -317,7 +343,8 @@ theorem extImplWB_bound {qA : ℕ} (hA : A.Bounded qA) (pk : G)
         else (liftExtB (liftAuxB (simulateQ (simImplB S h hg) (A.prepSeg σ)))).run st) XQ _
     split_ifs
     · unfold extPrep0B prepExtract0B
-      refine liftX_bind _ fun _ => liftX_bind _ fun _ => liftX_bind _ fun _ => liftX_bind _ fun _ => ?_
+      refine liftX_bind _ fun _ =>
+        liftX_bind _ fun _ => liftX_bind _ fun _ => liftX_bind _ fun _ => ?_
       refine qb_bind (qb_bind (n := 2 * qA + 2 * d + 4) ?_ (fun z =>
         qb_bind (n := 0) (isQueryBoundP_liftComp_X _) (fun _ => qb_pure _ 0) (le_refl _))
         (le_refl _)) (fun _ => qb_pure _ 0) (by unfold stepK; nlinarith)
@@ -326,15 +353,21 @@ theorem extImplWB_bound {qA : ℕ} (hA : A.Bounded qA) (pk : G)
         (fun _ => qb_pure _ 0) (by omega)
     · exact (wrapB_bound _ (fun y => hseg _ _ (prepSeg_bound A hA σ) y) st).mono le_rfl
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F]
+  [Inhabited F] in
 theorem isQueryBoundP_gqB_total (q : GQuery d π F G M) :
     (gqB (Ctx := Ctx) A q).IsQueryBoundP (fun _ => True) 1 := by
   simp [gqB]
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F]
+  [Inhabited F] in
 theorem isQueryBoundP_bq_total (b : BQuery A.St) :
     (bq (d := d) (π := π) (F := F) (G := G) (Ctx := Ctx) (M := M) A b).IsQueryBoundP
       (fun _ => True) 1 := by
   simp [bq]
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F]
+  [Inhabited F] in open scoped Classical in
 theorem loopF_bound {qA : ℕ} (hA : A.Bounded qA) :
     ∀ (k : ℕ) (σ : A.St) (r : Resp F),
       (A.loopF k σ r).IsQueryBoundP (fun _ => True) (k * (qA + 1))
@@ -356,8 +389,11 @@ theorem loopF_bound {qA : ℕ} (hA : A.Bounded qA) :
 /-- The number of queries of the run up to the forgery request. -/
 def nF (qA : ℕ) : ℕ := A.q * (qA + 1) + qA + 2
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F]
+  [Inhabited F] in
 theorem toCompF_bound {qA : ℕ} (hA : A.Bounded qA) :
     A.toCompF.IsQueryBoundP (fun _ => True) (nF A qA) := by
+  classical
   unfold Forger.toCompF nF
   refine qb_bind (isQueryBoundP_bq_total A _) (fun p => ?_) (m := A.q * (qA + 1) + qA + 1)
     (by omega)
@@ -376,6 +412,7 @@ theorem toCompF_bound {qA : ℕ} (hA : A.Bounded qA) :
 /-- **The reduction's hash-query budget.** -/
 def qB (qA : ℕ) : ℕ := nF A qA * stepK (d := d) qA + 1
 
+omit [Module F G] [Inhabited F] [SampleableType F] in
 theorem convB_bound (o : Option (M × G × F)) (st : EState d π F G Ctx M) :
     (convB h o st).IsQueryBoundP XQ 1 := by
   unfold convB

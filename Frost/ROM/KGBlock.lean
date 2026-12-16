@@ -62,7 +62,9 @@ theorem List.allM_congr' {m : Type → Type} [Monad m] {β : Type} {f g : β →
     · exact List.allM_congr' fun y hy => hfg y (by simp [hy])
 
 theorem mem_others {l : Fin (d + 1)} (hl : l ∈ others h) : l ≠ h := by
-  simp [others] at hl; exact hl
+  simp only [others, ne_eq, decide_not, List.mem_filter, List.mem_finRange, Bool.not_eq_eq_eq_not,
+      Bool.not_true, decide_eq_false_iff_not, true_and] at hl
+  exact hl
 
 theorem simulateQ_romImpl_kg2 (bc : Fin (d + 1) → Round1Msg (d + 1) F G)
     (b : Round1Msg (d + 1) F G) :
@@ -106,6 +108,6 @@ theorem simImpl_kgSeg_run (st : XState d π F G Ctx M) (hr : st.1.2.ready = fals
   cases hs
   simp only at hr
   subst hr
-  cases hx : x.1 <;> simp [kgSh, kgUpd, kgHs, kgMsg, hx]
+  cases hx : x.1 <;> simp [kgSh, kgUpd, kgHs, kgMsg]
 
 end Frost.ROM.Interactive

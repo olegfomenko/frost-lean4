@@ -32,9 +32,10 @@ theorem implG1_preserves :
     | setOff Δ δ => exact inv12_setOff S e sh Y s hs Δ δ z hz
   · exact inv12_fin S e sh Y s hs mR z hz
 
-theorem intertwines12 [Fintype F] (hπ : 0 < π) :
+theorem intertwines12 [Finite F] (hπ : 0 < π) :
     QueryImpl.IntertwinesOn Inv12 fill12 (implG1 S e (NB := NB) (π := π) (M := M) sh Y)
       (impl2 S e NB sh Y) := by
+  have := Fintype.ofFinite F
   refine QueryImpl.IntertwinesOn.of_evalDistEq fun t s hs => ?_
   rcases t with (x | q) | mR
   · exact step12_of_exact _ _ s fun g => exact_hash S e sh Y s g x
@@ -47,23 +48,28 @@ theorem intertwines12 [Fintype F] (hπ : 0 < π) :
     | setOff Δ δ => exact step12_of_exact _ _ s fun g => exact_setOff S e sh Y s g Δ δ
   · exact step12_of_exact _ _ s fun g => exact_fin S e sh Y s g mR
 
+omit [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
+  [SampleableType F] in
 theorem inv12_init : Inv12 ((St1.init, ∅) : St1 n π NB F G M × C1 n π NB F G M) := by
   refine ⟨fun _ _ _ => rfl, fun _ _ _ _ _ _ => rfl, fun i p hp => by simp [St1.init] at hp,
     fun i p hp => by simp [St1.init] at hp, fun i sl hsl => by simp [St1.init] at hsl,
     fun i sl hsl => by simp [St1.init] at hsl⟩
 
+omit [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M] in
 theorem fill12_init :
     fill12 ((St1.init, ∅) : St1 n π NB F G M × C1 n π NB F G M) =
-      (fun _ => ((St5.init, ∅, []) : S2 n π F G M)) <$> ($ᵗ (Fin n → Fin π → Sec F) : ProbComp _) := by
+      (fun _ => ((St5.init, ∅, []) : S2 n π F G M)) <$>
+          ($ᵗ (Fin n → Fin π → Sec F) : ProbComp _) := by
   unfold fill12
   congr 1
 
 /-- **G2's run is G1's run followed by the fill.** -/
-theorem g2_eq_g1_fill [Fintype F] (hπ : 0 < π) {α : Type} (oa : OracleComp (SF5 n π F G M) α)
+theorem g2_eq_g1_fill [Finite F] (hπ : 0 < π) {α : Type} (oa : OracleComp (SF5 n π F G M) α)
     (P : α × S2 n π F G M → Prop) :
     Pr{let z ← (simulateQ (impl2 S e NB sh Y) oa).run (St5.init, ∅, [])}[P z] =
       Pr{let z ← (simulateQ (implG1 S e (NB := NB) sh Y) oa).run (St1.init, ∅);
           let s' ← fill12 z.2}[P (z.1, s')] := by
+  have := Fintype.ofFinite F
   classical
   have h := (intertwines12 S e (NB := NB) sh Y hπ).evalDist_simulateQ_run
     (implG1_preserves S e (NB := NB) sh Y) oa

@@ -38,7 +38,7 @@ theorem dlogOf_smul {g : G} (hinj : Function.Injective (· • g : F → G)) (a 
   have hP : ∃ b : F, b • g = a • g := ⟨a, rfl⟩
   classical
   unfold dlogOf
-  rw [dif_pos hP]
+  rw [dite_eq_left hP]
   exact hinj hP.choose_spec
 
 /-- An OMDL adversary against `k + 1` challenges. -/
@@ -91,17 +91,19 @@ def cached {k : ℕ} (B : OMDLAdv F G k) : OMDLAdv F G k := fun chal =>
 theorem coinsI_run {σ : Type} (n : ℕ) (s : σ) :
     (coinsI (σ := σ) n).run s =
       (fun u => (u, s)) <$> (liftM (unifSpec.query n) : ProbComp (Fin (n + 1))) := by
-  simp [coinsI, QueryImpl.liftTarget, QueryImpl.ofLift]
+  simp [coinsI, QueryImpl.liftTarget]
 
 /-- The cache holds true logarithms, of distinct points, forming the set `S`. -/
 def CInv (g : G) (c : List (G × F)) (S : Finset G) : Prop :=
   (∀ e ∈ c, e.2 = dlogOf g e.1) ∧ (c.map Prod.fst).Nodup ∧ (c.map Prod.fst).toFinset = S
 
+omit [SampleableType F] [DecidableEq F] in
 theorem cached_run {α : Type} (g : G) (oa : OracleComp (OSpec F G) α) :
     ∀ c S, CInv g c S →
       (fun z => (z.1.1, z.2)) <$> (simulateQ (coinsI (σ := ℕ) + countDL g)
           ((simulateQ cacheI oa).run c)).run c.length =
-        (fun z => (z.1, z.2.card)) <$> (simulateQ (coinsI (σ := Finset G) + distDL g) oa).run S := by
+        (fun z => (z.1, z.2.card)) <$>
+            (simulateQ (coinsI (σ := Finset G) + distDL g) oa).run S := by
   induction oa using OracleComp.inductionOn with
   | pure a =>
     intro c S hI
@@ -113,7 +115,7 @@ theorem cached_run {α : Type} (g : G) (oa : OracleComp (OSpec F G) α) :
     · simp only [simulateQ_bind, simulateQ_spec_query, cacheI, StateT.run_bind]
       rw [StateT.run_monadLift]
       simp only [monadLift_self, simulateQ_bind, simulateQ_pure, simulateQ_spec_query,
-        QueryImpl.add_apply_inl, StateT.run_bind, StateT.run_pure, coinsI_run, bind_map_left,
+        QueryImpl.add_apply_inl, StateT.run_bind, StateT.run_pure,
         map_bind, pure_bind, bind_assoc]
       rw [coinsI_run, coinsI_run]
       simp only [bind_map_left]
@@ -129,7 +131,10 @@ theorem cached_run {α : Type} (g : G) (oa : OracleComp (OSpec F G) α) :
         obtain ⟨l₁, l₂, hc, -⟩ := List.lookup_eq_some_iff.mp hl
         have hmem : (P, z) ∈ c := by rw [hc]; simp
         have hz : z = dlogOf g P := hI.1 _ hmem
-        have hPS : P ∈ S := by rw [← hI.2.2]; simp only [List.mem_toFinset, List.mem_map]; exact ⟨_, hmem, rfl⟩
+        have hPS : P ∈ S := by
+          rw [← hI.2.2]
+          simp only [List.mem_toFinset, List.mem_map]
+          exact ⟨_, hmem, rfl⟩
         simp only [StateT.run_mk, hl, simulateQ_pure, StateT.run_pure, pure_bind,
           Finset.insert_eq_of_mem hPS]
         rw [← hz]

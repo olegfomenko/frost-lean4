@@ -69,19 +69,21 @@ theorem realGame5_le (hinj : Function.Injective (· • S.g : F → G)) (hπ : 0
     refine bind_le_add _ _ _ (fun f => A.gen >>= fun ω =>
       (simulateQ (implG1 S e (NB := NB) (fun i => evalCoeffs f (S.pt i)) (f 0 • S.g))
         (oaF S e A ω (fun i => evalCoeffs f (S.pt i)) (f 0 • S.g))).run (St1.init, ∅) >>= fun z =>
-        fill12 z.2 >>= fun s' => (pure (bad2 S NB s') : ProbComp Prop)) _ (fun f => ?_) (fun f => ?_)
+        fill12 z.2 >>= fun s' =>
+          (pure (bad2 S NB s') : ProbComp Prop)) _ (fun f => ?_) (fun f => ?_)
     · refine bind_le_add' A.gen _ _ _ fun ω => ?_
       have h := hop_inner S e (NB := NB) hπ A ω (fun i => evalCoeffs f (S.pt i)) (f 0 • S.g)
-      simp only [map_eq_bind_pure_comp, Function.comp_def, bind_assoc, pure_bind] at h ⊢
+      simp only [map_eq_bind_pure_comp, Function.comp_def] at h ⊢
       exact h
     · refine bind_le_const A.gen _ _ fun ω => ?_
       have h := bad_inner S e (NB := NB) (fun i => evalCoeffs f (S.pt i)) (f 0 • S.g) A hH hO
         (by assumption) hπ hNB ω
-      simp only [map_eq_bind_pure_comp, Function.comp_def, bind_assoc, pure_bind] at h ⊢
+      simp only [map_eq_bind_pure_comp, Function.comp_def] at h ⊢
       exact h
-  simp only [map_eq_bind_pure_comp, Function.comp_def, bind_assoc, pure_bind] at key ⊢
+  simp only [map_eq_bind_pure_comp, Function.comp_def] at key ⊢
   exact key
 
+omit [Fintype G] [Fintype M] in
 include hH hO in
 /-- **FROST-Interactive (exact Figs. 4–5) is unforgeable under OMDL in the random-oracle model**,
 for any threshold `d + 1 ≤ n` with the `d` corrupted participants `e` and a trusted dealer, under
@@ -91,13 +93,16 @@ requests, with success probability `ε` in `realGame5`, `π ≥ 1` tuples per ba
 `NB = q_O + 1` batches per participant) computes all `Lc5 n π q_O + 1` discrete logarithms with
 at most `Lc5 n π q_O` oracle queries with probability at least
 `ε' (ε' / q - 1/|F|) - (2q)² / |F| - q / |F|`, where `ε' = ε - badHop n π q_H q_O |F|`. -/
-theorem frostFig5_omdl (hinj : Function.Injective (· • S.g : F → G)) (hπ : 0 < π) :
+theorem frostFig5_omdl [Finite M] [Finite G] (hinj : Function.Injective (· • S.g : F → G))
+    (hπ : 0 < π) :
     (Pr{let b ← realGame5 S e A}[b = true] - badHop n π qH qO (Fintype.card F)) *
         ((Pr{let b ← realGame5 S e A}[b = true] - badHop n π qH qO (Fintype.card F)) /
             (q5 n π qH qO : ℝ≥0∞) - (Fintype.card F : ℝ≥0∞)⁻¹) -
       ((2 * q5 n π qH qO : ℕ) ^ 2 : ℝ≥0∞) * (Fintype.card F : ℝ≥0∞)⁻¹ -
       (q5 n π qH qO : ℝ≥0∞) * (Fintype.card F : ℝ≥0∞)⁻¹ ≤
       Pr{let b ← omdlExp S.g (Lc5 n π qO) (cached (red5 S e (NB := qO + 1) A))}[b = true] := by
+  have := Fintype.ofFinite G
+  have := Fintype.ofFinite M
   have hle := realGame5_le S e (NB := qO + 1) A hH hO hinj hπ (Nat.lt_succ_self qO)
   have hg1 := g1_omdl S e (NB := qO + 1) A hH hO hinj
   set ε1 := Pr{let s ← secS1 A; let H ← ($ᵗ (D1 n π (qO + 1) F G M → F) : ProbComp _)}[

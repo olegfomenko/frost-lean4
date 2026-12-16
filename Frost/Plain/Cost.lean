@@ -26,7 +26,7 @@ open Frost.DKG
 variable {F G M Ctx : Type} [Field F] [AddCommGroup G] [Module F G] {n d π K : ℕ}
   [DecidableEq G] [DecidableEq M] [DecidableEq F] (S : Setup n F G Ctx) (e : Fin d ↪ Fin n)
 
-omit [DecidableEq F] in
+omit [DecidableEq F] [Field F] [AddCommGroup G] [Module F G] [DecidableEq G] [DecidableEq M] in
 theorem roC_bound (y : PD n G M) :
     (roC (F := F) y).IsQueryBoundP (fun t => t.isLeft = true) 1 ∧
       (roC (F := F) y).IsQueryBoundP (fun t => t.isRight = true) 0 := by
@@ -39,7 +39,7 @@ theorem roC_bound (y : PD n G M) :
       liftM ((CSpec n F G M).query (.inl y)) >>= pure from (bind_pure _).symm,
       isQueryBoundP_query_bind_iff]; simp
 
-omit [DecidableEq F] in
+omit [DecidableEq F] [Field F] [AddCommGroup G] [Module F G] [DecidableEq G] [DecidableEq M] in
 theorem dlC_bound (P : G) :
     (dlC (n := n) (M := M) (F := F) P).IsQueryBoundP (fun t => t.isLeft = true) 0 ∧
       (dlC (n := n) (M := M) (F := F) P).IsQueryBoundP (fun t => t.isRight = true) 1 := by
@@ -57,15 +57,18 @@ def RoOK (ro : PD n G M → OracleComp (CSpec n F G M) F) : Prop :=
   ∀ y, (ro y).IsQueryBoundP (fun t => t.isLeft = true) 1 ∧
     (ro y).IsQueryBoundP (fun t => t.isRight = true) 0
 
-omit [DecidableEq F] in
-theorem roOK_roC : RoOK (n := n) (G := G) (M := M) (roC (F := F)) := fun y => roC_bound y
+omit [DecidableEq F] [DecidableEq G] [DecidableEq M] [Field F] [AddCommGroup G] [Module F G] in
+theorem roOK_roC : RoOK (n := n) (G := G) (M := M) (roC (F := F)) := by
+  classical
+  exact fun y => roC_bound y
 
-omit [DecidableEq F] in
+omit [DecidableEq F] [Field F] [AddCommGroup G] [Module F G] in
 theorem roOK_ovRo (x : PD n G M) (c' : F) : RoOK (ovRo x c') := fun y => by
   unfold ovRo; split_ifs
   · exact ⟨trivial, trivial⟩
   · exact roC_bound y
 
+omit [AddCommGroup G] [Module F G] [DecidableEq G] [DecidableEq M] [DecidableEq F] in
 theorem rhoC_bound (ro : PD n G M → OracleComp (CSpec n F G M) F) (hro : RoOK ro) (m : M)
     (B : CL n G) (xs : List (Fin n)) :
     (xs.mapM fun l => if (B l).isSome then ro (.inl (l, m, B)) else pure 0).IsQueryBoundP
@@ -90,6 +93,7 @@ theorem rhoC_bound (ro : PD n G M → OracleComp (CSpec n F G M) F) (hro : RoOK 
     · exact (isQueryBoundP_bind ha.2 fun _ _ =>
         isQueryBoundP_bind ih.2 fun _ _ => isQueryBoundP_pure _ _ 0).mono (by simp)
 
+omit [DecidableEq M] [DecidableEq F] in
 /-- One step of a reduction run: at most `n + 1` hash queries and one discrete-log query for a
 signing request, one hash query for a hash query, none otherwise. -/
 theorem implC_step_bound (ro : PD n G M → OracleComp (CSpec n F G M) F) (hro : RoOK ro)
@@ -99,6 +103,7 @@ theorem implC_step_bound (ro : PD n G M → OracleComp (CSpec n F G M) F) (hro :
         (if t.isLeft = true then 1 else if isSignQ t = true then n + 1 else 0) ∧
       ((implC S e ro chal σ t).run st).IsQueryBoundP (fun t => t.isRight = true)
         (if isSignQ t = true then 1 else 0) := by
+  classical
   rcases t with y | q
   · change OracleComp.IsQueryBoundP ((liftM (ro y) : StateT (PSt n F G M)
       (OracleComp (CSpec n F G M)) F).run st) _ _ ∧ OracleComp.IsQueryBoundP ((liftM (ro y) :
@@ -116,12 +121,12 @@ theorem implC_step_bound (ro : PD n G M → OracleComp (CSpec n F G M) F) (hro :
         OracleComp.IsQueryBoundP (implC S e ro chal σ (.inr (.sign i m B)) st) _ _
       simp only [implC]
       by_cases hc : i ∈ corrSet e
-      · rw [if_pos hc]; exact ⟨trivial, trivial⟩
-      rw [if_neg hc]
+      · rw [ite_eq_left hc]; exact ⟨trivial, trivial⟩
+      rw [ite_eq_right hc]
       split
       · exact ⟨trivial, trivial⟩
       · by_cases hnz : NZ B
-        · rw [if_pos hnz]
+        · rw [ite_eq_left hnz]
           obtain ⟨h1, h2⟩ := rhoC_bound ro hro m B (List.finRange n)
           rw [List.length_finRange] at h1
           constructor
@@ -131,8 +136,9 @@ theorem implC_step_bound (ro : PD n G M → OracleComp (CSpec n F G M) F) (hro :
           · exact (isQueryBoundP_bind h2 fun _ _ => isQueryBoundP_bind (hro _).2 fun _ _ =>
               isQueryBoundP_bind (dlC_bound _).2 fun _ _ => isQueryBoundP_pure _ _ 0).mono
               (by omega)
-        · rw [if_neg hnz]; exact ⟨trivial, trivial⟩
+        · rw [ite_eq_right hnz]; exact ⟨trivial, trivial⟩
 
+omit [DecidableEq M] [DecidableEq F] in
 /-- A reduction run: at most `q_H + (n + 1) q_S` hash queries and `q_S` discrete-log queries. -/
 theorem implC_run_bound (ro : PD n G M → OracleComp (CSpec n F G M) F) (hro : RoOK ro)
     (chal : Fin (2 * (n * K) + 1) → G) (σ : Fin d → F) {α : Type}
@@ -143,6 +149,7 @@ theorem implC_run_bound (ro : PD n G M → OracleComp (CSpec n F G M) F) (hro : 
           (nH + (n + 1) * nS) ∧
         ((simulateQ (implC S e ro chal σ) oa).run st).IsQueryBoundP (fun t => t.isRight = true)
           nS := by
+  classical
   induction oa using OracleComp.inductionOn with
   | pure a => intro _ _ _ _ _; exact ⟨trivial, trivial⟩
   | query_bind t k ih =>
@@ -177,10 +184,12 @@ theorem implC_run_bound (ro : PD n G M → OracleComp (CSpec n F G M) F) (hro : 
         · exact (isQueryBoundP_bind s2 fun p _ => (ih p.1 nH nS (hH.2 _) (hS.2 _) p.2).2).mono
             (by omega)
 
+omit [DecidableEq G] [DecidableEq M] in
 theorem solveC_bound (chal : Fin (2 * (n * K) + 1) → G) (y : F) (σ : Fin d → F)
     (r₁ r₂ : Option (Rec n F G M)) (i : Fin n) (j : ℕ) :
     (solveC S e chal y σ r₁ r₂ i j).IsQueryBoundP (fun t => t.isLeft = true) 0 ∧
       (solveC S e chal y σ r₁ r₂ i j).IsQueryBoundP (fun t => t.isRight = true) 2 := by
+  classical
   rcases r₁ with _ | a <;> rcases r₂ with _ | b
   · simp only [solveC]
     exact ⟨isQueryBoundP_bind (dlC_bound _).1 fun _ _ => isQueryBoundP_bind (dlC_bound _).1
@@ -199,10 +208,12 @@ theorem solveC_bound (chal : Fin (2 * (n * K) + 1) → G) (y : F) (σ : Fin d �
           (isQueryBoundP_bind (dlC_bound _).2 fun _ _ => isQueryBoundP_pure _ _ 0).mono
             (by omega)⟩)
 
+omit [DecidableEq G] [DecidableEq M] in
 theorem solveAll_bound (chal : Fin (2 * (n * K) + 1) → G) (y : F) (σ : Fin d → F)
     (L₁ L₂ : List (Rec n F G M)) :
     (solveAll S e chal y σ L₁ L₂).IsQueryBoundP (fun t => t.isLeft = true) 0 ∧
       (solveAll S e chal y σ L₁ L₂).IsQueryBoundP (fun t => t.isRight = true) (2 * (n * K)) := by
+  classical
   unfold solveAll
   have : ∀ xs : List (Fin n × ℕ),
       (xs.mapM fun p => solveC S e chal y σ (findR L₁ p.1 p.2) (findR L₂ p.1 p.2) p.1 p.2 >>=

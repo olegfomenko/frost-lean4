@@ -28,6 +28,7 @@ def InvF (pk : G) (st : EState d π F G Ctx M) : Prop :=
   KInv st.1.1.1.2 ∧ (st.2.fail = false → (st.1.1.1.2.bcast h).commitment 0 = pk ∧
     ∀ l, l ≠ h → (st.1.1.1.2.bcast l).commitment 0 = st.2.kgSec l • S.g)
 
+omit [Field F] [AddCommGroup G] [Module F G] [Inhabited F] in
 theorem progStep_supp {α : Type}
     (p : HState d π F G M → OracleComp (RSpec d π F G Ctx M) (α × HState d π F G M))
     (st : XState d π F G Ctx M) :
@@ -37,6 +38,7 @@ theorem progStep_supp {α : Type}
   obtain ⟨w, hw, rfl⟩ := hz
   exact ⟨w.1, mem_support_of_mem_support_simulateQ_run _ _ _ hw, rfl, rfl⟩
 
+omit [Inhabited F] in
 theorem sign1P_frame (pt : G → M → Slot d F G → F → HDom d π F G Ctx M) (m : M)
     (x : XState d π F G Ctx M) :
     ∀ z ∈ support ((sign1P S h pt m).run x), z.2.1.2.bcast = x.1.2.bcast ∧
@@ -61,6 +63,7 @@ instance : DecidablePred (KG12Q (d := d) (π := π) (F := F) (G := G) (Ctx := Ct
     · exact isFalse id
     · cases q <;> simp only [KG12Q, KG12] <;> infer_instance
 
+omit [Inhabited F] in
 theorem simImpl_frame (t : (Spec d π F G Ctx M).Domain) (ht : ¬KG12Q t) (x : XState d π F G Ctx M) :
     ∀ z ∈ support ((simImpl S h hg t).run x),
       (KInv x.1.2 → KInv z.2.1.2) ∧ z.2.1.2.bcast = x.1.2.bcast := by
@@ -86,8 +89,11 @@ theorem simImpl_frame (t : (Spec d π F G Ctx M).Domain) (ht : ¬KG12Q t) (x : X
       obtain ⟨-, hk, hb⟩ := progWith_frame S h q x.1.2 w hw
       rw [e1]; exact ⟨hk, hb ht⟩
 
+omit [Inhabited F] [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M]
+  [SampleableType F] in
 theorem isQueryBoundP_prepSeg_kg12 (σ : A.St) :
     (A.prepSeg σ).IsQueryBoundP (fun t => ¬¬KG12Q t) 0 := by
+  classical
   unfold Forger.prepSeg
   refine (isQueryBoundP_bind (n := 0) (m := 0) (isQueryBoundP_gq _ _ (by simp [KG12Q, KG12]))
     fun _ _ =>
@@ -100,6 +106,8 @@ theorem isQueryBoundP_prepSeg_kg12 (σ : A.St) :
               isQueryBoundP_pure _ _ _).mono (by omega)).mono (by omega)).mono
                 (by omega)).mono (by omega)).mono (by omega)
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F]
+  [Inhabited F] in
 theorem invF_of_frame {pk : G} {st z : EState d π F G Ctx M} (hI : InvF S h pk st)
     (hk : KInv st.1.1.1.2 → KInv z.1.1.1.2)
     (hb : z.2.fail = false → z.1.1.1.2.bcast = st.1.1.1.2.bcast ∧ z.2.kgSec = st.2.kgSec ∧
@@ -138,7 +146,8 @@ theorem WP_step_invF (pk : G) (t : (SpecB d π F G Ctx M A.St).Domain) (ht : ¬P
       change w.2.1.2.Y = _
       rw [e3, e1]; exact hk (e2 ▸ hr)
     · push Not at hq
-      have eA : extImplWP S h hg A Q N pk (.inr (.inl q)) = extImplK0 S h hg A Q N (.inr (.inl q)) :=
+      have eA : extImplWP S h hg A Q N pk (.inr (.inl q)) =
+          extImplK0 S h hg A Q N (.inr (.inl q)) :=
         rfl
       rw [eA, extImplK0_inr_inl S h hg A Q N q hq]
       have hstep : ∀ w ∈ support ((simImpl S h hg (.inr q)).run st.1.1),
@@ -197,6 +206,7 @@ theorem WP_step_invF (pk : G) (t : (SpecB d π F G Ctx M A.St).Domain) (ht : ¬P
         (A.prepSeg σ) (isQueryBoundP_prepSeg_kg12 A σ) st.1.1 ⟨id, rfl⟩ w hw
       exact invF_of_frame S h hI this.1 fun hf => ⟨this.2, rfl, hf⟩
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [Inhabited F] in
 theorem simView_fst_zero {pk : G} {v : Frost.DKG.Sim.View d F G}
     [Finite F]
     (hv : v ∈ support (Frost.DKG.Sim.simView S.g (ptsOf S h) pk)) : v.1 0 = pk := by
@@ -278,7 +288,7 @@ theorem final_run_proj (pk : G) (m : M) (R : G) (z : F) (st : EState d π F G Ct
   rw [simImpl, hybridImpl_run_inr _ _ _ (by simp)]
   simp only [progStep, progWith, realProg, finalProg]
   split_ifs
-  · simp [map_bind, simulateQ_bind]
+  · simp
   · simp
 
 /-! ## The reduction -/
@@ -312,9 +322,13 @@ def verX (pk : G) (out : HDom d π F G Ctx M × (G × F)) : MB d π F G Ctx M Bo
   let c ← xq (R := F) (out.1, out.2.1)
   pure (decide (out.2.2 • S.g = out.2.1 + c • pk))
 
-theorem JE_init : JE (EState.init (d := d) (π := π) (F := F) (G := G) (Ctx := Ctx) (M := M)) ∅ :=
-  ⟨MInv.empty _, fun _ _ h => by simp [EState.init, PState.init, XState.init] at h⟩
+omit [Module F G] [Inhabited F] [DecidableEq F] [DecidableEq G] [DecidableEq Ctx]
+  [DecidableEq M] [SampleableType F] in
+theorem JE_init : JE (EState.init (d := d) (π := π) (F := F) (G := G) (Ctx := Ctx) (M := M)) ∅ := by
+  classical
+  exact ⟨MInv.empty _, fun _ _ h => by simp [EState.init, PState.init, XState.init] at h⟩
 
+omit [Field F] [AddCommGroup G] [Module F G] [Inhabited F] in
 theorem runX_xq_hit {Sc : (HDom d π F G Ctx M × G →ₒ F).QueryCache} {e : HDom d π F G Ctx M × G}
     {v : F} (he : Sc e = some v) :
     runX (xq (R := F) e) Sc = pure (v, Sc) := by
@@ -367,7 +381,7 @@ theorem conv_le (pk : G) (m : M) (R : G) (z : F) (st : EState d π F G Ctx M)
         · exact absurd h' (by simpa [SignedOK] using hc.2)
         · simpa [embS] using h'
       simp only [verX, Couple.runX_bind, runX_xq_hit hext, pure_bind]
-      simp only [runX, simulateQ_pure, StateT.run_pure, map_pure, prEvent_pure]
+      simp only [runX, simulateQ_pure, StateT.run_pure, map_pure]
       have hY : st.1.1.1.2.Y = pk + KSum h st • S.g := by
         obtain ⟨hk, hb⟩ := hI
         obtain ⟨hh, hcor⟩ := hb hev.2

@@ -33,7 +33,7 @@ variable {F G M Ctx : Type} [Field F] [AddCommGroup G] [Module F G] {n d π : �
 /-- **FROST-Interactive (exact Figs. 4–5) with PedPoP key generation is unforgeable under OMDL**
 in the random-oracle model, for any threshold, under the strong win condition. -/
 theorem frostFig5PedPoP_omdl [DecidableEq F] [DecidableEq G] [DecidableEq M] [SampleableType F]
-    [Fintype F] [Fintype G] [Fintype M] [Inhabited M] (S : Setup n F G Ctx) (e : Fin d ↪ Fin n)
+    [Fintype F] [Finite G] [Finite M] [Inhabited M] (S : Setup n F G Ctx) (e : Fin d ↪ Fin n)
     (h : Fin n) (hh : h ∉ corrSet e) (hinj : Function.Injective (· • S.g : F → G)) (hπ : 0 < π)
     (A : PPForger5 n d π F G M) {q₁ q₂ qM qS : ℕ} (hA : PPBounded5 A q₁ q₂ qM qS) (N : ℕ) :
     let Q := q₁ + d + q₂ + qM
@@ -47,6 +47,8 @@ theorem frostFig5PedPoP_omdl [DecidableEq F] [DecidableEq G] [DecidableEq M] [Sa
         (q5 n π qH qO : ℝ≥0∞) * (Fintype.card F : ℝ≥0∞)⁻¹ ≤
       Pr{let b ← omdlExp S.g (Lc5 n π qO) (cached (red5 S e (NB := qO + 1) (toB5 S e h A Q N)))}[
         b = true] := by
+  have := Fintype.ofFinite G
+  have := Fintype.ofFinite M
   intro Q qH qO ε
   have hHB : ∀ (τ : (toB5 S e h A Q N).Tape) cs Y Ys,
       ((toB5 S e h A Q N).main τ cs Y Ys).IsQueryBoundP (fun t => t.isLeft = true) qH :=

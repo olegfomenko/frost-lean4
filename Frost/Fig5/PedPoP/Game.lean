@@ -194,7 +194,8 @@ noncomputable def ppImpl5L (s : Fin n → F) (Y : G) :
 
 /-- The game after the honest broadcasts, with the list `L`. -/
 noncomputable def ppBody5L (A : PPForger5 n d π F G M) (ω : A.Tape) (a : Fin n → Fin (d + 1) → F)
-    (L : List (Secs π F)) (hbs : Fin n → Round1Msg (d + 1) F G) : OracleComp (QH5 n π F G M) Bool := do
+    (L : List (Secs π F)) (hbs : Fin n → Round1Msg (d + 1) F G) :
+    OracleComp (QH5 n π F G M) Bool := do
   let r ← kgComp S e A ω hbs
   if r.2.2 then do
     let r2 ← A.kg2 r.1 (hShares S e a)

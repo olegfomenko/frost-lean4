@@ -28,10 +28,12 @@ instance : DecidablePred (NotPrep3 (d := d) (π := π) (F := F) (G := G) (Ctx :=
   fun t => by rcases t with _ | q <;> [exact isTrue trivial; (cases q <;> simp only [NotPrep3] <;>
     infer_instance)]
 
+omit [DecidableEq Ctx] in
 theorem progWith_sim_slots (q : GQuery d π F G M) (hq : ∀ m, q ≠ .sign1 m)
     (hq3 : ∀ LJ, q ≠ .prep3 LJ) (hs : HState d π F G M) :
     ∀ w ∈ support (progWith (Ctx := Ctx) S h (simPrep1Prog S) (simSign2Prog S h) q hs),
       w.2.slots = hs.slots := by
+  classical
   intro w hw
   cases q with
   | prep1 =>
@@ -77,12 +79,19 @@ theorem simImpl_slots (t : (Spec d π F G Ctx M).Domain) (ht : NotPrep3 t)
       rw [simImpl, hybridImpl_run_sign1, progSign1, sign1With_run] at hz
       split_ifs at hz
       · cases hsl : x.1.2.slots[x.1.2.next]? with
-        | none => simp [hsl] at hz; subst hz; rfl
+        | none =>
+          simp only [add_apply_inr, hsl, MonadAttach.support_pure, Set.mem_singleton_iff] at hz
+          subst hz
+          rfl
         | some sl =>
-          simp only [hsl, mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at hz
+          simp only [hsl, mem_support_bind_iff] at hz
           obtain ⟨w, _, hz⟩ := hz
-          split_ifs at hz <;> simp at hz <;> rw [hz]
-      · simp at hz; subst hz; rfl
+          split_ifs at hz <;>
+              simp only [add_apply_inr, bind_pure_comp, map_pure, MonadAttach.support_pure,
+              Set.mem_singleton_iff] at hz <;> rw [hz]
+      · simp only [add_apply_inr, MonadAttach.support_pure, Set.mem_singleton_iff] at hz
+        subst hz
+        rfl
     · push Not at h1
       rw [simImpl, hybridImpl_run_inr _ _ q h1] at hz
       obtain ⟨-, -, hw⟩ := progStep_support _ x hz
@@ -97,7 +106,12 @@ theorem simulateQ_run_inv_of_good {ι : Type} {spec : OracleSpec ι} {σ α : Ty
     (oa : OracleComp spec α) (hoa : oa.IsQueryBoundP (fun t => ¬good t) 0) :
     ∀ x, inv x → ∀ z ∈ support ((simulateQ impl oa).run x), inv z.2 := by
   induction oa using OracleComp.inductionOn with
-  | pure a => intro x hx z hz; simp at hz; subst hz; exact hx
+  | pure a =>
+    intro x hx z hz
+    simp only [simulateQ_pure, StateT.run_pure, MonadAttach.support_pure,
+        Set.mem_singleton_iff] at hz
+    subst hz
+    exact hx
   | query_bind t k ih =>
     intro x hx z hz
     rw [isQueryBoundP_query_bind_iff] at hoa
@@ -111,6 +125,8 @@ theorem simulateQ_run_inv_of_good {ι : Type} {spec : OracleSpec ι} {σ α : Ty
       have := hoa.2 w.1; simpa [ht] using this
     exact ih w.1 hk w.2 (hstep t ht x hx w hw) z hz
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq Ctx]
+  [DecidableEq M] [SampleableType F] in
 theorem isQueryBoundP_liftH {α : Type} (oa : OracleComp (HSpec d π F G Ctx M) α)
     (p : (Spec d π F G Ctx M).Domain → Prop) [DecidablePred p] (hp : ∀ x, ¬p (.inl x)) :
     (liftH oa).IsQueryBoundP p 0 := by
@@ -124,6 +140,8 @@ theorem isQueryBoundP_liftH {α : Type} (oa : OracleComp (HSpec d π F G Ctx M) 
     rw [OracleComp.liftM_eq_liftM_liftM, OracleQuery.liftM_add_left_query]
     simp [hp]
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq Ctx]
+  [DecidableEq M] [SampleableType F] in
 theorem isQueryBoundP_gq (q : GQuery d π F G M) (p : (Spec d π F G Ctx M).Domain → Prop)
     [DecidablePred p] (hp : ¬p (.inr q)) : (gq (Ctx := Ctx) q).IsQueryBoundP p 0 := by
   simp [gq, hp]
@@ -168,7 +186,8 @@ theorem prepSeg_slots_notReady (A : Forger d π F G Ctx M) (σ : A.St) (x : XSta
     · rw [simImpl, hybridImpl_run_inr _ _ q (by cases q <;> simp_all [good])] at hw
       obtain ⟨-, -, hw'⟩ := progStep_support _ y hw
       cases q <;> simp only [good] at ht <;>
-        simp [progWith, realProg, hy.2] at hw' <;> rw [hw'.2] <;> exact hy
+        simp only [progWith, hy.2, Bool.false_eq_true, ↓reduceIte, MonadAttach.support_pure,
+            Set.mem_singleton_iff, Prod.mk.injEq, realProg] at hw' <;> rw [hw'.2] <;> exact hy
   · unfold Forger.prepSeg
     refine (isQueryBoundP_bind (n := 0) (m := 0) (isQueryBoundP_gq _ _ (by simp [good])) fun _ _ =>
       (isQueryBoundP_bind (n := 0) (m := 0) (isQueryBoundP_liftH _ _ (by simp [good])) fun _ _ =>

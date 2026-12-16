@@ -32,7 +32,8 @@ import Mathlib.Tactic.Ring
   What this does **not** give: the protocol's challenge is `H₂(R, Y, m)`, which depends on `D`
   through `R`. The simulation is consistent only if the simulator can program `H₂` so that
   `λ · H₂(R, Y, m) = c̄`. That needs a query-based random-oracle model (and, for KG20's proof,
-  forking): this file does not do it; `Frost.ROM.Interactive.realGame_le_sim` (Phase 3) does. Nonces are uniform in `F`; Fig. 2 samples
+  forking): this file does not do it; `Frost.ROM.Interactive.realGame_le_sim` (Phase 3) does. Nonces
+  are uniform in `F`; Fig. 2 samples
   them from `ℤ_q*`, a difference of at most `2/|F|` in statistical distance.
 
   Checked claims:

@@ -14,7 +14,9 @@ open OracleComp OracleSpec
 namespace Frost.Fig5.PedPoP
 
 open Frost.DKG Frost.Plain Frost.ROM Frost.Inter Frost.Fig5
-open Frost.Plain.PedPoP (runSeed_pure KD kgPt kgOk corrL hShares FeldOk keyPP shareOf dummyMsg hbOf hpt seedStep runSeed runSeed_query_bind runSeed_bind outH_query_bind runH_fst_log)
+open Frost.Plain.PedPoP
+    (runSeed_pure KD kgPt kgOk corrL hShares FeldOk keyPP shareOf dummyMsg hbOf hpt seedStep runSeed
+    runSeed_query_bind runSeed_bind outH_query_bind runH_fst_log)
 
 variable {F G M Ctx : Type} [Field F] [AddCommGroup G] [Module F G] {n d π : ℕ} {α : Type}
 
@@ -32,30 +34,31 @@ def subP (Hp : D5 n π F G M → F) (oa : OracleComp (QH5 n π F G M) α) :
     OracleComp (KD n G →ₒ F) α :=
   simulateQ (subQ Hp) oa
 
-omit [DecidableEq F] [DecidableEq G] [DecidableEq M] in
+omit [DecidableEq F] [DecidableEq G] [DecidableEq M] [Field F] [AddCommGroup G] [Module F G] in
 @[simp] theorem subP_pure (Hp : D5 n π F G M → F) (a : α) :
     subP Hp (pure a : OracleComp (QH5 n π F G M) α) = pure a := rfl
 
-omit [DecidableEq F] [DecidableEq G] [DecidableEq M] in
+omit [DecidableEq F] [DecidableEq G] [DecidableEq M] [Field F] [AddCommGroup G] [Module F G] in
 theorem subP_bind {β : Type} (Hp : D5 n π F G M → F) (oa : OracleComp (QH5 n π F G M) α)
     (ob : α → OracleComp (QH5 n π F G M) β) :
     subP Hp (oa >>= ob) = subP Hp oa >>= fun a => subP Hp (ob a) := by
   simp [subP]
 
-omit [DecidableEq F] [DecidableEq G] [DecidableEq M] in
+omit [DecidableEq F] [DecidableEq G] [DecidableEq M] [Field F] [AddCommGroup G] [Module F G] in
 theorem subP_query_inl (Hp : D5 n π F G M → F) (x : KD n G)
     (k : F → OracleComp (QH5 n π F G M) α) :
     subP Hp (liftM (OracleSpec.query (spec := QH5 n π F G M) (.inl x)) >>= k) =
       liftM (OracleSpec.query (spec := KD n G →ₒ F) x) >>= fun v => subP Hp (k v) := by
   simp [subP, subQ]
 
-omit [DecidableEq F] [DecidableEq G] [DecidableEq M] in
+omit [DecidableEq F] [DecidableEq G] [DecidableEq M] [Field F] [AddCommGroup G] [Module F G] in
 theorem subP_query_inr (Hp : D5 n π F G M → F) (p : D5 n π F G M)
     (k : F → OracleComp (QH5 n π F G M) α) :
     subP Hp (liftM (OracleSpec.query (spec := QH5 n π F G M) (.inr p)) >>= k) =
       subP Hp (k (Hp p)) := by
   simp [subP, subQ]
 
+omit [Field F] [AddCommGroup G] [Module F G] in
 /-- **The eager run on the joint domain** is the eager run of the substituted computation. -/
 theorem outH_subP (Hk : KD n G → F) (Hp : D5 n π F G M → F) (oa : OracleComp (QH5 n π F G M) α) :
     outH (Sum.elim Hk Hp) oa = outH Hk (subP Hp oa) := by
@@ -66,6 +69,7 @@ theorem outH_subP (Hk : KD n G → F) (Hp : D5 n π F G M → F) (oa : OracleCom
     · rw [outH_query_bind, subP_query_inl, outH_query_bind]; exact ih _
     · rw [outH_query_bind, subP_query_inr]; exact ih _
 
+omit [Field F] [AddCommGroup G] [Module F G] in
 /-- A coin-free signing computation, substituted, is its eager value. -/
 theorem subP_liftL (Hp : D5 n π F G M → F) (oa : OracleComp (RS5 n π F G M) α) :
     subP Hp (simulateQ liftL oa) = pure (outH Hp (simulateQ liftL5 oa)) := by
@@ -105,7 +109,8 @@ variable [DecidableEq F] [DecidableEq G] [DecidableEq M] [SampleableType F]
 
 /-- One honest request against the hashes `Hp`, with the batch secrets from the list. -/
 noncomputable def stepP (Hp : D5 n π F G M → F) (sh : Fin n → F) (Y : G) (q : Q5 n π F G M)
-    (s : St5 n π F G M × List (Secs π F)) : (G5S n π F G M).Range q × (St5 n π F G M × List (Secs π F)) :=
+    (s : St5 n π F G M × List (Secs π F)) : (G5S n π F G M).Range q ×
+        (St5 n π F G M × List (Secs π F)) :=
   outH Hp (simulateQ liftL5 ((honest5L S e false sh Y q).run s))
 
 /-- **The trusted-dealer list game against the hashes `Hp`.** -/
@@ -149,6 +154,7 @@ theorem oa5L_out (A : Forger5 n π F G M) (ω : A.Tape) (sh : Fin n → F) (Y : 
 
 variable [Finite F]
 
+omit [Finite F] in
 /-- **A KeyGen stage of the reduction, against the pure dealer game**, is the seeded run of the
 substituted stage; the honest state is untouched. -/
 theorem implP_bImplH (Hp : D5 n π F G M → F) (sh : Fin n → F) (Y : G)
@@ -184,6 +190,7 @@ def extractD (Hp : D5 n π F G M → F) (A : PPForger5 n d π F G M) (ω : A.Tap
     | none => none
   else none
 
+omit [Finite F] in
 theorem implP_reruns (Hp : D5 n π F G M → F) (sh : Fin n → F) (Y : G) (A : PPForger5 n d π F G M)
     (ω : A.Tape) (hb : Fin n → Round1Msg (d + 1) F G) (c0 : (KD n G →ₒ F).QueryCache)
     (pre : List F) (vs : List (List F)) (pst : St5 n π F G M × List (Secs π F)) :
@@ -203,6 +210,7 @@ theorem implP_reruns (Hp : D5 n π F G M → F) (sh : Fin n → F) (Y : G) (A : 
     rw [ih]
     rfl
 
+omit [Finite F] in
 theorem implP_extractB (Hp : D5 n π F G M → F) (sh : Fin n → F) (Y : G)
     (A : PPForger5 n d π F G M) (ω : A.Tape)
     (hb : Fin n → Round1Msg (d + 1) F G) (c0 : (KD n G →ₒ F).QueryCache) (Q N : ℕ) (u : List F)
@@ -232,6 +240,7 @@ def extractAllD (Hp : D5 n π F G M → F) (A : PPForger5 n d π F G M) (ω : A.
   (List.finRange n).map fun l =>
     if l ∈ corrSet e then extractD S e Hp A ω hb c0 Q N u vs z l else none
 
+omit [Finite F] in
 theorem implP_extractAll (Hp : D5 n π F G M → F) (sh : Fin n → F) (Y : G)
     (A : PPForger5 n d π F G M) (ω : A.Tape)
     (hb : Fin n → Round1Msg (d + 1) F G) (c0 : (KD n G →ₒ F).QueryCache) (Q N : ℕ) (u : List F)
@@ -275,6 +284,7 @@ noncomputable def jointJ (Hp : D5 n π F G M → F) (sh : Fin n → F) (Y : G) :
     pure ((stepP S e Hp sh Y (.sign2 i j ρs) p.2).1,
       (p.1, (stepP S e Hp sh Y (.sign2 i j ρs) p.2).2))
 
+omit [Finite F] in
 /-- **The reduction's signing phase against the pure dealer game** is a run of `jointJ`. -/
 theorem implP_bImplM (Hp : D5 n π F G M → F) (sh : Fin n → F) (Y : G)
     (oa : OracleComp (QSp5 n π F G M) α) :
@@ -295,6 +305,7 @@ theorem implP_bImplM (Hp : D5 n π F G M → F) (sh : Fin n → F) (Y : G)
       · simp only [simulateQ_bind, simulateQ_spec_query, StateT.run_bind]
         exact ih _ _ _
 
+omit [Finite F] in
 theorem seed_ppImpl_step (Hp : D5 n π F G M → F) (s : Fin n → F) (Y : G)
     (t : (QSp5 n π F G M).Domain) (st : SeedState (KD n G) F)
     (pst : St5 n π F G M × List (Secs π F)) :
@@ -311,7 +322,8 @@ theorem seed_ppImpl_step (Hp : D5 n π F G M → F) (s : Fin n → F) (Y : G)
     rfl
   · cases q with
     | prep1 i =>
-      change runSeed (subP Hp (simulateQ liftL ((honest5L S e false s Y (.prep1 i)).run pst))) st = _
+      change runSeed (subP Hp (simulateQ liftL ((honest5L S e false s Y (.prep1 i)).run pst))) st =
+          _
       rw [subP_liftL]; rfl
     | prep2 i Ks =>
       change runSeed (subP Hp (simulateQ liftL ((honest5L S e false s Y (.prep2 i Ks)).run pst)))
@@ -330,6 +342,7 @@ theorem seed_ppImpl_step (Hp : D5 n π F G M → F) (s : Fin n → F) (Y : G)
         st = _
       rw [subP_liftL]; rfl
 
+omit [Finite F] in
 /-- **The PedPoP signing phase, seeded and substituted**, is a run of `jointJ`. -/
 theorem seed_ppImpl (Hp : D5 n π F G M → F) (s : Fin n → F) (Y : G)
     (oa : OracleComp (QSp5 n π F G M) α) :

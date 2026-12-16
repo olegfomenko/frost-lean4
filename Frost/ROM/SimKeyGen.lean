@@ -166,6 +166,7 @@ theorem simROGame_evalDistEq {β : Type} (S : Setup n F G Ctx) (A : ROAdversary 
     simp only [simGame, simPart, map_bind, map_pure, bind_map_left, body]
   exact h1.trans (h2.trans (h3.trans (h4.trans (h5 ▸ EvalDistEq.refl _))))
 
+omit [Fintype G] [Fintype Ctx] in
 /-- **KeyGen secrecy with the efficient simulator (KG20 App. A.1, lazy ROM).** Let `A` be any
 query-based, static, deterministic KeyGen adversary, and `emb` any embedding of its coalition
 into `t - 1` simulator points (one exists when `|corrupt| < t ≤ |F|`,
@@ -173,11 +174,14 @@ into `t - 1` simulator points (one exists when `|corrupt| < t ≤ |F|`,
 adversary's output in the real lazy-ROM KeyGen equals in distribution its output against the
 efficient simulator `simROGame`, which uses only `ω = x • g` and programs the lazy random oracle
 at the single point `(h, Φ, ω, R)`. -/
-theorem keyGen_secrecy_ROM_lazy {β : Type} (S : Setup n F G Ctx) (A : ROAdversary n d F G Ctx β)
+theorem keyGen_secrecy_ROM_lazy [Finite Ctx] [Finite G] {β : Type} (S : Setup n F G Ctx)
+    (A : ROAdversary n d F G Ctx β)
     {P : Sim.Points d F} (emb : CoalitionEmbedding S A.corrupt P) (h : Fin n) (x : F) :
-    realROGame S A h x =ᵈ simROGame S A emb h (x • S.g) :=
-  (realROGame_evalDistEq_eager S A h x).trans
-    ((EvalDistEq.map_congr _ (realGame_evalDistEq_simGame S A.eval (fun _ => rfl) emb h x)).trans
-      (simROGame_evalDistEq S A emb h (x • S.g)).symm)
+    realROGame S A h x =ᵈ simROGame S A emb h (x • S.g) := by
+  have := Fintype.ofFinite G
+  have := Fintype.ofFinite Ctx
+  exact (realROGame_evalDistEq_eager S A h x).trans
+      ((EvalDistEq.map_congr _ (realGame_evalDistEq_simGame S A.eval (fun _ => rfl) emb h x)).trans
+        (simROGame_evalDistEq S A emb h (x • S.g)).symm)
 
 end Frost.ROM

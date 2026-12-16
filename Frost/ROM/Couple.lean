@@ -22,6 +22,7 @@ def runX {α : Type} (m : OracleComp (XSpec D' R) α) (Sc : (D' →ₒ R).QueryC
     ProbComp (α × (D' →ₒ R).QueryCache) :=
   (simulateQ (OracleSpec.romImpl (D' →ₒ R)) m).run Sc
 
+omit [DecidableEq R] in
 theorem runX_eq_outer {α σ : Type} (m : OracleComp (XSpec D' R) (α × σ))
     (Sc : (D' →ₒ R).QueryCache) : runX m Sc = outer m Sc := rfl
 
@@ -34,6 +35,7 @@ namespace Couple
 
 variable {α β : Type} {pre : (D' →ₒ R).QueryCache → Prop}
 
+omit [DecidableEq R] in
 theorem pure' (a : α) {post : α → (D' →ₒ R).QueryCache → Prop}
     (h : ∀ Sc, pre Sc → post a Sc) :
     Couple (pure a : OracleComp (XSpec D' R) α) (pure a) pre post := fun Sc hS => by
@@ -41,6 +43,7 @@ theorem pure' (a : α) {post : α → (D' →ₒ R).QueryCache → Prop}
     Set.mem_singleton_iff, forall_eq]
   exact ⟨EvalDistEq.refl _, h Sc hS⟩
 
+omit [DecidableEq R] in
 theorem bind {mB : OracleComp (XSpec D' R) α} {mA : ProbComp α}
     {mid : α → (D' →ₒ R).QueryCache → Prop} {fB : α → OracleComp (XSpec D' R) β}
     {fA : α → ProbComp β} {post : β → (D' →ₒ R).QueryCache → Prop}
@@ -63,35 +66,43 @@ theorem bind {mB : OracleComp (XSpec D' R) α} {mA : ProbComp α}
     obtain ⟨w, hw, hq⟩ := hq
     exact ((h₂ w.1) w.2 (s₁ w hw)).2 q hq
 
+omit [DecidableEq R] in
 theorem mono {mB : OracleComp (XSpec D' R) α} {mA : ProbComp α}
     {pre' : (D' →ₒ R).QueryCache → Prop} {post post' : α → (D' →ₒ R).QueryCache → Prop}
     (h : Couple mB mA pre post) (hpre : ∀ Sc, pre' Sc → pre Sc)
     (hpost : ∀ a Sc, post a Sc → post' a Sc) : Couple mB mA pre' post' := fun Sc hS =>
   ⟨(h Sc (hpre Sc hS)).1, fun q hq => hpost _ _ ((h Sc (hpre Sc hS)).2 q hq)⟩
 
+omit [DecidableEq R] in
 theorem runX_liftComp (m : ProbComp α) (Sc : (D' →ₒ R).QueryCache) :
     runX (liftComp m (XSpec D' R)) Sc = (fun a => (a, Sc)) <$> m := by
   unfold runX
   rw [QueryImpl.simulateQ_liftComp_left_eq_of_apply _ (unifFwdImpl (D' →ₒ R)) (fun _ => rfl),
     unifFwdImpl.simulateQ_run]
 
+omit [DecidableEq R] in
 /-- Lifted sampling leaves the external cache alone. -/
 theorem lift (m : ProbComp α) {post : α → (D' →ₒ R).QueryCache → Prop}
     (h : ∀ a ∈ support m, ∀ Sc, pre Sc → post a Sc) :
-    Couple (liftComp m (XSpec D' R)) m pre post := fun Sc hS => by
-  rw [runX_liftComp]
-  refine ⟨by simp [Functor.map_map], fun q hq => ?_⟩
-  simp only [support_map, Set.mem_image] at hq
-  obtain ⟨a, ha, rfl⟩ := hq
-  exact h a ha Sc hS
+    Couple (liftComp m (XSpec D' R)) m pre post := by
+  classical
+  exact fun Sc hS => by
+    rw [runX_liftComp]
+    refine ⟨by simp [Functor.map_map], fun q hq => ?_⟩
+    simp only [support_map, Set.mem_image] at hq
+    obtain ⟨a, ha, rfl⟩ := hq
+    exact h a ha Sc hS
 
+omit [DecidableEq R] in
 theorem map {mB : OracleComp (XSpec D' R) α} {mA : ProbComp α}
     {mid : α → (D' →ₒ R).QueryCache → Prop} (f : α → β) {post : β → (D' →ₒ R).QueryCache → Prop}
     (h : Couple mB mA pre mid) (hf : ∀ a Sc, mid a Sc → post (f a) Sc) :
     Couple (f <$> mB) (f <$> mA) pre post := by
+  classical
   rw [map_eq_bind_pure_comp, map_eq_bind_pure_comp]
   exact bind h fun a => pure' _ fun Sc hS => hf a Sc hS
 
+omit [DecidableEq R] in
 /-- Outcomes of a coupled computation are outcomes of its partner. -/
 theorem mem_support {mB : OracleComp (XSpec D' R) α} {mA : ProbComp α}
     {post : α → (D' →ₒ R).QueryCache → Prop} (h : Couple mB mA pre post) {Sc} (hS : pre Sc)
@@ -99,17 +110,22 @@ theorem mem_support {mB : OracleComp (XSpec D' R) α} {mA : ProbComp α}
   rw [← support_eq_of_evalDistEq (h Sc hS).1, support_map]
   exact ⟨q, hq, rfl⟩
 
+omit [DecidableEq R] in
 /-- Strengthen the postcondition with a fact about the partner's outcomes. -/
 theorem and_support {mB : OracleComp (XSpec D' R) α} {mA : ProbComp α}
     {post : α → (D' →ₒ R).QueryCache → Prop} (h : Couple mB mA pre post) :
-    Couple mB mA pre (fun a Sc => post a Sc ∧ a ∈ support mA) := fun Sc hS =>
-  ⟨(h Sc hS).1, fun q hq => ⟨(h Sc hS).2 q hq, mem_support h hS hq⟩⟩
+    Couple mB mA pre (fun a Sc => post a Sc ∧ a ∈ support mA) := by
+  classical
+  exact fun Sc hS =>
+    ⟨(h Sc hS).1, fun q hq => ⟨(h Sc hS).2 q hq, mem_support h hS hq⟩⟩
 
+omit [DecidableEq R] in
 theorem runX_bind {mB : OracleComp (XSpec D' R) α} {fB : α → OracleComp (XSpec D' R) β}
     (Sc : (D' →ₒ R).QueryCache) :
     runX (mB >>= fB) Sc = runX mB Sc >>= fun q => runX (fB q.1) q.2 := by
   simp [runX, simulateQ_bind, StateT.run_bind]
 
+omit [DecidableEq R] in
 /-- **Transferring an event bound through a coupling.** -/
 theorem prEvent_le {mB : OracleComp (XSpec D' R) α} {mA : ProbComp α}
     {post : α → (D' →ₒ R).QueryCache → Prop} (h : Couple mB mA pre post) {Sc} (hS : pre Sc)
@@ -118,6 +134,7 @@ theorem prEvent_le {mB : OracleComp (XSpec D' R) α} {mA : ProbComp α}
     (hk : ∀ a Sc', post a Sc' → a ∈ support mA →
       Pr{let y ← fA a}[p y] ≤ Pr{let y ← (fun r => r.1) <$> runX (fB a) Sc'}[q y]) :
     Pr{let y ← mA >>= fA}[p y] ≤ Pr{let y ← (fun r => r.1) <$> runX (mB >>= fB) Sc}[q y] := by
+  classical
   have e1 : Pr{let y ← mA >>= fA}[p y] =
       Pr{let y ← runX mB Sc >>= fun r => fA r.1}[p y] := by
     rw [← bind_map_left (fun r => r.1) (runX mB Sc) fA]
@@ -129,6 +146,7 @@ theorem prEvent_le {mB : OracleComp (XSpec D' R) α} {mA : ProbComp α}
   exact prEvent_bind_mono_of_forall_le_of_support _ _ _ p q fun r hr =>
     hk r.1 r.2 ((h Sc hS).2 r hr) (mem_support h hS hr)
 
+omit [DecidableEq R] in
 theorem ite' {c : Prop} [Decidable c] {mB₁ mB₂ : OracleComp (XSpec D' R) α} {mA₁ mA₂ : ProbComp α}
     {post : α → (D' →ₒ R).QueryCache → Prop}
     (h₁ : c → Couple mB₁ mA₁ pre post) (h₂ : ¬c → Couple mB₂ mA₂ pre post) :
@@ -139,6 +157,7 @@ theorem ite' {c : Prop} [Decidable c] {mB₁ mB₂ : OracleComp (XSpec D' R) α}
 
 end Couple
 
+omit [DecidableEq D] [SampleableType R] [DecidableEq R] in
 theorem ProgAt.of_noProg {P : D → Prop} [DecidablePred P] {α : Type}
     {oa : OracleComp (PSpec D R) α} (h : NoProg oa) : ProgAt P oa := by
   unfold ProgAt NoProg at *
@@ -153,17 +172,20 @@ theorem ProgAt.of_noProg {P : D → Prop} [DecidablePred P] {α : Type}
       exact ⟨Or.inl hb, fun u => ih u (h.2 u)⟩
     · simp at h
 
+omit [DecidableEq D] [SampleableType R] [DecidableEq R] in
 theorem ProgAt.bind {P : D → Prop} [DecidablePred P] {α β : Type}
     {oa : OracleComp (PSpec D R) α} {ob : α → OracleComp (PSpec D R) β}
     (h₁ : ProgAt P oa) (h₂ : ∀ a, ProgAt P (ob a)) : ProgAt P (oa >>= ob) :=
   (isQueryBoundP_bind h₁ fun a _ => h₂ a).mono (by omega)
 
+omit [DecidableEq D] [SampleableType R] [DecidableEq R] in
 theorem ProgAt.prog {P : D → Prop} [DecidablePred P] {x : D} (hx : P x) (v : R) :
     ProgAt P (liftM ((PSpec D R).query (.inr (x, v))) : OracleComp (PSpec D R) Bool) := by
   unfold ProgAt
   have : ¬BadProg (R := R) P (.inr (x, v)) := by simp [BadProg, hx]
   simp [this]
 
+omit [DecidableEq R] in
 /-- **The run rule.** Stepwise coupled handlers with an invariant give coupled runs. -/
 theorem Couple.run {ι : Type} {spec : OracleSpec ι} {σ : Type}
     (implB : QueryImpl spec (StateT σ (OracleComp (XSpec D' R))))
@@ -172,6 +194,7 @@ theorem Couple.run {ι : Type} {spec : OracleSpec ι} {σ : Type}
     {α : Type} (oa : OracleComp spec α) :
     ∀ s, Couple ((simulateQ implB oa).run s) ((simulateQ implA oa).run s)
       (J s) (fun q Sc => J q.2 Sc) := by
+  classical
   induction oa using OracleComp.inductionOn with
   | pure a =>
     intro s
@@ -195,17 +218,22 @@ def JInv (P : D → Prop) (M : (D →ₒ R).QueryCache) (Sc : (D' →ₒ R).Quer
 
 variable {emb}
 
+omit [DecidableEq D] [DecidableEq D'] [SampleableType R] [DecidableEq R] in
 theorem RevInv.mono_P {P P' : D → Prop} {M : (D →ₒ R).QueryCache} {Sc : (D' →ₒ R).QueryCache}
     (h : RevInv emb P M Sc) (hP : ∀ x, P x → P' x) : RevInv emb P' M Sc := fun x v hx =>
   (h x v hx).imp (hP x) id
 
+omit [DecidableEq D] [DecidableEq D'] [DecidableEq R] [SampleableType R] in
 theorem JInv.mono_P {P P' : D → Prop} {M : (D →ₒ R).QueryCache} {Sc : (D' →ₒ R).QueryCache}
-    (h : JInv emb P M Sc) (hP : ∀ x, P x → P' x) : JInv emb P' M Sc :=
-  ⟨h.1, h.2.mono_P hP⟩
+    (h : JInv emb P M Sc) (hP : ∀ x, P x → P' x) : JInv emb P' M Sc := by
+  classical
+  exact ⟨h.1, h.2.mono_P hP⟩
 
+omit [DecidableEq D'] [DecidableEq R] [SampleableType R] in
 /-- Programming a point of `P` keeps the invariant. -/
 theorem JInv.cacheQuery {P : D → Prop} {M : (D →ₒ R).QueryCache} {Sc : (D' →ₒ R).QueryCache}
     (h : JInv emb P M Sc) {x : D} (hx : P x) (v : R) : JInv emb P (M.cacheQuery x v) Sc := by
+  classical
   refine ⟨h.1.cacheQuery x v, fun y w hy => ?_⟩
   by_cases hyx : y = x
   · subst hyx; exact Or.inl hx
@@ -214,6 +242,7 @@ theorem JInv.cacheQuery {P : D → Prop} {M : (D →ₒ R).QueryCache} {Sc : (D'
 /-- An upward-closed predicate on external caches. -/
 def UpClosed (Q : (D' →ₒ R).QueryCache → Prop) : Prop := ∀ Sc Sc', Sc ≤ Sc' → Q Sc → Q Sc'
 
+omit [DecidableEq R] in
 /-- **The mirror rule.** -/
 theorem Couple.mirror (hemb : Function.Injective emb) {β : Type}
     (p : OracleComp (unifSpec + (D →ₒ R)) β) (M : (D →ₒ R).QueryCache) (P : D → Prop)
@@ -221,6 +250,7 @@ theorem Couple.mirror (hemb : Function.Injective emb) {β : Type}
     Couple ((simulateQ (mirrorRom emb) p).run M)
       ((simulateQ (OracleSpec.romImpl (D →ₒ R)) p).run M)
       (fun Sc => JInv emb P M Sc ∧ Q Sc) (fun z Sc => JInv emb P z.2 Sc ∧ Q Sc) := by
+  classical
   intro Sc hS
   have h1 := mirrorRom_run hemb p M Sc hS.1.1
   refine ⟨h1.1, fun q hq => ?_⟩

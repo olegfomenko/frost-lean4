@@ -171,6 +171,7 @@ theorem runH_q1 (H : D1 n π NB F G M → F) (x : D1 n π NB F G M) (L : List (D
   rw [show q1 (F := F) x = (liftM (OracleSpec.query (spec := H1 n π NB F G M) x) >>= pure) from
     (bind_pure _).symm, runH_query_bind, runH_pure]
 
+omit [Field F] [AddCommGroup G] [Module F G] in
 theorem runH_valM (H : D1 n π NB F G M → F) (prog : List ((Fin π → KT G) × F))
     (x : D5 n π F G M) (L : List (D1 n π NB F G M)) :
     (runH H (valM prog x) L).1 = val H prog x := by
@@ -185,6 +186,7 @@ theorem runH_valM (H : D1 n π NB F G M → F) (prog : List ((Fin π → KT G) �
   · unfold valM val; rw [runH_q1]
   · unfold valM val; rw [runH_q1]
 
+omit [AddCommGroup G] [Module F G] in
 theorem runH_secM (H : D1 n π NB F G M → F) (i : Fin n) (b : Fin NB) (Ks : Fin n → F)
     (L : List (D1 n π NB F G M)) : secFn (runH H (secM (π := π) (G := G) (M := M) i b Ks) L).1 =
       secOf H i b Ks := by
@@ -214,8 +216,10 @@ theorem runH_secM (H : D1 n π NB F G M → F) (i : Fin n) (b : Fin NB) (Ks : Fi
     List.getElem_finRange]
   simp
 
+omit [Field F] [AddCommGroup G] [Module F G] in
 theorem runH_secQ (H : D1 n π NB F G M → F) (i : Fin n) (t : Fin NB × (Fin n → F) × Fin π)
-    (L : List (D1 n π NB F G M)) : (runH H (secQ (π := π) (G := G) (M := M) i t) L).1 = secT H i t := by
+    (L : List (D1 n π NB F G M)) : (runH H (secQ (π := π) (G := G) (M := M) i t) L).1 =
+        secT H i t := by
   unfold secQ
   rw [runH_bind, runH_q1, runH_bind, runH_q1, runH_bind, runH_q1, runH_bind, runH_q1, runH_pure]
   rfl
@@ -242,9 +246,9 @@ theorem runH_allM1 (H : D1 n π NB F G M → F) (prog : List ((Fin π → KT G) 
         val H prog (qThree fun k => recomp S ((LJ x).1 k) ((LJ x).2 k) (H (fwd (qFour x Φ)))) =
           Ks x
     · have hd := decide_eq_true h1
-      rw [if_pos hd, hd, Bool.true_and]; exact ih _
+      rw [ite_eq_left hd, hd, Bool.true_and]; exact ih _
     · have hd := decide_eq_false h1
-      rw [if_neg (by rw [hd]; simp), hd, Bool.false_and, runH_pure]
+      rw [ite_eq_right (by rw [hd]; simp), hd, Bool.false_and, runH_pure]
 
 theorem runH_game1Step (H : D1 n π NB F G M → F) (sh : Fin n → F) (Y : G)
     (t : (S5 n π F G M).Domain) (st : St1 n π NB F G M) (L : List (D1 n π NB F G M)) :
@@ -298,8 +302,8 @@ theorem runH_game1Step (H : D1 n π NB F G M → F) (sh : Fin n → F) (Y : G)
       change (runH H (sign1O e (NB := NB) i m B st) L).1 = sign1P1 e H i m B st
       unfold sign1O sign1P1
       by_cases hc : i ∈ corrSet e
-      · rw [if_pos hc, if_pos hc, runH_pure]
-      rw [if_neg hc, if_neg hc]
+      · rw [ite_eq_left hc, ite_eq_left hc, runH_pure]
+      rw [ite_eq_right hc, ite_eq_right hc]
       cases (st.slots i)[st.next i]? with
       | none => rw [runH_pure]
       | some sl =>

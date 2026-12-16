@@ -48,6 +48,7 @@ noncomputable def tsSuf3uGame (A : PForger n π F G M) : ProbComp Bool := do
   pure (decide (WinSUF3u e S T (cpair S ns) r r.c))
 
 open Classical in
+omit [DecidableEq F] in
 /-- The TS-SUF-3u game as an eager experiment. -/
 theorem tsSuf3u_eq (A : PForger n π F G M) :
     Pr{let b ← tsSuf3uGame (K := K) (T := T) S e A}[b = true] =
@@ -68,9 +69,10 @@ theorem tsSuf3u_eq (A : PForger n π F G M) :
     rw [bind_map_left] at this
     exact this
   rw [e1.prEvent_eq (fun b => b = true)]
-  simp only [secSC, secSC0, map_bind, map_pure, bind_assoc, pure_bind, decide_eq_true_eq,
+  simp only [secSC, secSC0, bind_assoc, pure_bind, decide_eq_true_eq,
     map_eq_bind_pure_comp, Function.comp_def]
 
+omit [DecidableEq F] in
 /-- **The split** (with `c = T`): the TS-SUF-3u success is at most the strong-win success plus the
 acceptance probability of the second case. -/
 theorem tsSuf3u_split (hcT : c = T) (A : PForger n π F G M) :
@@ -80,6 +82,7 @@ theorem tsSuf3u_split (hcT : c = T) (A : PForger n π F G M) :
         Win S (outH H (oaSC S e A s)) (outH H (oaSC S e A s)).c] +
       Pr{let s ← secSC (T := T) (K := K) A; let H ← ($ᵗ (PD n G M → F) : ProbComp _)}[
         Acc (oaSB S e A s) (tgtB' e) (WinB' S e) H] := by
+  classical
   have hor := prEvent_or_le (secSC (T := T) (K := K) A >>= fun s =>
       ($ᵗ (PD n G M → F) : ProbComp _) >>= fun H => pure (s, H))
     (fun w => Win S (outH w.2 (oaSC S e A w.1)) (outH w.2 (oaSC S e A w.1)).c)
@@ -110,7 +113,7 @@ theorem tsSuf3u_split (hcT : c = T) (A : PForger n π F G M) :
         rw [outH_map]
         exact h)
   simp only [map_bind, map_pure] at hor hm
-  simp only [map_eq_bind_pure_comp, Function.comp_def, bind_assoc, pure_bind] at hor hm ⊢
+  simp only [map_eq_bind_pure_comp, Function.comp_def] at hor hm ⊢
   exact hm.trans hor
 
 omit [DecidableEq G] [DecidableEq M] [DecidableEq F] [Fintype G] [Fintype M] in
@@ -133,10 +136,14 @@ theorem bind_const_evalDistEqB {β γ : Type} (X : ProbComp β) (c : ProbComp γ
 
 variable [Fintype F]
 
-omit [DecidableEq G] [DecidableEq M] [Fintype G] [Fintype M] in
+omit [DecidableEq G] [DecidableEq M] [Fintype G] [Fintype M] [SampleableType F] [DecidableEq F]
+  [Fintype F] [Field F] in
 /-- The challenge vector determines its first entry and the nonce pairs, bijectively. -/
-theorem psi_bijective :
-    Function.Bijective (fun xs : Fin (2 * (n * K) + 1) → F => (xs 0, nsOf (n := n) (K := K) xs)) := by
+theorem psi_bijective [Finite F] :
+    Function.Bijective
+        (fun xs : Fin (2 * (n * K) + 1) → F => (xs 0, nsOf (n := n) (K := K) xs)) := by
+  classical
+  have := Fintype.ofFinite F
   classical
   refine (Fintype.bijective_iff_injective_and_card _).mpr ⟨fun p q hpq => ?_, ?_⟩
   · simp only [Prod.mk.injEq] at hpq
@@ -144,14 +151,17 @@ theorem psi_bijective :
   · simp only [Fintype.card_prod, Fintype.card_fun, Fintype.card_fin]
     ring
 
-omit [DecidableEq G] [DecidableEq M] [Fintype G] [Fintype M] in
+omit [DecidableEq G] [DecidableEq M] [Fintype G] [Fintype M] [DecidableEq F] [Fintype F]
+  [Field F] in
 /-- **Change of variables**: the reduction's draws give a uniform polynomial and uniform nonces. -/
-theorem secretsB_evalDistEq {β : Type}
+theorem secretsB_evalDistEq [Finite F] {β : Type}
     (k : (Fin (T + 1) → F) × (Fin n → Fin K → F × F) → ProbComp β) :
     (do
       let xs ← ($ᵗ (Fin (2 * (n * K) + 1) → F) : ProbComp _)
       let f ← ($ᵗ (Fin (T + 1) → F) : ProbComp _)
       k (f, nsOf xs)) =ᵈ (secSC0 (n := n) (T := T) (K := K) >>= k) := by
+  classical
+  have := Fintype.ofFinite F
   refine (EvalDistEq.bind_bind_swap _ _ _).trans ?_
   simp only [secSC0, bind_assoc, pure_bind]
   refine EvalDistEq.bind_right _ fun f => ?_
@@ -162,11 +172,13 @@ theorem secretsB_evalDistEq {β : Type}
   refine e1.trans ?_
   exact bind_const_evalDistEqB _ _
 
+omit [Fintype F] in
 /-- **The reduction of the second case wins whenever its local fork succeeds.** -/
-theorem omdl_geB (hinj : Function.Injective (· • S.g : F → G)) (A : PForger n π F G M) :
+theorem omdl_geB [Finite F] (hinj : Function.Injective (· • S.g : F → G)) (A : PForger n π F G M) :
     Pr{let s ← secSC (T := T) (K := K) A; let H ← ($ᵗ (PD n G M → F) : ProbComp _);
         let c ← ($ᵗ F : ProbComp F)}[ForkOK (oaSB S e A s) (tgtB' e) (WinB' S e) H c] ≤
       Pr{let b ← omdlExp S.g (2 * (n * K)) (cached (redBLB S e (T := T) A))}[b = true] := by
+  have := Fintype.ofFinite F
   rw [omdlExp_cached]
   unfold omdlDist
   have eB := EvalDistEq.bind_right ($ᵗ (Fin (2 * (n * K) + 1) → F) : ProbComp _) fun xs =>
@@ -209,7 +221,8 @@ theorem omdl_geB (hinj : Function.Injective (· • S.g : F → G)) (A : PForger
       decide_eq_true_eq]
 
 /-- **The second case, bounded**: with `ε_B` its acceptance probability and every run logging at
-most `q` points, `ε_B (ε_B / q − 1/|F|)` is at most the OMDL advantage of `cached (redBLB S e A)`. -/
+most `q` points, `ε_B (ε_B / q − 1/|F|)` is at most the OMDL advantage of `cached (redBLB S e A)`.
+-/
 theorem caseB_omdl (hinj : Function.Injective (· • S.g : F → G)) (A : PForger n π F G M) {qH qS : ℕ}
     (hH : ∀ ω cs Y Ys, (A.main ω cs Y Ys).IsQueryBoundP (fun t => t.isLeft = true) qH)
     (hS : ∀ ω cs Y Ys, (A.main ω cs Y Ys).IsQueryBoundP (fun t => isSignQ t = true) qS) :
@@ -253,7 +266,7 @@ theorem plainFrost_tsSuf3u {d : ℕ} [DecidableEq G] [DecidableEq M] [DecidableE
   rw [tsSuf3u_eq, realGame_eq]
   refine (tsSuf3u_split S e rfl A).trans (le_of_eq ?_)
   congr 1
-  simp only [secSC, secSC0, secS, secS0, Acc, oaS, oaSC, shOf]
+  simp only [secSC, secSC0, secS, secS0, oaS, oaSC]
   congr
   funext s
   congr

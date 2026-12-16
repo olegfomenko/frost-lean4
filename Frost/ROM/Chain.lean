@@ -25,7 +25,7 @@ variable {F G Ctx M : Type} [Field F] [AddCommGroup G] [Module F G] {d π : ℕ}
   (A : Forger d π F G Ctx M) (Q N : ℕ)
 
 /-- **The game-hopping chain.** -/
-theorem real_le_chain [Fintype F] :
+theorem real_le_chain [Finite F] :
     Pr{let x ← realGame S h A}[x = true] ≤
       Pr{let z ← (simulateQ (extImplW S h hg A Q N) A.toCompB).run EState.init}[
           z.1 = true ∧ z.2.2.fail = false] +
@@ -34,6 +34,7 @@ theorem real_le_chain [Fintype F] :
         Pr{let z ← (simulateQ (simPImpl S h hg A) A.toCompB).run PState.init}[z.2.2.badP = true] +
         2 * Pr{let z ← (simulateQ (extImpl S h hg A Q N) A.toCompB).run EState.init}[
           z.2.2.fail = true] := by
+  have := Fintype.ofFinite F
   set W := (simulateQ (extImplW S h hg A Q N) A.toCompB).run EState.init
   set E := (simulateQ (extImpl S h hg A Q N) A.toCompB).run EState.init
   set P : Bool × XState d π F G Ctx M → Prop := fun z => z.1 = true ∨ z.2.2.bad = true

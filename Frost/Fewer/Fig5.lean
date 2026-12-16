@@ -109,11 +109,13 @@ omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [De
 theorem ancQ_prep1 (i : Fin n) : ancQ (π := π) (F := F) (G := G) (M := M) anc (.prep1 i) = anc i :=
   rfl
 
+omit [DecidableEq M] in
 /-- Every request but round 1 runs on the honest state alone. -/
 theorem honest5L2_ne (fb : Bool) (sh : Fin n → F) (Y : G) (q : Q5 n π F G M)
     (hq : ∀ i, q ≠ .prep1 i) (s : St5 n π F G M × (List (Secs π F) × List (Secs π F))) :
     (honest5L2 S e anc fb sh Y q).run s =
       (fun z => (z.1, (z.2, s.2))) <$> (honest5 S e sh Y q).run s.1 := by
+  classical
   change (if ancQ anc q then _ else _) = _
   rw [honest5L_ne S e fb sh Y q hq, honest5L_ne S e fb sh Y q hq]
   split_ifs <;> simp [Functor.map_map]
@@ -225,16 +227,17 @@ theorem swap3 {α β γ δ : Type} (X : ProbComp α) (Y : α → ProbComp β) (Z
   exact EvalDistEq.bind_bind_swap _ _ _
 
 /-- **The two-list game intertwines with the coin game.** -/
-theorem intertwinesL2 [Fintype F] (hπ : 0 < π) (len : ℕ) (sh : Fin n → F) (Y : G) :
+theorem intertwinesL2 [Finite F] (hπ : 0 < π) (len : ℕ) (sh : Fin n → F) (Y : G) :
     QueryImpl.IntertwinesOn (fun _ => True) (fill2 anc len) (implC S e (Dh := D5 n π F G M) id sh Y)
       (implL2 S e anc true sh Y) := by
+  have := Fintype.ofFinite F
   refine QueryImpl.IntertwinesOn.of_evalDistEq fun t s _ => ?_
   rcases t with x | q
   · refine fill_commute2 anc len s _ (fun z hz => ?_) _ (fun L1 L2 => ?_)
     · change z ∈ support ((roE x : StateT _ ProbComp F) s) at hz
       simp only [roE, support_bind, support_pure, Set.mem_iUnion, Set.mem_singleton_iff] at hz
       obtain ⟨_, -, rfl⟩ := hz; exact ⟨rfl, rfl⟩
-    · show (roE x : StateT _ ProbComp F) ((s.1, (L1, L2)), s.2) =
+    · change (roE x : StateT _ ProbComp F) ((s.1, (L1, L2)), s.2) =
         (fun z => (z.1, ((z.2.1, (L1, L2)), z.2.2))) <$>
           (roE x : StateT (St5 n π F G M × Ch (D5 n π F G M) F) ProbComp F) s
       simp [roE, map_eq_bind_pure_comp]
@@ -397,13 +400,14 @@ theorem fallback2_eq (sh : Fin n → F) (Y : G) {α : Type} (oa : OracleComp (S5
       exact ⟨by have := hs.1; omega, by have := hs.2; omega⟩
 
 /-- **Coins are two uniform lists**, on the signing phase from the start. -/
-theorem coins_eq_list2 [Fintype F] (hπ : 0 < π) (sh : Fin n → F) (Y : G) {α : Type}
+theorem coins_eq_list2 [Finite F] (hπ : 0 < π) (sh : Fin n → F) (Y : G) {α : Type}
     (oa : OracleComp (S5 n π F G M) α) (len q : ℕ) (hql : q ≤ len)
     (hq : oa.IsQueryBoundP (fun t => t.isRight = true) q) (c0 : Ch (D5 n π F G M) F) :
     (simulateQ (implC S e (Dh := D5 n π F G M) id sh Y) oa).run (St5.init, c0) =ᵈ
       (Frost.ROM.unifList (Secs π F) len >>= fun L1 => Frost.ROM.unifList (Secs π F) len >>=
         fun L2 => (fun z => (z.1, (z.2.1.1, z.2.2))) <$>
           (simulateQ (implL2 S e anc false sh Y) oa).run ((St5.init, (L1, L2)), c0)) := by
+  have := Fintype.ofFinite F
   let : MeasurableSpace (α × (St5 n π F G M × Ch (D5 n π F G M) F)) := ⊤
   have h := (intertwinesL2 S e anc hπ len sh Y).evalDist_simulateQ_run
     (fun _ _ _ _ _ => trivial) oa (St5.init, c0) trivial
@@ -450,12 +454,15 @@ noncomputable def oa5L2 (A : Forger5 n π F G M) (ω : A.Tape) (sh : Fin n → F
     (L1 L2 : List (Secs π F)) : OracleComp (H5 n π F G M) (Res5 n π F G M) := do
   let z ← (simulateQ (game5L2 S e anc sh Y) (A.main ω (corrupt e sh) Y
     (fun i => sh i • S.g))).run (St5.init, (L1, L2))
-  let cv ← liftM (OracleSpec.query (spec := H5 n π F G M) (qTwo z.1.2.1 (Y + z.2.1.off.1 • S.g) z.1.1))
+  let cv ← liftM
+      (OracleSpec.query (spec := H5 n π F G M) (qTwo z.1.2.1 (Y + z.2.1.off.1 • S.g) z.1.1))
   pure ⟨z.1.1, z.1.2.1, z.1.2.2, z.2.1, cv, Y + z.2.1.off.1 • S.g⟩
 
+omit [DecidableEq M] in
 theorem honest5L2_nocoin (sh : Fin n → F) (Y : G) (q : Q5 n π F G M)
     (s : St5 n π F G M × (List (Secs π F) × List (Secs π F))) :
     ((honest5L2 S e anc false sh Y q).run s).IsQueryBoundP (fun t => t.isLeft = true) 0 := by
+  classical
   change OracleComp.IsQueryBoundP (if ancQ anc q then _ else _) _ _
   split_ifs <;>
   · rw [map_eq_bind_pure_comp]
@@ -490,7 +497,8 @@ theorem flatL2 (sh : Fin n → F) (Y : G) {α : Type} (oa : OracleComp (S5 n π 
           (simulateQ (H5 n π F G M).randomOracle (simulateQ liftL5
             ((honest5L2 S e anc false sh Y q).run (st, L)))).run c := rfl
       have h2 : (implL2 S e anc false sh Y (.inr q)).run ((st, L), c) =
-          (simulateQ (H5 n π F G M).romImpl ((honest5L2 S e anc false sh Y q).run (st, L))).run c >>=
+          (simulateQ (H5 n π F G M).romImpl ((honest5L2 S e anc false sh Y q).run (st, L))).run
+              c >>=
             fun z => pure (z.1.1, (z.1.2, z.2)) := by
         change runE id (honest5L2 S e anc false sh Y q).run ((st, L), c) = _
         unfold runE
@@ -499,13 +507,14 @@ theorem flatL2 (sh : Fin n → F) (Y : G) {α : Type} (oa : OracleComp (S5 n π 
       simp only [bind_assoc, pure_bind]
       exact bind_congr fun w => ih _ _ _ _
 
-theorem sign_eq2 [Fintype F] (hπ : 0 < π) (sh : Fin n → F) (Y : G) {α : Type}
+theorem sign_eq2 [Finite F] (hπ : 0 < π) (sh : Fin n → F) (Y : G) {α : Type}
     (oa : OracleComp (S5 n π F G M) α) (len q : ℕ) (hql : q ≤ len)
     (hq : oa.IsQueryBoundP (fun t => t.isRight = true) q) (c0 : (H5 n π F G M).QueryCache) :
     (simulateQ (H5 n π F G M).romImpl ((simulateQ (game5 S e sh Y) oa).run St5.init)).run c0 =ᵈ
       (Frost.ROM.unifList (Secs π F) len >>= fun L1 => Frost.ROM.unifList (Secs π F) len >>=
         fun L2 => (fun z => ((z.1.1, z.1.2.1), z.2)) <$> (simulateQ (H5 n π F G M).randomOracle
           ((simulateQ (game5L2 S e anc sh Y) oa).run (St5.init, (L1, L2)))).run c0) := by
+  have := Fintype.ofFinite F
   rw [flatC5]
   have h := coins_eq_list2 S e anc hπ sh Y oa len q hql hq c0
   have h2 := h.bind_left (fun z => (pure ((z.1, z.2.1), z.2.2)) : _ → ProbComp _)
@@ -527,6 +536,7 @@ noncomputable def realGame5F (T : ℕ) (A : Forger5 n π F G M) : ProbComp Bool 
     (oa5 S e A ω (fun i => evalCoeffs f (S.pt i)) (f 0 • S.g))).run' ∅
   pure (decide (Win5 S r r.c))
 
+omit [Fintype G] [Fintype M] in
 /-- With threshold `c + 1` (the `c = t − 1` corruptions of `Frost.Fig5.Game`) the game is
 `realGame5`. -/
 theorem realGame5F_self (A : Forger5 n π F G M) : realGame5F S e c A = realGame5 S e A := rfl
@@ -543,10 +553,12 @@ noncomputable def realGame5L2 (T : ℕ) (A : Forger5 n π F G M) (len : ℕ) : P
 
 omit [Fintype G] [Fintype M] in
 /-- **The game with coins is the game with two uniform lists of batch secrets.** -/
-theorem realGame5F_L2 [Fintype F] (T : ℕ) (hπ : 0 < π) (A : Forger5 n π F G M) {qO : ℕ}
+theorem realGame5F_L2 [Finite F] (T : ℕ) (hπ : 0 < π) (A : Forger5 n π F G M) {qO : ℕ}
     (hO : ∀ ω cs Y Ys, (A.main ω cs Y Ys).IsQueryBoundP (fun t => t.isRight = true) qO)
     (len : ℕ) (hql : qO ≤ len) :
-    Pr{let b ← realGame5F S e T A}[b = true] = Pr{let b ← realGame5L2 S e anc T A len}[b = true] := by
+    Pr{let b ← realGame5F S e T A}[b = true] = Pr{let b ← realGame5L2 S e anc T A len}[
+        b = true] := by
+  have := Fintype.ofFinite F
   refine EvalDistEq.prEvent_eq ?_ _
   unfold realGame5F realGame5L2
   refine EvalDistEq.bind_right _ fun f => EvalDistEq.bind_right _ fun ω => ?_
@@ -631,7 +643,8 @@ theorem pure_pair_eq {ι : Type} {spec : OracleSpec ι} {α β γ : Type} (a : �
     (h : x = y) : (pure (a, (x, l)) : OracleComp spec _) = pure (a, (y, l)) := by rw [h]
 
 /-- Closes a goal `pure (a, (st, L)) = pure (a, (tr …, L))`. -/
-macro "st5_tac" : tactic => `(tactic| (refine pure_pair_eq _ _ _ _ (st5_ext ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_) <;>
+macro "st5_tac" : tactic =>
+  `(tactic| (refine pure_pair_eq _ _ _ _ (st5_ext ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_) <;>
   simp [tr, close5, flagQ]))
 
 variable [SampleableType F]
@@ -772,7 +785,8 @@ noncomputable def wrapI (cs : Fin n → F) (Y : G) :
       (StateT (St5 n π F G M × List (Secs π F)) (OracleComp (S5 n π F G M)))
   | .inl x => fun s => (fun v => (v, s)) <$> (fwdQ (.inl x) : OracleComp (S5 n π F G M) F)
   | .inr q => fun s => if ancQ anc q then
-      simulateQ (fwdL (spec₂ := G5S n π F G M)) (simulateQ liftL5 ((honest5L S e false cs Y q).run s))
+      simulateQ (fwdL (spec₂ := G5S n π F G M))
+          (simulateQ liftL5 ((honest5L S e false cs Y q).run s))
     else wrapR q s
 
 end wrap
@@ -872,8 +886,10 @@ theorem I3_inl (sh : Fin n → F) (Y : G) (x : D5 n π F G M) (s : St5 n π F G 
 
 omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
   [SampleableType F] in
-theorem sim_fwdQ {α : Type} (I : QueryImpl (S5 n π F G M) (StateT (St5 n π F G M × List (Secs π F)) Id))
-    (t : (S5 n π F G M).Domain) (f : (S5 n π F G M).Range t → α) (s : St5 n π F G M × List (Secs π F)) :
+theorem sim_fwdQ {α : Type}
+    (I : QueryImpl (S5 n π F G M) (StateT (St5 n π F G M × List (Secs π F)) Id))
+    (t : (S5 n π F G M).Domain) (f : (S5 n π F G M).Range t → α)
+        (s : St5 n π F G M × List (Secs π F)) :
     ((simulateQ I (f <$> fwdQ t)).run s : Id _) = (f ((I t).run s).1, ((I t).run s).2) := by
   rw [simulateQ_map]
   unfold fwdQ
@@ -887,14 +903,16 @@ theorem I1_inr (sh : Fin n → F) (Y : G) (q : Q5 n π F G M) (i : Fin n) (hi : 
         ((runH H (simulateQ liftL5 ((honest5L S e false sh Y q).run (canon i s.1, s.2.1))) []).1.1,
           (tr i s.1 (flagQ q (runH H (simulateQ liftL5 ((honest5L S e false sh Y q).run
               (canon i s.1, s.2.1))) []).1.1)
-            (runH H (simulateQ liftL5 ((honest5L S e false sh Y q).run (canon i s.1, s.2.1))) []).1.2.1,
+            (runH H (simulateQ liftL5 ((honest5L S e false sh Y q).run (canon i s.1, s.2.1)))
+                []).1.2.1,
           ((runH H (simulateQ liftL5 ((honest5L S e false sh Y q).run
               (canon i s.1, s.2.1))) []).1.2.2, s.2.2)))
       else
         ((runH H (simulateQ liftL5 ((honest5L S e false sh Y q).run (canon i s.1, s.2.2))) []).1.1,
           (tr i s.1 (flagQ q (runH H (simulateQ liftL5 ((honest5L S e false sh Y q).run
               (canon i s.1, s.2.2))) []).1.1)
-            (runH H (simulateQ liftL5 ((honest5L S e false sh Y q).run (canon i s.1, s.2.2))) []).1.2.1,
+            (runH H (simulateQ liftL5 ((honest5L S e false sh Y q).run (canon i s.1, s.2.2)))
+                []).1.2.1,
           (s.2.1, (runH H (simulateQ liftL5 ((honest5L S e false sh Y q).run
               (canon i s.1, s.2.2))) []).1.2.2))) := by
   change (runH H (simulateQ liftL5 (if ancQ anc q then _ else _)) []).1 = _
@@ -911,9 +929,11 @@ theorem I3_inr (sh : Fin n → F) (Y : G) (q : Q5 n π F G M) (i : Fin n) (hi : 
         (tr i s.1 (flagQ q (runH H (simulateQ liftL5 ((honest5L S e false sh Y q).run
             (canon i s.1, s.2))) []).1.1)
           (runH H (simulateQ liftL5 ((honest5L S e false sh Y q).run (canon i s.1, s.2))) []).1.2.1,
-        (runH H (simulateQ liftL5 ((honest5L S e false sh Y q).run (canon i s.1, s.2))) []).1.2.2)) := by
+        (runH H (simulateQ liftL5 ((honest5L S e false sh Y q).run (canon i s.1, s.2)))
+            []).1.2.2)) := by
   change (runH H (simulateQ liftL5 ((honest5L S e' false sh Y q).run s)) []).1 = _
-  rw [show s = (s.1, s.2) from rfl, local5 S e' e false sh sh Y q i hi he rfl, simulateQ_map, runH_map']
+  rw [show s = (s.1, s.2) from rfl, local5 S e' e false sh sh Y q i hi he rfl, simulateQ_map,
+      runH_map']
 
 theorem wrap_anc (cs sh : Fin n → F) (Y : G) (q : Q5 n π F G M) (i : Fin n) (hi : partQ q = some i)
     (hai : anc i = true) (hcs : cs i = sh i) (sB sG : St5 n π F G M × List (Secs π F)) :
@@ -921,8 +941,10 @@ theorem wrap_anc (cs sh : Fin n → F) (Y : G) (q : Q5 n π F G M) (i : Fin n) (
       (((runH H (simulateQ liftL5 ((honest5L S e false sh Y q).run (canon i sB.1, sB.2))) []).1.1,
         (tr i sB.1 (flagQ q (runH H (simulateQ liftL5 ((honest5L S e false sh Y q).run
             (canon i sB.1, sB.2))) []).1.1)
-          (runH H (simulateQ liftL5 ((honest5L S e false sh Y q).run (canon i sB.1, sB.2))) []).1.2.1,
-        (runH H (simulateQ liftL5 ((honest5L S e false sh Y q).run (canon i sB.1, sB.2))) []).1.2.2)),
+          (runH H (simulateQ liftL5 ((honest5L S e false sh Y q).run (canon i sB.1, sB.2)))
+              []).1.2.1,
+        (runH H (simulateQ liftL5 ((honest5L S e false sh Y q).run (canon i sB.1, sB.2)))
+            []).1.2.2)),
         sG) := by
   have ha : ancQ anc q = true := by simp [ancQ, hi, hai]
   change (simulateQ (I3 S e' H sh Y) (if ancQ anc q then _ else _)).run sG = _
@@ -955,7 +977,8 @@ theorem hstep (sh cs : Fin n → F) (Y : G) (hcs : ∀ i, anc i = true → cs i 
     exact ⟨rfl, hR⟩
   · by_cases ha : ancQ anc q = true
     · obtain ⟨i, hi, hai⟩ := ancQ_some anc ha
-      rw [I1_inr S e anc H sh Y q i hi, ite_eq_left hai, wrap_anc S e anc e' H cs sh Y q i hi hai (hcs i hai),
+      rw [I1_inr S e anc H sh Y q i hi, ite_eq_left hai,
+          wrap_anc S e anc e' H cs sh Y q i hi hai (hcs i hai),
         canon_congr ((hR.ca i hai).symm) hR.offB, hR.l1]
       refine ⟨rfl, ⟨fun j hj => ?_, fun j hj => ?_, ?_, ?_, ?_, ?_, ?_, rfl, hR.l2⟩⟩
       · simp only [comp_tr]; split_ifs; · rfl
@@ -976,7 +999,8 @@ theorem hstep (sh cs : Fin n → F) (Y : G) (hcs : ∀ i, anc i = true → cs i 
           simp [honest5L2, ancQ, partQ, honest5L, honest5, StateT.run]
         have h3 : ((I3 S e' H sh Y (.inr (.setOff Δ δ))).run sG : Id _) =
             ((), (setOff5 sG.1 Δ δ, sG.2)) := by
-          change (runH H (simulateQ liftL5 ((honest5L S e' false sh Y (.setOff Δ δ)).run sG)) []).1 = _
+          change (runH H (simulateQ liftL5 ((honest5L S e' false sh Y (.setOff Δ δ)).run sG))
+              []).1 = _
           simp [honest5L, honest5, StateT.run]
         have hw : (wrapI S e anc cs Y (.inr (.setOff Δ δ))).run sB =
             if sB.1.fix then pure ((), sB) else (fun _ => ((), (setOff5 sB.1 Δ δ, sB.2))) <$>
@@ -1066,7 +1090,9 @@ theorem outH_oa5L2 (A : Forger5 n π F G M) (ω : A.Tape) (sh : Fin n → F) (Y 
           (St5.init, (L1, L2)) : Id _).1.2.2,
         ((simulateQ (I1 S e anc H sh Y) (A.main ω (corrupt e sh) Y (fun i => sh i • S.g))).run
           (St5.init, (L1, L2)) : Id _).2.1,
-        H (qTwo ((simulateQ (I1 S e anc H sh Y) (A.main ω (corrupt e sh) Y (fun i => sh i • S.g))).run
+        H
+            (qTwo
+            ((simulateQ (I1 S e anc H sh Y) (A.main ω (corrupt e sh) Y (fun i => sh i • S.g))).run
           (St5.init, (L1, L2)) : Id _).1.2.1 (Y + ((simulateQ (I1 S e anc H sh Y)
             (A.main ω (corrupt e sh) Y (fun i => sh i • S.g))).run
           (St5.init, (L1, L2)) : Id _).2.1.off.1 • S.g)
@@ -1113,7 +1139,8 @@ end couple
 
 section win
 
-variable [SampleableType F] {m : ℕ} (e' : Fin (c + m) ↪ Fin n) (he' : ∀ j, e' (Fin.castAdd m j) = e j)
+variable [SampleableType F] {m : ℕ} (e' : Fin (c + m) ↪ Fin n)
+    (he' : ∀ j, e' (Fin.castAdd m j) = e j)
   (H : D5 n π F G M → F)
 
 include he' in
@@ -1242,7 +1269,8 @@ theorem honest5L_bound (cs : Fin n → F) (Y : G) (q : Q5 n π F G M)
     ((honest5L S e false cs Y q).run s).IsQueryBoundP (fun t => t.isRight = true) (hcost n) := by
   have hmap : ∀ {α β : Type} (f : α → β) (oa : OracleComp (RS5 n π F G M) α) (K : ℕ),
       oa.IsQueryBoundP (fun t => t.isRight = true) K →
-        (f <$> oa).IsQueryBoundP (fun t => t.isRight = true) (hcost n) → True := fun _ _ _ _ _ => trivial
+        (f <$> oa).IsQueryBoundP (fun t => t.isRight = true) (hcost n) → True := fun _ _ _ _ _ =>
+          trivial
   clear hmap
   have hmap : ∀ {α β : Type} (f : α → β) (oa : OracleComp (RS5 n π F G M) α) (K : ℕ),
       oa.IsQueryBoundP (fun t => t.isRight = true) K → K ≤ hcost n →
@@ -1255,7 +1283,8 @@ theorem honest5L_bound (cs : Fin n → F) (Y : G) (q : Q5 n π F G M)
     change (prep1L S e false i s).IsQueryBoundP _ _
     unfold prep1L
     split_ifs
-    · have hn : ∀ L : List (Secs π F), ∃ v, nextSecs (n := n) (G := G) (M := M) false L = pure v := by
+    · have hn : ∀ L : List (Secs π F), ∃ v, nextSecs (n := n) (G := G) (M := M) false L =
+        pure v := by
         intro L; rcases L with _ | ⟨v, L⟩
         · exact ⟨zeroSecs, rfl⟩
         · exact ⟨v, rfl⟩
@@ -1278,7 +1307,8 @@ theorem honest5L_bound (cs : Fin n → F) (Y : G) (q : Q5 n π F G M)
     · split
       · refine (isQueryBoundP_bind (allM_bound5 _ _ fun l => ?_) fun _ _ =>
           isQueryBoundP_pure _ _ 0).mono ?_
-        · exact hq5_bind_bound _ _ 1 fun _ => (hq5_bind_bound _ _ 0 fun _ => isQueryBoundP_pure _ _ _)
+        · exact hq5_bind_bound _ _ 1 fun _ =>
+          (hq5_bind_bound _ _ 0 fun _ => isQueryBoundP_pure _ _ _)
         · have := othersI_length i; omega
       · exact isQueryBoundP_pure _ _ _
     · exact isQueryBoundP_pure _ _ _
@@ -1300,7 +1330,8 @@ theorem honest5L_bound (cs : Fin n → F) (Y : G) (q : Q5 n π F G M)
       · exact hq5_bind_bound _ _ 0 fun _ => isQueryBoundP_pure _ _ _
       · exact isQueryBoundP_pure _ _ _
     · exact isQueryBoundP_pure _ _ _
-  | setOff Δ δ => exact hmap _ (pure ((), setOff5 s.1 Δ δ)) 0 (isQueryBoundP_pure _ _ _) (by unfold hcost; omega)
+  | setOff Δ δ =>
+    exact hmap _ (pure ((), setOff5 s.1 Δ δ)) 0 (isQueryBoundP_pure _ _ _) (by unfold hcost; omega)
 
 omit [DecidableEq M] in
 /-- The anchors' code, forwarded: its hash queries only. -/
@@ -1378,13 +1409,16 @@ theorem wrap5_bound {c' : ℕ} (e' : Fin c' ↪ Fin n) (len : ℕ) (A : Forger5 
     intro α β f oa P _ K h
     rw [map_eq_bind_pure_comp]
     exact (isQueryBoundP_bind h fun _ _ => isQueryBoundP_pure _ _ 0).mono (by omega)
-  change OracleComp.IsQueryBoundP (Prod.fst <$> _) _ _ ∧ OracleComp.IsQueryBoundP (Prod.fst <$> _) _ _
+  change OracleComp.IsQueryBoundP (Prod.fst <$> _) _ _ ∧
+      OracleComp.IsQueryBoundP (Prod.fst <$> _) _ _
   constructor
   · refine hmap _ _ _ _ ((isQueryBoundP_simulateQ_two (wrapI S e (ancOf e e') cs Y) 1 (hcost n)
-      (fun t => by rcases t with x | q <;> simp) (fun t s => (wrap_step S e (ancOf e e') cs Y t s).1)
+      (fun t => by rcases t with x | q <;> simp)
+          (fun t s => (wrap_step S e (ancOf e e') cs Y t s).1)
       _ qH qO _ (hH _ _ _ _) (hO _ _ _ _)).mono (by rw [Nat.mul_comm (hcost n)]; omega))
   · refine hmap _ _ _ _ ((isQueryBoundP_simulateQ_two (wrapI S e (ancOf e e') cs Y) 0 1
-      (fun t => by rcases t with x | q <;> simp) (fun t s => (wrap_step S e (ancOf e e') cs Y t s).2)
+      (fun t => by rcases t with x | q <;> simp)
+          (fun t s => (wrap_step S e (ancOf e e') cs Y t s).2)
       _ qH qO _ (hH _ _ _ _) (hO _ _ _ _)).mono (by omega))
 
 end bounds
@@ -1434,14 +1468,18 @@ theorem realGame5L_eager {d' : ℕ} (e' : Fin d' ↪ Fin n) (B : Forger5 n π F 
 
 variable {m : ℕ} (e' : Fin (c + m) ↪ Fin n) (he' : ∀ j, e' (Fin.castAdd m j) = e j)
 
+omit [Fintype F] [Fintype G] [Fintype M] in
 include he' in
 /-- **The wrapper wins at least as often**: the forger's success against `e` (threshold
 `c + m + 1`) is at most the wrapper's against `e'` (`c + m` corruptions). -/
-theorem fewer_le (hπ : 0 < π) (A : Forger5 n π F G M) {qH qO : ℕ}
+theorem fewer_le [Finite M] [Finite G] [Finite F] (hπ : 0 < π) (A : Forger5 n π F G M) {qH qO : ℕ}
     (hH : ∀ ω cs Y Ys, (A.main ω cs Y Ys).IsQueryBoundP (fun t => t.isLeft = true) qH)
     (hO : ∀ ω cs Y Ys, (A.main ω cs Y Ys).IsQueryBoundP (fun t => t.isRight = true) qO) :
     Pr{let b ← realGame5F S e (c + m) A}[b = true] ≤
       Pr{let b ← realGame5 S e' (wrap5 S e e' qO A)}[b = true] := by
+  have := Fintype.ofFinite F
+  have := Fintype.ofFinite G
+  have := Fintype.ofFinite M
   rw [realGame5F_L2 S e (ancOf e e') (c + m) hπ A hO qO le_rfl, realGame5L2_eager,
     realGame5_L S e' hπ (wrap5 S e e' qO A) (fun ω cs Y Ys => (wrap5_bound S e e' qO A
       hH hO ω cs Y Ys).2) qO le_rfl, realGame5L_eager]
@@ -1452,6 +1490,7 @@ theorem fewer_le (hπ : 0 < π) (A : Forger5 n π F G M) {qH qO : ℕ}
   exact Frost.Fig5.prEvent_mono5 _ _ _ _ _ _ _ fun f ω L1 L2 H h =>
     win_wrap S e e' he' H A ω _ _ L1 L2 qO h
 
+omit [Fintype G] [Fintype M] in
 include he' in
 /-- **FROST-Interactive (exact Figs. 4–5) is unforgeable under OMDL in the random-oracle model
 with fewer corruptions**: threshold `c + m + 1 ≤ n`, the `c` corrupted participants `e`, a trusted
@@ -1464,7 +1503,8 @@ wrapper `wrap5`, which plays the anchors itself, with `NB = q_O + 1` batches per
 computes all `Lc5 n π q_O + 1` discrete logarithms with at most `Lc5 n π q_O` oracle queries with
 probability at least `ε' (ε' / q - 1/|F|) - (2q)² / |F| - q / |F|`, where
 `ε' = ε - badHop n π q_H' q_O |F|`. -/
-theorem frostFig5_omdl_fewer (hinj : Function.Injective (· • S.g : F → G)) (hπ : 0 < π)
+theorem frostFig5_omdl_fewer [Finite M] [Finite G] (hinj : Function.Injective (· • S.g : F → G))
+    (hπ : 0 < π)
     (A : Forger5 n π F G M) {qH qO : ℕ}
     (hH : ∀ ω cs Y Ys, (A.main ω cs Y Ys).IsQueryBoundP (fun t => t.isLeft = true) qH)
     (hO : ∀ ω cs Y Ys, (A.main ω cs Y Ys).IsQueryBoundP (fun t => t.isRight = true) qO) :
@@ -1477,6 +1517,8 @@ theorem frostFig5_omdl_fewer (hinj : Function.Injective (· • S.g : F → G)) 
       (q5 n π (qH + qO * hcost n) qO : ℝ≥0∞) * (Fintype.card F : ℝ≥0∞)⁻¹ ≤
       Pr{let b ← omdlExp S.g (Lc5 n π qO) (cached (red5 S e' (NB := qO + 1) (wrap5 S e e' qO A)))}[
         b = true] := by
+  have := Fintype.ofFinite G
+  have := Fintype.ofFinite M
   have hB := frostFig5_omdl S e' (wrap5 S e e' qO A)
     (fun ω cs Y Ys => (wrap5_bound S e e' qO A hH hO ω cs Y Ys).1)
     (fun ω cs Y Ys => (wrap5_bound S e e' qO A hH hO ω cs Y Ys).2) hinj hπ

@@ -60,6 +60,8 @@ noncomputable def simPImpl :
     else (liftAux (blockImpl A (simImpl S h hg) (.inr (.inr (.prep σ))))).run st
   | t => liftAux (blockImpl A (simImpl S h hg) t)
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq Ctx]
+  [DecidableEq M] [SampleableType F] in
 theorem liftAux_run {α : Type} (m : StateT (XState d π F G Ctx M) ProbComp α)
     (st : PState d π F G Ctx M) :
     (liftAux m).run st = (do
@@ -100,7 +102,8 @@ theorem simPImpl_inr_inl (q : GQuery d π F G M) :
   rfl
 
 theorem simPImpl_kg :
-    simPImpl S h hg A (.inr (.inr .kg)) = liftAux (blockImpl A (simImpl S h hg) (.inr (.inr .kg))) :=
+    simPImpl S h hg A (.inr (.inr .kg)) =
+        liftAux (blockImpl A (simImpl S h hg) (.inr (.inr .kg))) :=
   rfl
 
 theorem simPImpl_prep_run (σ : A.St) (st : PState d π F G Ctx M) :
@@ -108,10 +111,13 @@ theorem simPImpl_prep_run (σ : A.St) (st : PState d π F G Ctx M) :
       if st.1.1.2.ready then progBlock S h A σ st
       else (liftAux (blockImpl A (simImpl S h hg) (.inr (.inr (.prep σ))))).run st := rfl
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [Field F]
+  [AddCommGroup G] [Module F G] [SampleableType F] in
 theorem liftAux_dominated {α : Type} (m : StateT (XState d π F G Ctx M) ProbComp α)
     (st : PState d π F G Ctx M) (B : PState d π F G Ctx M → Prop)
     (Q : α × XState d π F G Ctx M → Prop) :
     Pr{let z ← (liftAux m).run st}[Q (z.1, z.2.1) ∧ B z.2] ≤ Pr{let z ← m.run st.1}[Q z] := by
+  classical
   rw [liftAux_run]
   simp only [prEvent_norm]
   refine prEvent_mono _ _ _ fun z hz => hz.1
@@ -142,7 +148,7 @@ theorem simPImpl_dominated :
       have key := prepCompP_le_R S h A σ (simPub S st.1.1.2.Yh r cb) (simSec r cb)
         (fun j => rfl) (fun j => rfl) st.1.1.1 (fun z => Q ((z.1.σ, z.1.ok),
           ((z.2, prepUpd h A st.1.1.2 (simSec r cb) (simPub S st.1.1.2.Yh r cb) z.1), st.1.2)))
-      simp only [prEvent_norm, bind_assoc, pure_bind] at key ⊢
+      simp only [prEvent_norm] at key ⊢
       refine le_trans (le_of_eq ?_) key
       congr 1
       refine bind_congr fun Kh => bind_congr fun μ => ?_

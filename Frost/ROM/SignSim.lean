@@ -16,7 +16,8 @@ import Frost.Group.PrimeOrder
   * `cbarImpl`: preprocessing also samples, for each honest tuple, a uniform effective challenge
     `c̄`; round 1 **programs** `H₂(R, Y, m) := c̄ / λₕ` instead of sampling it.
   * `simImpl`, the simulator of Algorithm 4: preprocessing publishes `D = z̄ • g - c̄ • Yₕ` for
-    uniform `z̄, c̄`; round 1 programs `H₂(R, Y, m) := c̄ / λₕ`; round 2 answers `z̄ + e ρₕ`. It never
+    uniform `z̄, c̄`; round 1 programs `H₂(R, Y, m) := c̄ / λₕ`; round 2 answers `z̄ + e ρₕ`. It
+    never
     reads the honest secret share.
 
   **Discrete logarithms.** To compute `R` at round 1 the simulator needs the corrupted
@@ -24,7 +25,7 @@ import Frost.Group.PrimeOrder
   forger during preprocessing. Here, at this stage, they are the discrete logarithms of `Aₗ, Bₗ`
   (`IsGenerator.dlog`); R4 replaces them by extraction.
 
-  Checked claims: none yet (definitions only).
+  Checked claims: none (definitions only).
 -/
 
 open OracleComp OracleSpec

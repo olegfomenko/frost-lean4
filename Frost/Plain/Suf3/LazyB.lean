@@ -107,7 +107,7 @@ noncomputable def coreB (A : PForger n π F G M) (ω : A.Tape) (chal : Fin (2 * 
 
 /-! ### Deterministic evaluation -/
 
-omit [DecidableEq F] in
+omit [DecidableEq F] [DecidableEq M] in
 theorem ptsB_mono (chal : Fin (2 * (n * K) + 1) → G) {st st' : PSt n F G M}
     (h' : ∀ r ∈ st.recs, r ∈ st'.recs) : ptsB chal st ⊆ ptsB chal st' := by
   intro P hP
@@ -116,6 +116,7 @@ theorem ptsB_mono (chal : Fin (2 * (n * K) + 1) → G) {st st' : PSt n F G M}
   obtain ⟨r, hr, rfl⟩ := hP
   exact ⟨r, h' r hr, rfl⟩
 
+omit [DecidableEq F] [DecidableEq M] in
 theorem implCB_step (Kf K' : PD n G M → F) (ro : PD n G M → OracleComp (CSpec n F G M) F)
     (hro : ∀ y T, evalK S.g Kf (ro y) T = (K' y, T)) (chal : Fin (2 * (n * K) + 1) → G) (Y : G)
     (sh : Fin n → F) (t : (PSp n π F G M).Domain) (st : PSt n F G M) (U : Finset G)
@@ -124,6 +125,7 @@ theorem implCB_step (Kf K' : PD n G M → F) (ro : PD n G M → OracleComp (CSpe
       (((implP e (K := K) S.g K' (chalPair chal) (respDB S chal sh) Y t).run st : Id _),
         U ∪ ptsB chal ((implP e (K := K) S.g K' (chalPair chal) (respDB S chal sh) Y
           t).run st : Id _).2) := by
+  classical
   rcases t with y | q
   · change evalK S.g Kf ((liftM (ro y) : StateT (PSt n F G M) (OracleComp (CSpec n F G M)) F
       ).run st) U = ((K' y, st), U ∪ ptsB chal st)
@@ -152,8 +154,8 @@ theorem implCB_step (Kf K' : PD n G M → F) (ro : PD n G M → OracleComp (CSpe
           U ∪ ptsB chal (signP e S.g K' (chalPair chal) (respDB S chal sh) Y i m B st).2)
       simp only [implCB, signP, StateT.run]
       by_cases hc : i ∈ corrSet e
-      · rw [if_pos hc, if_pos hc, evalK_pure, Finset.union_eq_left.mpr hU]
-      rw [if_neg hc, if_neg hc]
+      · rw [ite_eq_left hc, ite_eq_left hc, evalK_pure, Finset.union_eq_left.mpr hU]
+      rw [ite_eq_right hc, ite_eq_right hc]
       cases hf : findPair (chalPair chal) st i B with
       | none =>
         simp only
@@ -161,7 +163,7 @@ theorem implCB_step (Kf K' : PD n G M → F) (ro : PD n G M → OracleComp (CSpe
       | some j =>
         simp only
         by_cases hnz : NZ B
-        · rw [if_pos hnz, if_pos hnz]
+        · rw [ite_eq_left hnz, ite_eq_left hnz]
           have hmap := evalK_mapM_gen S Kf (fun l : Fin n => if (B l).isSome then
               ro (.inl (l, m, B)) else pure 0) (fun l => if (B l).isSome then K' (.inl (l, m, B))
               else 0) (fun _ => ∅) (fun l T => by
@@ -178,8 +180,9 @@ theorem implCB_step (Kf K' : PD n G M → F) (ro : PD n G M → OracleComp (CSpe
             List.toFinset_cons, List.toFinset_nil, insert_empty_eq]
           rw [← Finset.union_assoc, Finset.union_eq_left.mpr (show (List.map (fun r =>
             ptBB chal r.i r.j r.ρ) st.recs).toFinset ⊆ U from hU), Finset.union_singleton]
-        · rw [if_neg hnz, if_neg hnz, evalK_pure, Finset.union_eq_left.mpr hU]
+        · rw [ite_eq_right hnz, ite_eq_right hnz, evalK_pure, Finset.union_eq_left.mpr hU]
 
+omit [DecidableEq M] [DecidableEq F] in
 theorem implCB_run (Kf K' : PD n G M → F) (ro : PD n G M → OracleComp (CSpec n F G M) F)
     (hro : ∀ y T, evalK S.g Kf (ro y) T = (K' y, T)) (chal : Fin (2 * (n * K) + 1) → G) (Y : G)
     (sh : Fin n → F) {α : Type} (oa : OracleComp (PSp n π F G M) α) :
@@ -189,6 +192,7 @@ theorem implCB_run (Kf K' : PD n G M → F) (ro : PD n G M → OracleComp (CSpec
             st : Id _),
           U ∪ ptsB chal ((simulateQ (implP e (K := K) S.g K' (chalPair chal)
             (respDB S chal sh) Y) oa).run st : Id _).2) := by
+  classical
   induction oa using OracleComp.inductionOn with
   | pure a =>
     intro st U hU
@@ -206,10 +210,12 @@ theorem implCB_run (Kf K' : PD n G M → F) (ro : PD n G M → OracleComp (CSpec
       (implP_recs_mono S e K' (chalPair chal) (respDB S chal sh) Y (k st'.1) st'.2))]
     rfl
 
+omit [DecidableEq M] in
 theorem solveCB_eval (Kf : PD n G M → F) (chal : Fin (2 * (n * K) + 1) → G) (sh : Fin n → F)
     (Es : G) (es : F) (r₁ r₂ : Option (Rec n F G M)) (i : Fin n) (j : ℕ) (U : Finset G) :
     evalK S.g Kf (solveCB S chal sh Es es r₁ r₂ i j) U =
       (solvePB S chal sh Es es r₁ r₂ i j, U ∪ compPB chal Es r₁ r₂ i j) := by
+  classical
   unfold solveCB solvePB compPB
   split_ifs with hE
   · rcases r₁ with _ | a <;> rcases r₂ with _ | b
@@ -228,14 +234,15 @@ theorem solveCB_eval (Kf : PD n G M → F) (chal : Fin (2 * (n * K) + 1) → G) 
       rw [Finset.union_singleton]
     · by_cases hρ : a.ρ ≠ b.ρ
       · simp only [compP]
-        rw [if_pos hρ, if_pos hρ, if_pos hρ, evalK_pure, Finset.union_empty]
+        rw [ite_eq_left hρ, ite_eq_left hρ, ite_eq_left hρ, evalK_pure, Finset.union_empty]
       · simp only [compP]
-        rw [if_neg hρ, if_neg hρ, if_neg hρ]
+        rw [ite_eq_right hρ, ite_eq_right hρ, ite_eq_right hρ]
         simp only [evalK_bind, evalK_dl, evalK_pure]
         rw [Finset.union_singleton]
 
 variable [SampleableType F] [Fintype G] [Fintype M]
 
+omit [SampleableType F] [Fintype G] [Fintype M] in
 /-- **The core, evaluated against `H`, is the eager analysis object.** -/
 theorem coreB_eval (A : PForger n π F G M) (ω : A.Tape) (chal : Fin (2 * (n * K) + 1) → G)
     (f : Fin (T + 1) → F) (c' : F) (H : PD n G M → F) :

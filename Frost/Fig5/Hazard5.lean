@@ -29,8 +29,9 @@ def PP (prog : List ((Fin π → KT G) × F)) (c : C1 n π NB F G M) (x : D1 n �
   progPt prog x = true ∧ c x = none
 
 instance (prog : List ((Fin π → KT G) × F)) (c : C1 n π NB F G M) :
-    DecidablePred (PP prog c) := fun x => inferInstanceAs (Decidable (_ ∧ _))
+    DecidablePred (PP prog c) := fun _ => inferInstanceAs (Decidable (_ ∧ _))
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq M] [SampleableType F] in
 theorem q1_pp (prog : List ((Fin π → KT G) × F)) (c : C1 n π NB F G M) (x : D1 n π NB F G M)
     (hx : progPt prog x = false) {β : Type} (k : F → OracleComp (H1 n π NB F G M) β)
     (hk : ∀ v, (k v).IsQueryBoundP (PP prog c) 0) : (q1 x >>= k).IsQueryBoundP (PP prog c) 0 := by
@@ -43,6 +44,7 @@ theorem q1_pp (prog : List ((Fin π → KT G) × F)) (c : C1 n π NB F G M) (x :
   simp only [this, ite_false, not_false_eq_true, true_or, true_and]
   exact hk
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq M] [SampleableType F] in
 theorem progPt_fwd_ne (prog : List ((Fin π → KT G) × F)) (y : D5 n π F G M)
     (hy : ∀ K, y ≠ qThree K) : progPt (NB := NB) prog (fwd y) = false := by
   rcases y with a | b | K | c | f
@@ -52,10 +54,12 @@ theorem progPt_fwd_ne (prog : List ((Fin π → KT G) × F)) (y : D5 n π F G M)
   · rfl
   · rfl
 
+omit [DecidableEq F] [DecidableEq M] [Field F] [AddCommGroup G] [Module F G] [SampleableType F] in
 theorem valM_pp (prog : List ((Fin π → KT G) × F)) (c : C1 n π NB F G M) (x : D5 n π F G M)
     {β : Type} (k : F → OracleComp (H1 n π NB F G M) β)
     (hk : ∀ v, (k v).IsQueryBoundP (PP prog c) 0) :
     (valM (NB := NB) prog x >>= k).IsQueryBoundP (PP prog c) 0 := by
+  classical
   rw [valM_progv]
   rcases hpx : progv prog x with _ | v
   · refine q1_pp prog c _ ?_ k hk
@@ -68,19 +72,24 @@ theorem valM_pp (prog : List ((Fin π → KT G) × F)) (c : C1 n π NB F G M) (x
     · rfl
   · simpa using hk v
 
+omit [DecidableEq F] [DecidableEq M] [Field F] [AddCommGroup G] [Module F G] [SampleableType F] in
 theorem secQ_pp (prog : List ((Fin π → KT G) × F)) (c : C1 n π NB F G M) (i : Fin n)
-    (t : Fin NB × (Fin n → F) × Fin π) {β : Type} (k : F × F × F × F → OracleComp (H1 n π NB F G M) β)
+    (t : Fin NB × (Fin n → F) × Fin π) {β : Type}
+        (k : F × F × F × F → OracleComp (H1 n π NB F G M) β)
     (hk : ∀ v, (k v).IsQueryBoundP (PP prog c) 0) :
     (secQ i t >>= k).IsQueryBoundP (PP prog c) 0 := by
+  classical
   unfold secQ
   simp only [bind_assoc, pure_bind]
   exact q1_pp prog c _ rfl _ fun _ => q1_pp prog c _ rfl _ fun _ =>
     q1_pp prog c _ rfl _ fun _ => q1_pp prog c _ rfl _ fun _ => hk _
 
+omit [DecidableEq F] [DecidableEq M] [Field F] [AddCommGroup G] [Module F G] [SampleableType F] in
 theorem secM_pp (prog : List ((Fin π → KT G) × F)) (c : C1 n π NB F G M) (i : Fin n) (b : Fin NB)
     (Ks : Fin n → F) {β : Type} (k : List (Sec F) → OracleComp (H1 n π NB F G M) β)
     (hk : ∀ v, (k v).IsQueryBoundP (PP prog c) 0) :
     (secM i b Ks >>= k).IsQueryBoundP (PP prog c) 0 := by
+  classical
   unfold secM
   suffices hL : ∀ (L : List (Fin π)) (k : List (Sec F) → OracleComp (H1 n π NB F G M) β),
       (∀ v, (k v).IsQueryBoundP (PP prog c) 0) →
@@ -105,8 +114,10 @@ theorem secM_pp (prog : List ((Fin π → KT G) × F)) (c : C1 n π NB F G M) (i
 
 variable (sh : Fin n → F) (Y : G)
 
+omit [DecidableEq M] [SampleableType F] in
 theorem game1_pp (t : (S5 n π F G M).Domain) (st : St1 n π NB F G M) (c : C1 n π NB F G M) :
     ((game1 S e (NB := NB) sh Y t).run st).IsQueryBoundP (PP st.prog c) 0 := by
+  classical
   rcases t with x | q
   · change (valM st.prog x >>= fun v => pure (v, st)).IsQueryBoundP _ _
     exact valM_pp st.prog c x _ fun _ => isQueryBoundP_pure _ _ _
@@ -185,10 +196,11 @@ theorem implG1_frozen (t : (SF5 n π F G M).Domain) (s : St1 n π NB F G M × C1
 
 /-! ## A uniform batch hits a fixed set rarely -/
 
-omit [DecidableEq G] [DecidableEq M] [DecidableEq F] in
-theorem first_coord_unif [Fintype F] (hπ : 0 < π) (P : F → Prop) :
+omit [DecidableEq G] [DecidableEq M] [DecidableEq F] [Field F] in
+theorem first_coord_unif [Finite F] (hπ : 0 < π) (P : F → Prop) :
     Pr{let v ← ($ᵗ (Fin π → Sec F) : ProbComp _)}[P (v ⟨0, hπ⟩).1.1] =
       Pr{let d ← ($ᵗ F : ProbComp F)}[P d] := by
+  have := Fintype.ofFinite F
   obtain ⟨π', rfl⟩ : ∃ π', π = π' + 1 := ⟨π - 1, by omega⟩
   have e1 := Frost.Plain.PedPoP.unif_cons (F := Sec F) π'
     (fun v => (pure (P (v ⟨0, hπ⟩).1.1) : ProbComp Prop))
@@ -215,11 +227,13 @@ theorem first_coord_unif [Fintype F] (hπ : 0 < π) (P : F → Prop) :
   simp only [map_eq_bind_pure_comp, Function.comp_def, bind_assoc, pure_bind] at this ⊢
   exact this
 
+omit [DecidableEq F] [DecidableEq G] in
 /-- **A uniform batch lands in a set of batches with probability at most its size over `|F|`.** -/
 theorem batch_hit [Fintype F] (hinj : Function.Injective (· • S.g : F → G)) (hπ : 0 < π)
     (T : Set (Fin π → KT G)) :
     Pr{let v ← ($ᵗ (Fin π → Sec F) : ProbComp _)}[batch5 S v ∈ T] ≤
       (T.encard : ℝ≥0∞) / Fintype.card F := by
+  classical
   classical
   set T' : Set F := {d | ∃ K ∈ T, (K ⟨0, hπ⟩).1.1 = d • S.g} with hT'
   have hmono : Pr{let v ← ($ᵗ (Fin π → Sec F) : ProbComp _)}[batch5 S v ∈ T] ≤
@@ -252,8 +266,10 @@ def keysT (s : St1 n π NB F G M × C1 n π NB F G M) : Set (Fin π → KT G) :=
 noncomputable def sizeG (s : St1 n π NB F G M × C1 n π NB F G M) : ℕ∞ :=
   Frost.ROM.csize s.2 + s.1.prog.length
 
-omit [SampleableType F] in
+omit [SampleableType F] [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq M]
+  [DecidableEq G] in
 theorem keysT_encard (s : St1 n π NB F G M × C1 n π NB F G M) : (keysT s).encard ≤ sizeG s := by
+  classical
   classical
   unfold keysT sizeG
   refine (Set.encard_union_le _ _).trans (add_le_add ?_ ?_)
@@ -276,21 +292,26 @@ def isQ3 : D1 n π NB F G M → Bool
   | .inl (.inl (.inr (.inr (.inl _)))) => true
   | _ => false
 
+omit [DecidableEq F] [DecidableEq M] [SampleableType F] in
 theorem p5of_q3 (st : St1 n π NB F G M) (i : Fin n) (p : Pend1 n π NB F) (Ks : Fin n → F)
     (v : Fin π → Sec F) (c : C1 n π NB F G M) :
     (simulateQ (tau st.prog) (p5of S st i p Ks v)).IsQueryBoundP
       (fun y => isQ3 y = true ∧ c y = none) 0 := by
+  classical
   simp only [p5of, simulateQ_bind, simulateQ_tau_hq5, simulateQ_pure]
   refine q1_nb _ c _ (by simp [isQ3, fwd, qPhi]) _ fun _ => ?_
   exact q1_nb _ c _ (by simp [isQ3, fwd, qFour]) _ fun _ => isQueryBoundP_pure _ _ _
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq M] [SampleableType F] in
 theorem progPt_fwd_q3 (prog : List ((Fin π → KT G) × F)) (K : Fin π → KT G) :
     progPt (n := n) (NB := NB) (M := M) prog (fwd (qThree K)) = (progOf prog K).isSome := rfl
 
+omit [DecidableEq M] [DecidableEq F] [Field F] [AddCommGroup G] [Module F G] [SampleableType F] in
 theorem progPt_eq (prog : List ((Fin π → KT G) × F)) (x : D1 n π NB F G M)
     (h : progPt prog x = true) : ∃ K, x = fwd (qThree K) ∧ K ∈ prog.map Prod.fst := by
+  classical
   rcases x with ((a | b | K | c | f) | aux) | de
-  all_goals simp [progPt] at h
+  all_goals simp only [progPt, Bool.false_eq_true] at h
   exact ⟨K, rfl, (progOf_isSome prog K).mp h⟩
 
 /-- **The hazard of round 2.** -/
@@ -312,7 +333,7 @@ theorem prep2_hazard [Fintype F] (hinj : Function.Injective (· • S.g : F → 
       (fun v => batch5 S v ∈ keysT s) fun v _ => ?_) (le_of_eq (by rw [bind_pure]))
     by_cases hv : batch5 S v ∈ keysT s
     · rw [prEvent_pure]
-      simp only [hv, if_true]
+      simp only [hv, ite_true]
       exact prEvent_le_one _
     · refine le_of_eq_of_le (prEvent_eq_zero_of_forall_mem_support _ _ fun z hz hbz => hv ?_)
         bot_le
@@ -368,6 +389,7 @@ theorem prep2_hazard [Fintype F] (hinj : Function.Injective (· • S.g : F → 
 
 /-! ## Shapes of the steps -/
 
+omit [DecidableEq M] [SampleableType F] in
 /-- Each step keeps `prog` and `nxt`, except that round 1 may advance one `nxt` and round 2 may
 program one batch. -/
 theorem game1_shape (t : (S5 n π F G M).Domain) (st : St1 n π NB F G M) :
@@ -458,7 +480,8 @@ theorem nobad_step (t : (SF5 n π F G M).Domain) (ht : ∀ i Ks, t ≠ .inl (.in
     rcases t with t | mR
     · obtain ⟨w, hw, hz2⟩ := run1_mem (game1 S e (NB := NB) sh Y t).run s z hz
       rw [hz2]
-      rcases (game1_shape S e sh Y t s.1 w.1 (mem_support_run_fst _ _ _ w hw)).1 with h | ⟨⟨i, Ks, rfl⟩, -⟩
+      rcases (game1_shape S e sh Y t s.1 w.1 (mem_support_run_fst _ _ _ w hw)).1 with h |
+          ⟨⟨i, Ks, rfl⟩, -⟩
       · exact h
       · exact absurd rfl (ht i Ks)
     · obtain ⟨w, hw, hz2⟩ := run1_mem (fun st => (fun c => (c, st)) <$>
@@ -480,6 +503,7 @@ theorem nobad_step (t : (SF5 n π F G M).Domain) (ht : ∀ i Ks, t ≠ .inl (.in
   · rw [hprog] at hnd
     exact hb (Or.inr hnd)
 
+omit [Field F] [AddCommGroup G] [Module F G] in
 theorem ro1_csize_le {α : Type} (p : OracleComp (H1 n π NB F G M) α) (q : ℕ)
     (hq : p.IsQueryBoundP (fun _ => True) q) (c : C1 n π NB F G M) :
     ∀ z ∈ support ((simulateQ (H1 n π NB F G M).randomOracle p).run c),
@@ -556,12 +580,12 @@ theorem isQueryBoundP_false {ι : Type} {spec : OracleSpec ι} {α : Type} (oa :
     oa.IsQueryBoundP (fun _ => ¬ True) 0 := by
   induction oa using OracleComp.inductionOn with
   | pure a => exact isQueryBoundP_pure _ _ _
-  | query_bind t k ih =>
+  | query_bind t k _ =>
     rw [isQueryBoundP_query_bind_iff]
     refine ⟨Or.inl (by simp), fun u => ?_⟩
-    simpa using ih u
+    simp
 
-omit [SampleableType F] in
+omit [SampleableType F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq M] in
 theorem badG_init : ¬ badG ((St1.init, ∅) : St1 n π NB F G M × C1 n π NB F G M) := by
   rintro (⟨x, -, hx⟩ | hnd)
   · simp at hx
@@ -591,10 +615,11 @@ theorem hazG1 [Fintype F] (hinj : Function.Injective (· • S.g : F → G)) (h�
 
 /-! ## The fill -/
 
-omit [DecidableEq G] [DecidableEq M] [DecidableEq F] in
-theorem coord_unif [Fintype F] (i : Fin n) (P : (Fin π → Sec F) → Prop) :
+omit [DecidableEq G] [DecidableEq M] [DecidableEq F] [Field F] in
+theorem coord_unif [Finite F] (i : Fin n) (P : (Fin π → Sec F) → Prop) :
     Pr{let g ← ($ᵗ (Fin n → Fin π → Sec F) : ProbComp _)}[P (g i)] =
       Pr{let x ← ($ᵗ (Fin π → Sec F) : ProbComp _)}[P x] := by
+  have := Fintype.ofFinite F
   have e1 := (unif_update (X := Fin π → Sec F) i (fun g => (pure (P (g i)) : ProbComp Prop))).symm
   have e2 : (($ᵗ (Fin n → Fin π → Sec F) : ProbComp _) >>= fun g =>
       ($ᵗ (Fin π → Sec F) : ProbComp _) >>= fun x =>
@@ -606,16 +631,18 @@ theorem coord_unif [Fintype F] (i : Fin n) (P : (Fin π → Sec F) → Prop) :
   simp only [map_eq_bind_pure_comp, Function.comp_def, bind_assoc, pure_bind] at this ⊢
   exact this
 
+omit [DecidableEq F] [DecidableEq G] in
 theorem pair_coll [Fintype F] (hinj : Function.Injective (· • S.g : F → G)) (hπ : 0 < π)
     (i j : Fin n) (hij : i ≠ j) :
     Pr{let g ← ($ᵗ (Fin n → Fin π → Sec F) : ProbComp _)}[batch5 S (g i) = batch5 S (g j)] ≤
       1 / Fintype.card F := by
+  classical
   have e1 := (unif_update (X := Fin π → Sec F) i
     (fun g => (pure (batch5 S (g i) = batch5 S (g j)) : ProbComp Prop))).symm
   have e2 := e1.prEvent_eq (fun b => b)
   simp only [map_eq_bind_pure_comp, Function.comp_def, bind_assoc, pure_bind,
     Function.update_self, Function.update_of_ne hij.symm] at e2
-  simp only [map_eq_bind_pure_comp, Function.comp_def, bind_assoc, pure_bind]
+  simp only [map_eq_bind_pure_comp, Function.comp_def]
   rw [e2]
   have h := prEvent_bind_le_of_forall_le_of_support (m := ProbComp)
     ($ᵗ (Fin n → Fin π → Sec F) : ProbComp _) (fun g => ($ᵗ (Fin π → Sec F) : ProbComp _) >>=
@@ -625,15 +652,16 @@ theorem pair_coll [Fintype F] (hinj : Function.Injective (· • S.g : F → G))
       rw [Set.encard_singleton] at this
       refine le_trans (le_of_eq ?_) (this.trans (le_of_eq (by norm_num)))
       simp only [Set.mem_singleton_iff, map_eq_bind_pure_comp, Function.comp_def, bind_assoc,
-        pure_bind, id_map]
+        pure_bind]
   refine le_trans (le_of_eq ?_) h
-  simp only [map_eq_bind_pure_comp, Function.comp_def, bind_assoc, pure_bind, id_map]
+  simp only [map_eq_bind_pure_comp, Function.comp_def, bind_assoc, pure_bind]
 
 omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
   [SampleableType F] in
-theorem filterMap_dup {α β : Type} [DecidableEq α] (f : α → Option β) :
+theorem filterMap_dup {α β : Type} (f : α → Option β) :
     ∀ L : List α, L.Nodup → ¬ (L.filterMap f).Nodup →
       ∃ a ∈ L, ∃ b ∈ L, a ≠ b ∧ (f a).isSome ∧ f a = f b := by
+  classical
   intro L
   induction L with
   | nil => intro _ h; exact absurd List.nodup_nil h
@@ -652,10 +680,11 @@ theorem filterMap_dup {α β : Type} [DecidableEq α] (f : α → Option β) :
       · obtain ⟨a, ha, b, hb, hab, h1, h2⟩ := ih hnd.2 fun h => hdup ⟨hy, h⟩
         exact ⟨a, List.mem_cons_of_mem _ ha, b, List.mem_cons_of_mem _ hb, hab, h1, h2⟩
 
-omit [SampleableType F] in
+omit [SampleableType F] [DecidableEq F] [DecidableEq G] [DecidableEq M] in
 theorem pendKeys_toSt5 (s : St1 n π NB F G M × C1 n π NB F G M) (g : Fin n → Fin π → Sec F) :
     (pendPts S (toSt5 s.1 s.2 g)).map Prod.fst = (List.finRange n).filterMap fun i =>
       (s.1.pend i).bind fun p => if p.Φ = none then some (batch5 S (g i)) else none := by
+  classical
   rw [pendPts_eq, List.map_filterMap]
   congr 1
   funext i
@@ -664,11 +693,13 @@ theorem pendKeys_toSt5 (s : St1 n π NB F G M × C1 n π NB F G M) (g : Fin n �
   · rfl
   · by_cases hΦ : p.Φ = none <;> simp [hΦ]
 
+omit [DecidableEq F] [DecidableEq M] in
 /-- **The bad event of the fill.** -/
 theorem fill_bad [Fintype F] (hinj : Function.Injective (· • S.g : F → G)) (hπ : 0 < π)
     (s : St1 n π NB F G M × C1 n π NB F G M) (hb : ¬ badG s) (hn : ∀ i, s.1.nxt i < NB) :
     Pr{let g ← ($ᵗ (Fin n → Fin π → Sec F) : ProbComp _)}[bad2 S NB (h12 s g)] ≤
       n * ((sizeG s : ℝ≥0∞) / Fintype.card F) + ((n * n : ℕ) : ℝ≥0∞) * (1 / Fintype.card F) := by
+  classical
   classical
   have hnd0 : (s.1.prog.map Prod.fst).Nodup := by by_contra h; exact hb (Or.inr h)
   have himp : ∀ g : Fin n → Fin π → Sec F, bad2 S NB (h12 s g) →
@@ -711,7 +742,8 @@ theorem fill_bad [Fintype F] (hinj : Function.Injective (· • S.g : F → G)) 
         rcases hpa : s.1.pend a with _ | pa
         · simp [hpa] at hfa
         · rcases hpb : s.1.pend b with _ | pb
-          · simp [hpa, hpb] at hfab hfa
+          · simp only [hpa, Option.bind_some, hpb, Option.bind_none, ite_eq_right_iff, reduceCtorEq,
+              imp_false, Option.isSome_ite] at hfab hfa
             exact absurd hfab (by simp [hfa])
           · simp only [hpa, hpb, Option.bind_some] at hfab hfa
             by_cases ha' : pa.Φ = none
@@ -768,7 +800,8 @@ theorem emb_bound (P : (S5 n π F G M).Domain → Prop) [DecidablePred P]
     intro q hq
     rw [isQueryBoundP_query_bind_iff] at hq
     rw [simulateQ_bind, simulateQ_spec_query]
-    change (liftM (OracleSpec.query (spec := SF5 n π F G M) (.inl t)) >>= _ : OracleComp _ _).IsQueryBoundP _ _
+    change (liftM (OracleSpec.query (spec := SF5 n π F G M) (.inl t)) >>=
+        _ : OracleComp _ _).IsQueryBoundP _ _
     rw [isQueryBoundP_query_bind_iff]
     simp only [hPP]
     exact ⟨hq.1, fun u => ih u _ (hq.2 u)⟩
@@ -777,7 +810,8 @@ omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [De
   [SampleableType F] in
 theorem bound_add {α : Type} (oa : OracleComp (S5 n π F G M) α) :
     ∀ a b, oa.IsQueryBoundP (fun t => t.isLeft = true) a →
-      oa.IsQueryBoundP (fun t => t.isRight = true) b → oa.IsQueryBoundP (fun _ => True) (a + b) := by
+      oa.IsQueryBoundP (fun t => t.isRight = true) b →
+          oa.IsQueryBoundP (fun _ => True) (a + b) := by
   induction oa using OracleComp.inductionOn with
   | pure x => intro _ _ _ _; exact isQueryBoundP_pure _ _ _
   | query_bind t k ih =>
@@ -799,6 +833,7 @@ variable (A : Forger5 n π F G M) {qH qO : ℕ}
   (hH : ∀ ω cs Y Ys, (A.main ω cs Y Ys).IsQueryBoundP (fun t => t.isLeft = true) qH)
   (hO : ∀ ω cs Y Ys, (A.main ω cs Y Ys).IsQueryBoundP (fun t => t.isRight = true) qO)
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq M] [SampleableType F] in
 include hH hO in
 theorem oaF_bound_all (ω : A.Tape) :
     (oaF S e A ω sh Y).IsQueryBoundP (fun _ => True) (qH + qO + 1) := by
@@ -809,6 +844,7 @@ theorem oaF_bound_all (ω : A.Tape) :
     (.inr (r.1, r.2.1))) : OracleComp _ F).IsQueryBoundP (fun _ => True) 1 by simp) fun _ _ =>
       isQueryBoundP_pure _ _ 0).mono (by simp)
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq M] [SampleableType F] in
 include hO in
 theorem oaF_bound_req (ω : A.Tape) :
     (oaF S e A ω sh Y).IsQueryBoundP (fun t => isReq t = true) qO := by
@@ -824,7 +860,8 @@ theorem oaF_bound_req (ω : A.Tape) :
 omit [SampleableType F] in
 theorem sum_update_succ (f : Fin n → ℕ) (i : Fin n) :
     (∑ j, ((Function.update f i (f i + 1) j : ℕ) : ℕ∞)) = (∑ j, (f j : ℕ∞)) + 1 := by
-  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i), ← Finset.add_sum_erase _ _ (Finset.mem_univ i)]
+  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i),
+      ← Finset.add_sum_erase _ _ (Finset.mem_univ i)]
   rw [Function.update_self]
   have : ∑ x ∈ Finset.univ.erase i, ((Function.update f i (f i + 1) x : ℕ) : ℕ∞) =
       ∑ x ∈ Finset.univ.erase i, (f x : ℕ∞) :=
@@ -921,6 +958,6 @@ theorem bad_inner [Fintype F] (hinj : Function.Injective (· • S.g : F → G))
     · unfold badHop
       exact add_le_add (hazG1 S e sh Y hinj hπ _ N hNb) le_rfl
   refine le_trans (le_of_eq ?_) key
-  simp only [map_eq_bind_pure_comp, Function.comp_def, bind_assoc, pure_bind]
+  simp only [map_eq_bind_pure_comp, Function.comp_def, bind_assoc]
 
 end Frost.Fig5

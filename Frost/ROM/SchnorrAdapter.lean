@@ -36,6 +36,7 @@ def expX (body : G → OracleComp (XSpec (D × G) F) (D × (G × F))) :
   let c ← xq (R := F) (out.1, out.2.1)
   pure (decide (out.2.2 • g = out.2.1 + c • (x • g)))
 
+omit [DecidableEq F] [DecidableEq D] in
 theorem simulateQ_signing_embedX {α : Type} (pk : G) (sk : F)
     (oa : OracleComp (XSpec (D × G) F) α) :
     simulateQ ((XSpec (D × G) F).passthrough +
@@ -54,17 +55,21 @@ theorem simulateQ_signing_embedX {α : Type} (pk : G) (sk : F)
   apply WriterT.ext
   rw [writerT_run_simulateQ_liftTarget, simulateQ_id', WriterT.run_monadLift']
 
+omit [DecidableEq F] [DecidableEq D] in
 theorem unforgeableExperiment_advX (body : G → OracleComp (XSpec (D × G) F) (D × (G × F))) :
     SignatureAlg.unforgeableExperiment (advX g body) = expX g body := by
+  classical
   simp only [SignatureAlg.unforgeableExperiment, SignatureAlg.runWithSigningOracle_def, advX,
     simulateQ_signing_embedX]
   simp only [Schnorr.signature, FiatShamir, Schnorr.sigma, DiffieHellman.dlogGenerable, expX, xq]
   simp
   rfl
 
+omit [DecidableEq F] in
 theorem advantage_advX (body : G → OracleComp (XSpec (D × G) F) (D × (G × F))) :
     SignatureAlg.unforgeableAdvantage (FiatShamir.runtime (Commit := G) (Chal := F) D)
       (advX g body) = Pr{let z ← runX (expX g body) ∅}[z.1 = true] := by
+  classical
   unfold SignatureAlg.unforgeableAdvantage
   rw [unforgeableExperiment_advX, FiatShamir.runtime_eq_runtimeWithCache_empty,
     FiatShamir.runtimeWithCache_evalDist, ← prEvent_eq_evalDist_singleton, StateT.run'_eq,
@@ -72,6 +77,7 @@ theorem advantage_advX (body : G → OracleComp (XSpec (D × G) F) (D × (G × F
   unfold runX
   congr!
 
+omit [DecidableEq F] [DecidableEq D] in
 /-- With no signing query, `advX` makes at most `qH` hash queries when `body` does. -/
 theorem advX_queryBound (body : G → OracleComp (XSpec (D × G) F) (D × (G × F))) {qH : ℕ}
     (hb : ∀ pk, (body pk).IsQueryBoundP (fun t => t.isRight) qH) (pk : G) :

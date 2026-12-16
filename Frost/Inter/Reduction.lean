@@ -124,7 +124,7 @@ theorem honB_eq (xs : Fin (2 * (n * K) + 1) → F) (τ κ : Fin n → Fin K → 
     unfold tsec
     split_ifs <;> rfl
 
-omit [DecidableEq M] in
+omit [DecidableEq M] [DecidableEq G] [DecidableEq F] in
 theorem ptI_eq (xs : Fin (2 * (n * K) + 1) → F) (σ : Fin d → F) (τ : Fin n → Fin K → F × F)
     (i : Fin n) (j : ℕ) (B : CLI n G) (ρ c : F) :
     ptI S e (fun i => xs i • S.g) σ i j B ρ c =
@@ -136,16 +136,17 @@ theorem ptI_eq (xs : Fin (2 * (n * K) + 1) → F) (σ : Fin d → F) (τ : Fin n
   · rw [chalPair_lt S xs i hj]
     simp only [add_zero, add_smul, smul_smul, nsI, nsOf]
     congr 2
-    all_goals ring
+    all_goals ring_nf
   · unfold chalPair
-    rw [dif_neg hj]
-    simp only [add_zero, smul_zero, zero_add, zero_mul, add_smul, smul_smul, zero_smul]
+    rw [dite_eq_right hj]
+    simp only [add_zero, smul_zero, zero_add, zero_mul, smul_smul]
     congr 1; ring
 
-omit [DecidableEq M] in
+omit [DecidableEq M] [DecidableEq G] [DecidableEq F] in
 theorem respDI_eq (hinj : Function.Injective (· • S.g : F → G)) (xs : Fin (2 * (n * K) + 1) → F)
     (σ : Fin d → F) (τ : Fin n → Fin K → F × F) :
     respDI S e (fun i => xs i • S.g) σ = respRI S (nsI xs τ) (shareF S e (xs 0) σ) := by
+  classical
   funext i j B ρ c δ
   unfold respDI
   rw [ptI_eq S e xs σ τ, dlogOf_smul hinj]
@@ -153,6 +154,7 @@ theorem respDI_eq (hinj : Function.Injective (· • S.g : F → G)) (xs : Fin (
 
 variable [SampleableType F] [Fintype G] [Fintype M]
 
+omit [DecidableEq M] [SampleableType F] [Fintype G] [Fintype M] in
 /-- **The reduction's game is the real game** with the dealer's polynomial through `(0, xs 0)`
 and `(pt (e j), σ j)` and secrets `nsI xs τ`. -/
 theorem runPI_eq (hinj : Function.Injective (· • S.g : F → G)) (A : IForger n π F G M)
@@ -173,11 +175,15 @@ noncomputable def oaRI (A : IForger n π F G M) (ω : A.Tape) (xs : Fin (2 * (n 
     (σ : Fin d → F) (τ κ : Fin n → Fin K → F × F) : OracleComp (IH n π F G M) (IRes n F G M) :=
   oaI S e A ω (shareF S e (xs 0) σ) (xs 0 • S.g) (nsI xs τ) κ
 
-theorem outH_oaRI (hinj : Function.Injective (· • S.g : F → G)) (A : IForger n π F G M)
+omit [Fintype G] [Fintype M] [SampleableType F] in
+theorem outH_oaRI [Finite M] [Finite G] (hinj : Function.Injective (· • S.g : F → G))
+    (A : IForger n π F G M)
     (ω : A.Tape) (H : IDom n π F G M → F) (xs : Fin (2 * (n * K) + 1) → F) (σ : Fin d → F)
     (τ κ : Fin n → Fin K → F × F) :
     outH H (oaRI S e A ω xs σ τ κ) = resPI S H (xs 0 • S.g)
       (runPI S e A ω H (fun i => xs i • S.g) σ τ κ) := by
+  have := Fintype.ofFinite G
+  have := Fintype.ofFinite M
   unfold oaRI; rw [oaI_out, runPI_eq S e hinj]
 
 end Frost.Inter

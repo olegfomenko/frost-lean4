@@ -18,7 +18,15 @@ open OracleComp OracleSpec
 namespace Frost.Inter.PedPoP
 
 open Frost.DKG Frost.Plain Frost.ROM Frost.Inter
-open Frost.Plain.PedPoP (shF runSeed_pure KD kgPt kgOk corrL hShares FeldOk keyPP shareOf dummyMsg hbOf hpt ptsC commitB rB seedStep seedDet runSeed runSeed_query_bind runSeed_bind seedStep_of_some seedStep_of_cons runH_fst_log outH_query_bind seed_eager seedRO₀_det seedRO_lift_det seedStep_cache_mono seedStep_cache_self runSeed_cache_mono LogInv logInv_seedStep logInv_runSeed seedStep_log_length runSeed_log_length length_of_mem_support_reps reps_map_evalDistEq bind_const_evalDistEq prEvent_bind_le_add bind_const_evalDistEq' unif_update_evalDistEq cacheP mask merge_cacheP_pt program_evalDistEq cov_bijective pair_cov sum_split commitB_zero allM_bound corrL_length bound_false mapM_bound sum_ite_corr commitB_eq)
+open Frost.Plain.PedPoP
+    (shF runSeed_pure KD kgPt kgOk corrL hShares FeldOk keyPP shareOf dummyMsg hbOf hpt ptsC commitB
+    rB seedStep seedDet runSeed runSeed_query_bind runSeed_bind seedStep_of_some seedStep_of_cons
+    runH_fst_log outH_query_bind seed_eager seedRO₀_det seedRO_lift_det seedStep_cache_mono
+    seedStep_cache_self runSeed_cache_mono LogInv logInv_seedStep logInv_runSeed seedStep_log_length
+    runSeed_log_length length_of_mem_support_reps reps_map_evalDistEq bind_const_evalDistEq
+    prEvent_bind_le_add bind_const_evalDistEq' unif_update_evalDistEq cacheP mask merge_cacheP_pt
+    program_evalDistEq cov_bijective pair_cov sum_split commitB_zero allM_bound corrL_length
+    bound_false mapM_bound sum_ite_corr commitB_eq)
 
 variable {F G M Ctx : Type} [Field F] [AddCommGroup G] [Module F G] {n d π K : ℕ} {α : Type}
 
@@ -38,7 +46,7 @@ section subst
 
 variable [DecidableEq F] [DecidableEq G] [DecidableEq M]
 
-omit [DecidableEq F] [DecidableEq G] [DecidableEq M] in
+omit [DecidableEq F] [DecidableEq G] [DecidableEq M] [Field F] [AddCommGroup G] [Module F G] in
 /-- Substituting the signing hashes leaves only the KeyGen proof queries. -/
 theorem subP_bound (Hp : IDom n π F G M → F) (oa : OracleComp (QH n π F G M) α) :
     ∀ n, oa.IsQueryBoundP (fun t => t.isLeft = true) n →
@@ -57,7 +65,7 @@ theorem subP_bound (Hp : IDom n π F G M → F) (oa : OracleComp (QH n π F G M)
       rw [subP_query_inr]
       exact ih _ _ (hn.2 _)
 
-omit [DecidableEq F] [DecidableEq G] [DecidableEq M] in
+omit [DecidableEq F] [DecidableEq G] [DecidableEq M] [Field F] [AddCommGroup G] [Module F G] in
 theorem liftP_bound (oa : OracleComp (IH n π F G M) α) :
     (liftP (F := F) oa).IsQueryBoundP (fun t : QD n π F G M => t.isLeft = true) 0 := by
   induction oa using OracleComp.inductionOn with
@@ -71,6 +79,7 @@ theorem liftP_bound (oa : OracleComp (IH n π F G M) α) :
 
 variable (S : Setup n F G Ctx) (e : Fin d ↪ Fin n)
 
+omit [DecidableEq F] [DecidableEq M] in
 theorem kgVerify_bound (bc : Fin n → Round1Msg (d + 1) F G) :
     (kgVerify S e (M := M) bc).IsQueryBoundP (fun t : QD n π F G M => t.isLeft = true) d := by
   unfold kgVerify
@@ -79,6 +88,7 @@ theorem kgVerify_bound (bc : Fin n → Round1Msg (d + 1) F G) :
   rw [isQueryBoundP_query_bind_iff]
   simp
 
+omit [DecidableEq F] [DecidableEq M] in
 theorem kgVerify_boundR (bc : Fin n → Round1Msg (d + 1) F G) :
     (kgVerify S e (M := M) bc).IsQueryBoundP (fun t : QD n π F G M => t.isRight = true) 0 := by
   unfold kgVerify
@@ -98,21 +108,26 @@ theorem kgVerify_boundR (bc : Fin n → Round1Msg (d + 1) F G) :
 
 variable {S e}
 
+omit [DecidableEq F] [DecidableEq M] in
 theorem kgComp_boundL {A : PPForger n d π F G M} {q₁ q₂ qM qS : ℕ}
     (hA : PPBounded A q₁ q₂ qM qS) (ω : A.Tape) (hb : Fin n → Round1Msg (d + 1) F G) :
     (kgComp S e A ω hb).IsQueryBoundP (fun t : QD n π F G M => t.isLeft = true) (q₁ + d) := by
+  classical
   unfold kgComp
   exact (isQueryBoundP_bind ((hA.kg1 ω hb).of_imp fun _ _ => trivial) fun r _ =>
     isQueryBoundP_bind (kgVerify_bound S e r.2) fun _ _ => isQueryBoundP_pure _ _ 0).mono le_rfl
 
+omit [DecidableEq F] [DecidableEq M] in
 theorem kgComp_boundR {A : PPForger n d π F G M} {q₁ q₂ qM qS : ℕ}
     (hA : PPBounded A q₁ q₂ qM qS) (ω : A.Tape) (hb : Fin n → Round1Msg (d + 1) F G) :
     (kgComp S e A ω hb).IsQueryBoundP (fun t : QD n π F G M => t.isRight = true) q₁ := by
+  classical
   unfold kgComp
   exact (isQueryBoundP_bind ((hA.kg1 ω hb).of_imp fun _ _ => trivial) fun r _ =>
     isQueryBoundP_bind (kgVerify_boundR S e r.2) fun _ _ => isQueryBoundP_pure _ _ 0).mono
     (by simp)
 
+omit [DecidableEq M] in
 theorem ppImpl_step_bound (s : Fin n → F) (Y : G) (ns : Fin n → Fin K → F × F × F × F)
     (ks : Fin n → Fin K → F × F) (t : (QSp n π F G M).Domain) (st : ISt n F G M) :
     ((ppImpl S e s Y ns ks t).run st).IsQueryBoundP (fun x : QD n π F G M => x.isLeft = true)
@@ -154,6 +169,7 @@ section red
 variable [DecidableEq F] [DecidableEq G] [DecidableEq M] [Finite F] [SampleableType F]
   {S : Setup n F G Ctx} {e : Fin d ↪ Fin n} {h : Fin n}
 
+omit [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq M] [Finite F] [SampleableType F] in
 theorem bImplH_step (t : (QH n π F G M).Domain) (st : SeedState (KD n G) F) :
     ((bImplH (π := π) t).run st).IsQueryBoundP (fun x : (ISp n π F G M).Domain => x.isLeft = true)
       (if t.isRight = true then 1 else 0) := by
@@ -166,6 +182,7 @@ theorem bImplH_step (t : (QH n π F G M).Domain) (st : SeedState (KD n G) F) :
     rw [isQueryBoundP_query_bind_iff]
     simp
 
+omit [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq M] [Finite F] [SampleableType F] in
 theorem bImplH_stepS (t : (QH n π F G M).Domain) (st : SeedState (KD n G) F) :
     ((bImplH (π := π) t).run st).IsQueryBoundP
       (fun x : (ISp n π F G M).Domain => x.isRight = true)
@@ -177,6 +194,8 @@ theorem bImplH_stepS (t : (QH n π F G M).Domain) (st : SeedState (KD n G) F) :
     rw [isQueryBoundP_query_bind_iff]
     simp
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
+  [Finite F] [SampleableType F] in
 /-- A forwarded request: one request, no hash query. -/
 theorem fwd_bound (q : IQ n π F G M) (st : SeedState (KD n G) F) :
     OracleComp.IsQueryBoundP ((liftM (OracleSpec.query (spec := ISp n π F G M) (.inr q)) :
@@ -187,9 +206,11 @@ theorem fwd_bound (q : IQ n π F G M) (st : SeedState (KD n G) F) :
       (fun x : (ISp n π F G M).Domain => x.isRight = true) 1 := by
   constructor <;> (rw [isQueryBoundP_query_bind_iff]; simp)
 
+omit [DecidableEq F] [DecidableEq M] [AddCommGroup G] [Module F G] [Finite F] [SampleableType F] in
 theorem bImplM_step (t : (QSp n π F G M).Domain) (st : SeedState (KD n G) F) :
     ((bImplM t).run st).IsQueryBoundP (fun x : (ISp n π F G M).Domain => x.isLeft = true)
       (if t.isLeft = true then 1 else 0) := by
+  classical
   rcases t with x | q
   · simp only [Sum.isLeft_inl, ite_true]
     exact (bImplH_step x st).mono (by split <;> omega)
@@ -201,10 +222,12 @@ theorem bImplM_step (t : (QSp n π F G M).Domain) (st : SeedState (KD n G) F) :
     | sign1 i m B => exact (fwd_bound (.sign1 i m B) st).1
     | sign2 i j ρs => exact (fwd_bound (.sign2 i j ρs) st).1
 
+omit [DecidableEq F] [DecidableEq M] [AddCommGroup G] [Module F G] [Finite F] [SampleableType F] in
 theorem bImplM_stepS (t : (QSp n π F G M).Domain) (st : SeedState (KD n G) F) :
     ((bImplM t).run st).IsQueryBoundP
       (fun x : (ISp n π F G M).Domain => x.isRight = true)
       (if isSignS t = true then 1 else 0) := by
+  classical
   rcases t with x | q
   · exact (bImplH_stepS x st).mono (by simp)
   · simp only [isSignS, ite_true]
@@ -215,24 +238,31 @@ theorem bImplM_stepS (t : (QSp n π F G M).Domain) (st : SeedState (KD n G) F) :
     | sign1 i m B => exact (fwd_bound (.sign1 i m B) st).2
     | sign2 i j ρs => exact (fwd_bound (.sign2 i j ρs) st).2
 
+omit [DecidableEq F] [DecidableEq M] [Finite F] [SampleableType F] in
 theorem kgRunB_bound {A : PPForger n d π F G M} {q₁ q₂ qM qS : ℕ} (hA : PPBounded A q₁ q₂ qM qS)
     (ω : A.Tape) (hb : Fin n → Round1Msg (d + 1) F G) (st : SeedState (KD n G) F) :
     (kgRunB S e A ω hb st).IsQueryBoundP
-      (fun x : (ISp n π F G M).Domain => x.isLeft = true) q₁ :=
-  IsQueryBoundP.simulateQ_run_StateT_of_step (kgComp_boundR hA ω hb) (fun t s => bImplH_step t s) st
+      (fun x : (ISp n π F G M).Domain => x.isLeft = true) q₁ := by
+  classical
+  exact IsQueryBoundP.simulateQ_run_StateT_of_step (kgComp_boundR hA ω hb)
+      (fun t s => bImplH_step t s) st
 
+omit [DecidableEq F] [DecidableEq M] [Finite F] [SampleableType F] in
 theorem kgRunB_boundS (A : PPForger n d π F G M) (ω : A.Tape) (hb : Fin n → Round1Msg (d + 1) F G)
     (st : SeedState (KD n G) F) :
     (kgRunB S e A ω hb st).IsQueryBoundP
-      (fun x : (ISp n π F G M).Domain => x.isRight = true) 0 :=
-  IsQueryBoundP.simulateQ_run_StateT_of_step (bound_false _) (fun t s => bImplH_stepS t s) st
+      (fun x : (ISp n π F G M).Domain => x.isRight = true) 0 := by
+  classical
+  exact IsQueryBoundP.simulateQ_run_StateT_of_step (bound_false _) (fun t s => bImplH_stepS t s) st
 
+omit [DecidableEq M] [Finite F] in
 theorem extractB_bound {A : PPForger n d π F G M} {q₁ q₂ qM qS : ℕ}
     (hA : PPBounded A q₁ q₂ qM qS) (ω : A.Tape) (hb : Fin n → Round1Msg (d + 1) F G)
     (c0 : (KD n G →ₒ F).QueryCache) (Q N : ℕ) (u : List F) (vs : List (List F))
     (z : Obs (KGR A) (KD n G) F) (l : Fin n) :
     (extractB S e A ω hb c0 Q N u vs z l).IsQueryBoundP
       (fun x : (ISp n π F G M).Domain => x.isLeft = true) (N * q₁) := by
+  classical
   unfold extractB
   split_ifs
   · split
@@ -246,11 +276,13 @@ theorem extractB_bound {A : PPForger n d π F G M} {q₁ q₂ qM qS : ℕ}
     · trivial
   · trivial
 
+omit [DecidableEq M] [Finite F] in
 theorem extractB_boundS (A : PPForger n d π F G M) (ω : A.Tape) (hb : Fin n → Round1Msg (d + 1) F G)
     (c0 : (KD n G →ₒ F).QueryCache) (Q N : ℕ) (u : List F) (vs : List (List F))
     (z : Obs (KGR A) (KD n G) F) (l : Fin n) :
     (extractB S e A ω hb c0 Q N u vs z l).IsQueryBoundP
       (fun x : (ISp n π F G M).Domain => x.isRight = true) 0 := by
+  classical
   unfold extractB
   split_ifs
   · split
@@ -262,6 +294,8 @@ theorem extractB_boundS (A : PPForger n d π F G M) (ω : A.Tape) (hb : Fin n �
     · trivial
   · trivial
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
+  [Finite F] [SampleableType F] in
 theorem setOffQ_bound (Δ : F) (δ : Fin n → F) :
     (setOffQ (n := n) (π := π) (G := G) (M := M) Δ δ).IsQueryBoundP
       (fun x : (ISp n π F G M).Domain => x.isLeft = true) 0 := by
@@ -271,6 +305,8 @@ theorem setOffQ_bound (Δ : F) (δ : Fin n → F) :
         (.inr (.setOff Δ δ))) >>= pure from (bind_pure _).symm, isQueryBoundP_query_bind_iff]
   simp
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
+  [Finite F] [SampleableType F] in
 theorem setOffQ_boundS (Δ : F) (δ : Fin n → F) :
     (setOffQ (n := n) (π := π) (G := G) (M := M) Δ δ).IsQueryBoundP
       (fun x : (ISp n π F G M).Domain => x.isRight = true) 1 := by
@@ -280,11 +316,13 @@ theorem setOffQ_boundS (Δ : F) (δ : Fin n → F) :
         (.inr (.setOff Δ δ))) >>= pure from (bind_pure _).symm, isQueryBoundP_query_bind_iff]
   simp
 
+omit [DecidableEq M] in
 /-- **The reduction's hash queries.** -/
 theorem bMain_hash_bound [Inhabited M] {A : PPForger n d π F G M} {q₁ q₂ qM qS : ℕ}
     (hA : PPBounded A q₁ q₂ qM qS) (Q N : ℕ) (τ : BTape A) (cs : Fin n → F) (Y : G) :
     (bMain S e h A Q N τ cs Y).IsQueryBoundP (fun x : (ISp n π F G M).Domain => x.isLeft = true)
       (q₁ * (1 + d * N) + q₂ + qM) := by
+  classical
   unfold bMain
   refine (isQueryBoundP_bind (kgRunB_bound hA _ _ _) fun r _ => ?_).mono
     (show q₁ + (d * (N * q₁) + (q₂ + (0 + (qM + 0)))) ≤ _ by
@@ -304,11 +342,13 @@ theorem bMain_hash_bound [Inhabited M] {A : PPForger n d π F G M} {q₁ q₂ qM
     · exact (isQueryBoundP_pure _ _ 0).mono (Nat.zero_le _)
   · exact (isQueryBoundP_pure _ _ 0).mono (Nat.zero_le _)
 
+omit [DecidableEq M] in
 /-- **The reduction's requests to the honest participants.** -/
 theorem bMain_sign_bound [Inhabited M] {A : PPForger n d π F G M} {q₁ q₂ qM qS : ℕ}
     (hA : PPBounded A q₁ q₂ qM qS) (Q N : ℕ) (τ : BTape A) (cs : Fin n → F) (Y : G) :
     (bMain S e h A Q N τ cs Y).IsQueryBoundP
       (fun x : (ISp n π F G M).Domain => x.isRight = true) (qS + 1) := by
+  classical
   unfold bMain
   refine (isQueryBoundP_bind (m := qS + 1) (kgRunB_boundS A _ _ _) fun r _ => ?_).mono (by simp)
   split

@@ -26,6 +26,7 @@ open Frost.DKG Frost.Plain Frost.Inter
 variable {F G M Ctx : Type} [Field F] [AddCommGroup G] [Module F G] {n d π : ℕ}
   [DecidableEq F] [DecidableEq G] [DecidableEq M] (S : Setup n F G Ctx)
 
+omit [DecidableEq F] [DecidableEq G] in
 /-- An honest round-2 message recomputes to the honest round-1 batch entry. -/
 theorem recomp_honest (s : Sec F) (c : F) :
     recomp S (pub5 S s.1) (s.2.1 + s.1.2.2.1 * c, s.2.2 + s.1.2.2.2 * c) c =
@@ -36,12 +37,14 @@ theorem recomp_honest (s : Sec F) (c : F) :
 def rowList (sl : Slot5 n F G) (T : Finset (Fin n)) : CL n G :=
   fun l => if l ∈ T then some ((sl.row l).1, (sl.row l).2.1) else none
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] in
 /-- The row's list for a signing set containing the signer passes the row check. -/
 theorem rowOk_honest (i : Fin n) (sl : Slot5 n F G) (T : Finset (Fin n)) (hi : i ∈ T) :
     RowOk i sl (rowList sl T) := by
   refine ⟨by simp [rowList, hi], fun l => ?_⟩
   by_cases hl : l ∈ T <;> simp [rowList, hl]
 
+omit [DecidableEq F] [DecidableEq G] in
 /-- Honest binding factors pass the VRF check when the row holds the true public tuples. -/
 theorem vrf5_honest (i : Fin n) (sec : Fin n → F × F × F × F) (B : CL n G) (hρ : F) :
     Vrf5 S i (fun l => pub5 S (sec l)) B hρ (fun l => (sec l).2.2.1 + (sec l).2.2.2 * hρ) := by
@@ -50,6 +53,7 @@ theorem vrf5_honest (i : Fin n) (sec : Fin n → F × F × F × F) (B : CL n G) 
 
 variable (e : Fin d ↪ Fin n)
 
+omit [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq M] in
 /-- `sign1` answers when the signer is honest, has its next tuple and the row check passes. -/
 theorem sign1G_some (i : Fin n) (m : M) (B : CL n G) (st : St5 n π F G M) (sl : Slot5 n F G)
     (hi : i ∉ corrSet e) (hsl : (st.slots i)[st.next i]? = some sl) (hrow : RowOk i sl B) :
@@ -60,6 +64,7 @@ theorem sign1G_some (i : Fin n) (m : M) (B : CL n G) (st : St5 n π F G M) (sl :
   obtain ⟨_, _, rfl⟩ := hx
   rfl
 
+omit [DecidableEq F] [DecidableEq M] in
 /-- `sign2` answers on an open session whose binding factors pass the VRF check. -/
 theorem sign2G_some (sh : Fin n → F) (Y : G) (i : Fin n) (j : ℕ) (ρs : Fin n → F)
     (st : St5 n π F G M) (m : M) (B : CL n G) (hρ : F) (sl : Slot5 n F G)
@@ -72,6 +77,7 @@ theorem sign2G_some (sh : Fin n → F) (Y : G) (i : Fin n) (j : ℕ) (ρs : Fin 
   obtain ⟨_, _, rfl⟩ := hx
   rfl
 
+omit [DecidableEq F] [DecidableEq G] in
 /-- **The honest responses aggregate to a valid signature.** For a signing set `T` of at least
 `t = d + 1` participants listed by `B`, Shamir shares `sₗ = f(pt l)`, honest nonces `(dₗ, eₗ)`
 committed in `B` and any binding factors `ρs` and challenge `c`, the responses

@@ -57,6 +57,7 @@ section nz
 
 variable [DecidableEq G] [DecidableEq M] (e : Fin c ↪ Fin n)
 
+omit [DecidableEq M] in
 theorem recNZ_step (g : G) (H : PD n G M → F) (cp : Fin n → ℕ → G × G)
     (resp : Fin n → ℕ → CL n G → F → F → F → F) (Y : G) (t : (PSp n π F G M).Domain)
     (st : PSt n F G M) (hI : ∀ r ∈ st.recs, NZ r.B) :
@@ -74,8 +75,8 @@ theorem recNZ_step (g : G) (H : PD n G M → F) (cp : Fin n → ℕ → G × G)
       change ∀ r ∈ (signP e g H cp resp Y i m B st).2.recs, NZ r.B
       unfold signP
       by_cases hc : i ∈ corrSet e
-      · rw [if_pos hc]; exact hI
-      rw [if_neg hc]
+      · rw [ite_eq_left hc]; exact hI
+      rw [ite_eq_right hc]
       cases hf : findPair cp st i B with
       | none => exact hI
       | some j =>
@@ -87,12 +88,14 @@ theorem recNZ_step (g : G) (H : PD n G M → F) (cp : Fin n → ℕ → G × G)
           · simp only [List.mem_singleton] at hr; subst hr; exact hnz
         · exact hI
 
+omit [DecidableEq M] in
 /-- **Every honest record's list has non-zero commitments.** -/
 theorem recNZ (g : G) (A : PForger n π F G M) (ω : A.Tape) (H : PD n G M → F)
     (cp : Fin n → ℕ → G × G) (resp : Fin n → ℕ → CL n G → F → F → F → F) (cs : Fin n → F)
     (Y : G) (Ys : Fin n → G) :
-    ∀ r ∈ (gameP e (K := K) g A ω H cp resp cs Y Ys).2.recs, NZ r.B :=
-  sim_inv_id _ _ (fun t st hI => recNZ_step e g H cp resp Y t st hI) _ _ (by simp [PSt.init])
+    ∀ r ∈ (gameP e (K := K) g A ω H cp resp cs Y Ys).2.recs, NZ r.B := by
+  classical
+  exact sim_inv_id _ _ (fun t st hI => recNZ_step e g H cp resp Y t st hI) _ _ (by simp [PSt.init])
 
 end nz
 
@@ -143,7 +146,7 @@ theorem collAt_le (S : ProbComp σ) (oa : σ → OracleComp (PH n F G M) α) (i 
       ($ᵗ F : ProbComp F) >>= fun c => pure (s, H, c))
     (fun w => CollAt (rs (oa w.1) k w.2.1 w.2.2) (logH (rs (oa w.1) k w.2.1 w.2.2) (oa w.1)) i k)
     (fun w => gF (w.1, w.2.1) = some w.2.2) (fun w hw => ?_)
-  · simp only [map_bind, map_pure, bind_assoc, pure_bind] at hm
+  · simp only [map_bind, map_pure] at hm
     exact hm
   obtain ⟨s, H, cc⟩ := w
   obtain ⟨l, l', m, B, B', P, hi, hk, hBB, hBl, hP, heq⟩ := hw
@@ -169,7 +172,7 @@ theorem collAt_le (S : ProbComp σ) (oa : σ → OracleComp (PH n F G M) α) (i 
     simp only [gF, hk0, hi, hBl]
     have hex : ∃ v : F, v • P.2 = groupR B' (rhoOf H m B') - groupR B (rhoOf H m B) +
         H (.inl (l, m, B)) • P.2 := ⟨cc, hv⟩
-    rw [dif_pos hex]
+    rw [dite_eq_left hex]
     congr 1
     exact smul_left_injective F hP (hex.choose_spec.trans hv.symm)
 
@@ -190,7 +193,10 @@ theorem collAt_sum_le (S : ProbComp σ) (oa : σ → OracleComp (PH n F G M) α)
   calc ∑ p ∈ T', Pr{let z ← pairS S}[CollAt z.2 (logH z.2 (oa z.1)) p.1 p.2]
       ≤ ∑ _p ∈ T', (Fintype.card F : ℝ≥0∞)⁻¹ := by
         refine Finset.sum_le_sum fun p hp => ?_
-        have := collAt_le S oa p.1 p.2 (by simp [T'] at hp; exact hp.2)
+        have hp2 : p.1 < p.2 := by
+          simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_range, T'] at hp
+          exact hp.2
+        have := collAt_le S oa p.1 p.2 hp2
         rw [pr2_eq] at this
         exact this
     _ = T'.card * (Fintype.card F : ℝ≥0∞)⁻¹ := by simp
@@ -204,7 +210,7 @@ section run
 
 variable [DecidableEq G] [DecidableEq M] (S : Setup n F G Ctx) (e : Fin c ↪ Fin n)
 
-omit [DecidableEq M] in
+omit [DecidableEq M] [AddCommGroup G] [DecidableEq G] in
 /-- A listed point of a list, found in a nodup log. -/
 theorem exists_pos {L : List (PD n G M)} {x : PD n G M} (hx : x ∈ L) :
     ∃ p < L.length, L[p]? = some x := by
@@ -223,7 +229,8 @@ theorem rColl_collAt (A : PForger n π F G M) (ω : A.Tape) (sh : Fin n → F) (
   set L := logH H (oaGame S e A ω sh Y ns) with hL
   set st := (outH H (oaGame S e A ω sh Y ns)).st with hst
   have hout : outH H (oaGame S e A ω sh Y ns) = resP S.g H Y (gameP e (K := K) S.g A ω H
-      (cpair S ns) (respR S ns sh) (corrupt e sh) Y (fun i => sh i • S.g)) := oaGame_out S e _ _ _ _ _ _
+      (cpair S ns) (respR S ns sh) (corrupt e sh) Y (fun i => sh i • S.g)) :=
+          oaGame_out S e _ _ _ _ _ _
   have hstE : st = (gameP e (K := K) S.g A ω H (cpair S ns) (respR S ns sh) (corrupt e sh) Y
       (fun i => sh i • S.g)).2 := by rw [hst, hout]; rfl
   have hI := gameP_recInv e (K := K) S.g A ω H (cpair S ns) (respR S ns sh) (corrupt e sh) Y
@@ -295,10 +302,11 @@ end run
 section dup
 
 /-- **Two fixed entries of a uniform nonce table agree with probability at most `1/|F|`.** -/
-theorem unifPair_le [SampleableType F] [Fintype F] [DecidableEq F] (i : Fin n) {j j' : Fin K}
+theorem unifPair_le [SampleableType F] [Fintype F] (i : Fin n) {j j' : Fin K}
     (hjj : j ≠ j') :
     Pr{let ns ← ($ᵗ (Fin n → Fin K → F × F) : ProbComp _)}[ns i j = ns i j'] ≤
       (Fintype.card F : ℝ≥0∞)⁻¹ := by
+  classical
   classical
   rw [SampleableType.prEvent_uniformSample]
   set P : Finset (Fin n → Fin K → F × F) := Finset.univ.filter fun ns => ns i j = ns i j'
@@ -341,9 +349,10 @@ theorem unifPair_le [SampleableType F] [Fintype F] [DecidableEq F] (i : Fin n) {
     _ = _ := mul_comm _ _
 
 /-- **Repeated nonce pairs are rare**: at most `n K² / |F|`. -/
-theorem dup_le [SampleableType F] [Fintype F] [DecidableEq F] :
+theorem dup_le [SampleableType F] [Fintype F] :
     Pr{let ns ← ($ᵗ (Fin n → Fin K → F × F) : ProbComp _)}[Dup ns] ≤
       ((n * K ^ 2 : ℕ) : ℝ≥0∞) * (Fintype.card F : ℝ≥0∞)⁻¹ := by
+  classical
   classical
   set T' : Finset (Fin n × Fin K × Fin K) := Finset.univ.filter fun p => p.2.1 ≠ p.2.2
   refine (prEvent_mono ($ᵗ (Fin n → Fin K → F × F) : ProbComp _) (fun ns => Dup ns)
@@ -354,7 +363,8 @@ theorem dup_le [SampleableType F] [Fintype F] [DecidableEq F] :
   calc ∑ p ∈ T', Pr{let ns ← ($ᵗ (Fin n → Fin K → F × F) : ProbComp _)}[
         ns p.1 p.2.1 = ns p.1 p.2.2]
       ≤ ∑ _p ∈ T', (Fintype.card F : ℝ≥0∞)⁻¹ := Finset.sum_le_sum fun p hp =>
-        unifPair_le p.1 (by simp [T'] at hp; exact hp)
+        unifPair_le p.1
+            (by simp only [ne_eq, Finset.mem_filter, Finset.mem_univ, true_and, T'] at hp; exact hp)
     _ = T'.card * (Fintype.card F : ℝ≥0∞)⁻¹ := by simp
     _ ≤ _ := by
         gcongr
@@ -365,11 +375,12 @@ theorem dup_le [SampleableType F] [Fintype F] [DecidableEq F] :
         exact_mod_cast this
 
 /-- A participant answering one request twice needs a repeated nonce pair. -/
-theorem dupSig_dup [DecidableEq G] [DecidableEq M] [DecidableEq F] (S : Setup n F G Ctx)
+theorem dupSig_dup (S : Setup n F G Ctx)
     (e : Fin c ↪ Fin n) (hinj : Function.Injective (· • S.g : F → G)) (g' : G)
     (H : PD n G M → F) (ns : Fin n → Fin K → F × F)
     (resp : Fin n → ℕ → CL n G → F → F → F → F) (Y : G) (st : PSt n F G M)
     (hI : RecInv e (K := K) g' H (cpair S ns) resp Y st) (hd : DupSig st) : Dup ns := by
+  classical
   obtain ⟨hK, hu, -, -, hr⟩ := hI
   obtain ⟨a, ha, b, hb, hi, hj, -, hB⟩ := hd
   have hBa := (hr a ha).2.2.1
@@ -380,7 +391,7 @@ theorem dupSig_dup [DecidableEq G] [DecidableEq M] [DecidableEq F] (S : Setup n 
   rw [hBa] at hBb
   have hc := Option.some.inj hBb
   unfold cpair nonce at hc
-  rw [dif_pos haK, dif_pos hbK] at hc
+  rw [dite_eq_left haK, dite_eq_left hbK] at hc
   simp only [Prod.mk.injEq] at hc
   refine ⟨b.i, ⟨a.j, haK⟩, ⟨b.j, hbK⟩, fun h => hj (congrArg Fin.val h), ?_⟩
   exact Prod.ext (hinj hc.1) (hinj hc.2)

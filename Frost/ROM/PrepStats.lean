@@ -24,11 +24,14 @@ variable {F G Ctx M : Type} [Field F] [AddCommGroup G] [Module F G] {d π : ℕ}
   (S : Setup (d + 1) F G Ctx) (h : Fin (d + 1)) (hg : IsGenerator F S.g)
   (A : Forger d π F G Ctx M) (Q N : ℕ)
 
+omit [Field F] [AddCommGroup G] [Module F G] [Inhabited F] in
 theorem lazyP_bprog_run (x : HDom d π F G Ctx M) (v : F) (c : (HSpec d π F G Ctx M).QueryCache) :
     (simulateQ (lazyP (D := HDom d π F G Ctx M) (R := F))
-      (bprog (π := π) (Ctx := Ctx) (M := M) x v)).run c = pure (progOk c (x, v), progC c (x, v)) := by
+      (bprog (π := π) (Ctx := Ctx) (M := M) x v)).run c =
+          pure (progOk c (x, v), progC c (x, v)) := by
   simp [bprog, lazyP, QueryImpl.add_apply_inr, progLazy, StateT.run]
 
+omit [Inhabited F] in
 theorem lazyP_prepCompP_run (σ : A.St) (hpub : Fin π → PubTuple G) (Kh : F) (μ : Fin π → F × F)
     (c₀ : (HSpec d π F G Ctx M).QueryCache) :
     (simulateQ (lazyP (D := HDom d π F G Ctx M) (R := F)) (prepCompP S h A σ hpub Kh μ)).run c₀ =
@@ -41,6 +44,7 @@ theorem lazyP_prepCompP_run (σ : A.St) (hpub : Fin π → PubTuple G) (Kh : F) 
   refine bind_congr fun w => ?_
   rw [lazyP_bprog_run, pure_bind]
 
+omit [Inhabited F] in
 theorem prepTail_res (hpub : Fin π → PubTuple G) (μ : Fin π → F × F)
     (x : A.St × (Fin (d + 1) → F) × F × F) (fr : Bool) (c : (HSpec d π F G Ctx M).QueryCache) :
     ∀ z ∈ support ((simulateQ (lazyP (D := HDom d π F G Ctx M) (R := F))
@@ -53,12 +57,14 @@ theorem prepTail_res (hpub : Fin π → PubTuple G) (μ : Fin π → F × F)
   rw [e]
   exact ⟨rfl, rfl⟩
 
+omit [Field F] [AddCommGroup G] [Module F G] [Inhabited F] in
 theorem lazyP_bro_run (x : HDom d π F G Ctx M) (c : (HSpec d π F G Ctx M).QueryCache) :
     (simulateQ (lazyP (D := HDom d π F G Ctx M) (R := F))
       (bro (π := π) (Ctx := Ctx) (M := M) x)).run c =
       ((HSpec d π F G Ctx M).randomOracle x).run c := by
   simp [bro, lazyP, QueryImpl.add_apply_inl]
 
+omit [Inhabited F] in
 theorem prepPre_res (σ : A.St) (Kh : F) (c : (HSpec d π F G Ctx M).QueryCache) :
     ∀ w ∈ support ((simulateQ (lazyP (D := HDom d π F G Ctx M) (R := F))
       (prepPre (Ctx := Ctx) h A σ Kh)).run c),
@@ -73,19 +79,27 @@ theorem prepPre_res (σ : A.St) (Kh : F) (c : (HSpec d π F G Ctx M).QueryCache)
   have h1 := QueryImpl.withCaching_run_caches _ _ _ _ hb
   exact QueryImpl.withCaching_cache_le _ _ _ _ he h1
 
-theorem prepPre_noProg (σ : A.St) (Kh : F) : NoProg (prepPre (Ctx := Ctx) h A σ Kh) :=
-  noProg_prepPre h A σ Kh
+omit [Inhabited F] [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M]
+  [SampleableType F] in
+theorem prepPre_noProg (σ : A.St) (Kh : F) : NoProg (prepPre (Ctx := Ctx) h A σ Kh) := by
+  classical
+  exact noProg_prepPre h A σ Kh
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F]
+  [Inhabited F] in
 theorem prepPre_bound {qA : ℕ} (hA : A.Bounded qA) (σ : A.St) (Kh : F) :
     (prepPre (Ctx := Ctx) h A σ Kh).IsQueryBoundP (fun t => t.isLeft) (qA + 2) := by
+  classical
   unfold prepPre
   exact qb_bind (isQueryBoundP_liftComp_left _ qA (hA.prep1 _ Kh)) (fun _ =>
     qb_bind (bro_bound _) (fun _ => qb_bind (bro_bound _) (fun _ => qb_pure _ 0) (le_refl _))
       (le_refl _)) (by omega)
 
+omit [DecidableEq Ctx] [DecidableEq M] [SampleableType F] [Inhabited F] in
 theorem prepTail_bound {qA : ℕ} (hA : A.Bounded qA) (hpub : Fin π → PubTuple G)
     (μ : Fin π → F × F) (x : A.St × (Fin (d + 1) → F) × F × F) (fr : Bool) :
     (prepTail S h A hpub μ x fr).IsQueryBoundP (fun t => t.isLeft) (qA + (d + 1) * 2) := by
+  classical
   unfold prepTail
   exact qb_bind (isQueryBoundP_liftComp_left _ qA (hA.prep2 _ _)) (fun _ =>
     qb_bind (prepVerify_bound S h _ _ _) (fun _ => qb_pure _ 0) (le_refl _)) (le_refl _)
@@ -94,6 +108,8 @@ theorem prepTail_bound {qA : ℕ} (hA : A.Bounded qA) (hpub : Fin π → PubTupl
 def badA (Yh : G) (cb : Fin π → F) (j : Fin π) (c : (HSpec d π F G Ctx M).QueryCache) : Set F :=
   {a | ∃ K : Fin π → KTuple G, (c (.three K)).isSome ∧ a • S.g = (K j).pub.D + cb j • Yh}
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F]
+  [Inhabited F] in
 theorem badA_encard_le (hgi : Function.Injective fun x : F => x • S.g) (Yh : G) (cb : Fin π → F)
     (j : Fin π) (c : (HSpec d π F G Ctx M).QueryCache) :
     (badA S Yh cb j c).encard ≤ csize c := by
@@ -105,10 +121,12 @@ theorem badA_encard_le (hgi : Function.Injective fun x : F => x • S.g) (Yh : G
     rintro a ⟨K, hK, ha⟩
     refine ⟨.three K, hK, ?_⟩
     have hex : ∃ a : F, a • S.g = (K j).pub.D + cb j • Yh := ⟨a, ha⟩
-    simp only [f, dif_pos hex]
+    simp only [f, dite_eq_left hex]
     exact hgi (hex.choose_spec.trans ha.symm)
   exact (Set.encard_le_encard hsub).trans (Set.encard_image_le _ _)
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F]
+  [Inhabited F] in
 theorem progPt_cached_badA (Yh : G) (r : Fin π → F × F × F × F) (cb : Fin π → F)
     (μ : Fin π → F × F) (ch : F) (j : Fin π) (c : (HSpec d π F G Ctx M).QueryCache)
     (hc : (c (progPt S (simPub S Yh r cb) μ ch)).isSome) : (r j).1 ∈ badA S Yh cb j c := by
@@ -176,8 +194,10 @@ theorem prep_fresh_le [Fintype F] (hπ : 0 < π) (hgi : Function.Injective fun x
       _ ≤ ((csize c₀ + (qA + 2 : ℕ) : ℕ∞) : ℝ≥0∞) / Fintype.card F := by
           refine ENNReal.div_le_div_right ?_ _
           exact_mod_cast (badA_encard_le S hgi Yh cb j w.2).trans
-            (lazyP_csize_le _ (qA + 2) (prepPre_noProg h A σ Kh) (prepPre_bound h A hA σ Kh) c₀ w hw)
+            (lazyP_csize_le _ (qA + 2) (prepPre_noProg h A σ Kh)
+                (prepPre_bound h A hA σ Kh) c₀ w hw)
 
+omit [Inhabited F] in
 theorem prepLazy_eq (σ : A.St) (Yh : G) (c₀ : (HSpec d π F G Ctx M).QueryCache) :
     prepLazy S h A σ Yh c₀ =
       (($ᵗ (Fin π → F × F × F × F) : ProbComp _) >>= fun r => ($ᵗ (Fin π → F) : ProbComp _) >>=
@@ -193,6 +213,7 @@ theorem prepLazy_eq (σ : A.St) (Yh : G) (c₀ : (HSpec d π F G Ctx M).QueryCac
           (progC y.2.2.2 (progPt S (simPub S Yh r cb) y.2.1 y.2.2.1.2.2.2, y.1))) := by
   simp only [prepLazy, lazyP_prepCompP_run, bind_assoc, pure_bind]
 
+omit [Inhabited F] in
 /-- The honest value `Kh` is among the `H₃` answers after the prefix, except with probability
 `(|c₀| + qA + 2) / |F|`. -/
 theorem kh_hit_le [Fintype F] {qA : ℕ} (hA : A.Bounded qA) (σ : A.St)
@@ -237,6 +258,7 @@ theorem kh_hit_le [Fintype F] {qA : ℕ} (hA : A.Bounded qA) (σ : A.St)
   congr 1
   push_cast; ring
 
+omit [Inhabited F] in
 /-- **No `H₃` collision appears in a batch**, except with small probability. -/
 theorem prep_collTP_le [Fintype F] {qA : ℕ} (hA : A.Bounded qA) (σ : A.St) (Yh : G)
     (c₀ : (HSpec d π F G Ctx M).QueryCache) (hc : ¬CollTP c₀) :
@@ -256,7 +278,8 @@ theorem prep_collTP_le [Fintype F] {qA : ℕ} (hA : A.Bounded qA) (σ : A.St) (Y
   · -- the tail from a collision-free cache
     simp only [mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at hy
     obtain ⟨Kh, -, μ, -, w, hw, rfl⟩ := hy
-    refine (lazyP_collP_le IsTP _ (noProg_prepTail S h A _ _ _ _) _ (prepTail_bound S h A hA _ _ _ _)
+    refine (lazyP_collP_le IsTP _ (noProg_prepTail S h A _ _ _ _) _
+        (prepTail_bound S h A hA _ _ _ _)
       _ hny).trans ?_
     gcongr
     refine collW_mono (add_le_add ?_ le_rfl)
@@ -305,6 +328,8 @@ def IsPhi : HDom d π F G Ctx M → Prop
   | .phi _ => True
   | _ => False
 
+omit [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq Ctx]
+  [DecidableEq M] [SampleableType F] [Inhabited F] in
 theorem KV_encard_le (c₀ : (HSpec d π F G Ctx M).QueryCache) :
     (KV (π := π) (Ctx := Ctx) (M := M) h c₀).encard ≤ csize c₀ := by
   classical
@@ -316,6 +341,8 @@ theorem KV_encard_le (c₀ : (HSpec d π F G Ctx M).QueryCache) :
     exact ⟨.phi Ks, hKs, rfl⟩
   exact (Set.encard_le_encard this).trans (Set.encard_image_le _ _)
 
+omit [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq Ctx]
+  [DecidableEq M] [SampleableType F] [Inhabited F] in
 theorem FV_encard_le (c₀ : (HSpec d π F G Ctx M).QueryCache) : (FV c₀).encard ≤ csize c₀ := by
   classical
   let f : HDom d π F G Ctx M → F := fun x => match x with
@@ -326,6 +353,7 @@ theorem FV_encard_le (c₀ : (HSpec d π F G Ctx M).QueryCache) : (FV c₀).enca
     exact ⟨.four l Φ, hl, rfl⟩
   exact (Set.encard_le_encard this).trans (Set.encard_image_le _ _)
 
+omit [Inhabited F] in
 /-- **No corrupted target was cached before the batch**, except with small probability. -/
 theorem prep_target_le [Fintype F] {qA : ℕ} (hA : A.Bounded qA) (σ : A.St) (Yh : G)
     (c₀ : (HSpec d π F G Ctx M).QueryCache) :
@@ -377,6 +405,7 @@ theorem prep_target_le [Fintype F] {qA : ℕ} (hA : A.Bounded qA) (σ : A.St) (Y
 
 /-! ## Accepted batches have valid, logged proofs -/
 
+omit [Field F] [AddCommGroup G] [Module F G] [Inhabited F] in
 /-- A seeded hash query caches its answer. -/
 theorem seedRO_bro_caches (x : HDom d π F G Ctx M) (st : SeedState (HDom d π F G Ctx M) F) :
     ∀ z ∈ support ((simulateQ (seedRO (D := HDom d π F G Ctx M) (R := F))
@@ -403,9 +432,11 @@ theorem seedRO_bro_caches (x : HDom d π F G Ctx M) (st : SeedState (HDom d π F
       obtain ⟨v, -, rfl⟩ := hz
       simp
 
+omit [Field F] [AddCommGroup G] [Module F G] [Inhabited F] in
 theorem allM_seedRO_true {β : Type} (f : β → OracleComp (PSpec (HDom d π F G Ctx M) F) Bool)
     (P : β → (HSpec d π F G Ctx M).QueryCache → Prop)
-    (hP : ∀ b st, ∀ z ∈ support ((simulateQ (seedRO (D := HDom d π F G Ctx M) (R := F)) (f b)).run st),
+    (hP : ∀ b st, ∀ z ∈
+        support ((simulateQ (seedRO (D := HDom d π F G Ctx M) (R := F)) (f b)).run st),
       z.1 = true → P b z.2.1)
     (hmono : ∀ b c c', c ≤ c' → P b c → P b c') :
     ∀ (L : List β) (st : SeedState (HDom d π F G Ctx M) F),
@@ -422,11 +453,12 @@ theorem allM_seedRO_true {β : Type} (f : β → OracleComp (PSpec (HDom d π F 
       subst hz; simp at hz1
     | true =>
       rw [hw1] at hz
-      simp only [ite_true] at hz
+      simp only at hz
       rcases List.mem_cons.mp hb with rfl | hb'
       · exact hmono _ _ _ (seedRO_cache_mono _ _ z hz) (hP _ _ w hw hw1)
       · exact allM_seedRO_true f P hP hmono L w.2 z hz hz1 b hb'
 
+omit [Inhabited F] in
 /-- **An accepted verification cached every proof check.** -/
 theorem prepVerify_ok (LJ : Fin (d + 1) → (Fin π → PubTuple G) × (Fin π → F × F)) (Φ : F)
     (Ks : Fin (d + 1) → F) (st : SeedState (HDom d π F G Ctx M) F) :
@@ -452,6 +484,7 @@ theorem idxOf?_of_mem {α : Type} [DecidableEq α] {l : List α} {x : α} (h : x
   | none => exact absurd h (List.idxOf?_eq_none_iff.mp hs)
   | some s => exact ⟨s, (List.idxOf?_eq_some_iff.mp hs).1, rfl⟩
 
+omit [Inhabited F] in
 theorem prepPre_seed_res (σ : A.St) (Kh : F) (st : SeedState (HDom d π F G Ctx M) F) :
     ∀ w ∈ support ((simulateQ (seedRO (D := HDom d π F G Ctx M) (R := F))
       (prepPre (Ctx := Ctx) h A σ Kh)).run st),
@@ -463,6 +496,7 @@ theorem prepPre_seed_res (σ : A.St) (Kh : F) (st : SeedState (HDom d π F G Ctx
   obtain ⟨a, -, b, hb, e, he, rfl⟩ := hw
   exact ⟨seedRO_cache_mono _ _ e he (seedRO_bro_caches _ _ b hb), seedRO_bro_caches _ _ e he⟩
 
+omit [Inhabited F] in
 /-- **An accepted batch has valid proofs with logged targets** (for targets not cached
 before). -/
 theorem prep_valid_logged (σ : A.St) (hpub : Fin π → PubTuple G) (Kh : F) (μ : Fin π → F × F)
@@ -505,11 +539,13 @@ theorem prep_valid_logged (σ : A.St) (hpub : Fin π → PubTuple G) (Kh : F) (�
 
 /-! ## One batch of the extraction game -/
 
+omit [Inhabited F] in
 /-- The main run of the batch extraction is a lazy run. -/
 theorem prepExtract_main (σ : A.St) (hpub : Fin π → PubTuple G) (Kh : F) (μ : Fin π → F × F)
     (c₀ : (HSpec d π F G Ctx M).QueryCache) :
     (fun x => (x.1.1, x.1.2.1)) <$> prepExtract S h A σ hpub Kh μ c₀ Q N =ᵈ
-      (simulateQ (lazyP (D := HDom d π F G Ctx M) (R := F)) (prepCompP S h A σ hpub Kh μ)).run c₀ := by
+      (simulateQ (lazyP (D := HDom d π F G Ctx M) (R := F)) (prepCompP S h A σ hpub Kh μ)).run
+          c₀ := by
   refine EvalDistEq.trans ?_ (seeded_lazy (prepCompP S h A σ hpub Kh μ) Q c₀)
   let : MeasurableSpace (PrepRes d π F G A.St × (HSpec d π F G Ctx M).QueryCache) := ⊤
   refine EvalDistEq.of_evalDist_eq ?_
@@ -615,7 +651,8 @@ theorem extPrep_bad_le [Fintype F] (hπ : 0 < π) (hgi : Function.Injective fun 
         simpa [map_eq_bind_pure_comp] using this
       rw [← e1.prEvent_eq, prEvent_map]
     · simp only [D]
-      refine prEvent_bind_le_of_forall_le _ _ _ fun r => prEvent_bind_le_of_forall_le _ _ _ fun cb =>
+      refine prEvent_bind_le_of_forall_le _ _ _ fun r =>
+        prEvent_bind_le_of_forall_le _ _ _ fun cb =>
         prEvent_bind_le_of_forall_le _ _ _ fun Kh => prEvent_bind_le_of_forall_le _ _ _ fun μ => ?_
       simp only [bind_pure_comp, prEvent_map]
       exact prepExtract_fail_le S h A σ _ Kh μ c₀ Q N (hQb _ Kh μ)

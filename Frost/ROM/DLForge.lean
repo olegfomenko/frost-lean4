@@ -56,6 +56,8 @@ def finQ (o : Option (M × G × F)) : OracleComp (SpecB d π F G Ctx M A.St) Boo
   | none => pure false
   | some (m, R, z) => gqB (Ctx := Ctx) A (GQuery.final (d := d) (π := π) m R z)
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F]
+  [Inhabited F] in
 theorem loopB_eq_F : ∀ (k : ℕ) (σ : A.St) (r : Resp F),
     A.loopB k σ r = A.loopF k σ r >>= finQ A
   | 0, σ, r => by simp [Forger.loopB, Forger.loopF, finQ]
@@ -69,8 +71,11 @@ theorem loopB_eq_F : ∀ (k : ℕ) (σ : A.St) (r : Resp F),
     | sign2 sid ρ => simp only [bind_assoc]; congr 1; funext q; exact loopB_eq_F k _ _
     | forge m R z => simp [finQ]
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F]
+  [Inhabited F] in
 theorem restB_eq_F (p : A.St × Option (Fin (d + 1) → F)) :
     A.restB p = A.restF p >>= finQ A := by
+  classical
   rcases p with ⟨σ, sh?⟩
   cases sh? with
   | none => simp [Forger.restB, Forger.restF, finQ]
@@ -81,10 +86,15 @@ theorem restB_eq_F (p : A.St × Option (Fin (d + 1) → F)) :
     · exact loopB_eq_F A _ _ _
     · simp [finQ]
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F]
+  [Inhabited F] in
 theorem toCompB_eq_F : A.toCompB = A.toCompF >>= finQ A := by
+  classical
   rw [toCompB_eq, Forger.toCompF, bind_assoc]
   congr 1; funext p; exact restB_eq_F A p
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F]
+  [Inhabited F] in open scoped Classical in
 theorem isQueryBoundP_loopF_polyQ :
     ∀ (k : ℕ) (σ : A.St) (r : Resp F), (A.loopF k σ r).IsQueryBoundP (PolyQ (A := A)) 0
   | 0, σ, r => by simp [Forger.loopF]
@@ -105,8 +115,11 @@ theorem isQueryBoundP_loopF_polyQ :
         isQueryBoundP_loopF_polyQ k _ _).mono (by omega)
     | forge m R z => simp
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F]
+  [Inhabited F] in
 theorem isQueryBoundP_restF_polyQ (p : A.St × Option (Fin (d + 1) → F)) :
     (A.restF p).IsQueryBoundP (PolyQ (A := A)) 0 := by
+  classical
   rcases p with ⟨σ, sh?⟩
   cases sh? with
   | none => simp [Forger.restF]

@@ -36,9 +36,12 @@ noncomputable def oa5L (A : Forger5 n π F G M) (ω : A.Tape) (sh : Fin n → F)
     (L : List (Secs π F)) : OracleComp (H5 n π F G M) (Res5 n π F G M) := do
   let z ← (simulateQ (game5L S e sh Y) (A.main ω (corrupt e sh) Y
     (fun i => sh i • S.g))).run (St5.init, L)
-  let c ← liftM (OracleSpec.query (spec := H5 n π F G M) (qTwo z.1.2.1 (Y + z.2.1.off.1 • S.g) z.1.1))
+  let c ← liftM
+      (OracleSpec.query (spec := H5 n π F G M) (qTwo z.1.2.1 (Y + z.2.1.off.1 • S.g) z.1.1))
   pure ⟨z.1.1, z.1.2.1, z.1.2.2, z.2.1, c, Y + z.2.1.off.1 • S.g⟩
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
+  [SampleableType F] in
 theorem simulateQ_embR_id {α : Type} (p : OracleComp (RS5 n π F G M) α) :
     simulateQ (embR (Dh := D5 n π F G M) id) p = p := by
   induction p using OracleComp.inductionOn with
@@ -48,6 +51,7 @@ theorem simulateQ_embR_id {α : Type} (p : OracleComp (RS5 n π F G M) α) :
     simp only [ih]
     rcases t with m | x <;> rfl
 
+omit [Field F] [AddCommGroup G] [Module F G] in
 theorem nocoin_run5 {α : Type} (p : OracleComp (RS5 n π F G M) α)
     (hp : p.IsQueryBoundP (fun t => t.isLeft = true) 0) (c : (H5 n π F G M).QueryCache) :
     (simulateQ (H5 n π F G M).romImpl p).run c =
@@ -108,7 +112,8 @@ theorem flatL5 (sh : Fin n → F) (Y : G) {α : Type} (oa : OracleComp (S5 n π 
     intro st L c
     simp only [simulateQ_bind, simulateQ_spec_query, StateT.run_bind, map_bind]
     rcases t with x | q
-    · have h1 : (simulateQ (H5 n π F G M).randomOracle ((game5L S e sh Y (.inl x)).run (st, L))).run c =
+    · have h1 :
+        (simulateQ (H5 n π F G M).randomOracle ((game5L S e sh Y (.inl x)).run (st, L))).run c =
           ((H5 n π F G M).randomOracle x).run c >>= fun w => pure ((w.1, (st, L)), w.2) := by
         rw [show (game5L S e sh Y (.inl x)).run (st, L) = (fun c => (c, (st, L))) <$>
           (liftM (OracleSpec.query (spec := H5 n π F G M) x) : OracleComp _ F) from rfl,
@@ -119,7 +124,8 @@ theorem flatL5 (sh : Fin n → F) (Y : G) {α : Type} (oa : OracleComp (S5 n π 
       rw [h1, h2]
       simp only [bind_assoc, pure_bind]
       exact bind_congr fun w => ih _ _ _ _
-    · have h1 : (simulateQ (H5 n π F G M).randomOracle ((game5L S e sh Y (.inr q)).run (st, L))).run c =
+    · have h1 :
+        (simulateQ (H5 n π F G M).randomOracle ((game5L S e sh Y (.inr q)).run (st, L))).run c =
           (simulateQ (H5 n π F G M).randomOracle (simulateQ liftL5
             ((honest5L S e false sh Y q).run (st, L)))).run c := rfl
       have h2 : (implL S e (Dh := D5 n π F G M) id false sh Y (.inr q)).run ((st, L), c) =
@@ -143,27 +149,33 @@ noncomputable def realGame5L (A : Forger5 n π F G M) (len : ℕ) : ProbComp Boo
     (oa5L S e A ω (fun i => evalCoeffs f (S.pt i)) (f 0 • S.g) L)).run' ∅
   pure (decide (Win5 S r r.c))
 
-theorem sign_eq5 (hπ : 0 < π) (sh : Fin n → F) (Y : G) {α : Type}
+omit [Fintype G] [Fintype M] [Fintype F] in
+theorem sign_eq5 [Finite F] (hπ : 0 < π) (sh : Fin n → F) (Y : G) {α : Type}
     (oa : OracleComp (S5 n π F G M) α) (len q : ℕ) (hql : q ≤ len)
     (hq : oa.IsQueryBoundP (fun t => t.isRight = true) q) (c : (H5 n π F G M).QueryCache) :
     (simulateQ (H5 n π F G M).romImpl ((simulateQ (game5 S e sh Y) oa).run St5.init)).run c =ᵈ
       (Frost.ROM.unifList (Secs π F) len >>= fun L =>
         (fun z => ((z.1.1, z.1.2.1), z.2)) <$> (simulateQ (H5 n π F G M).randomOracle
           ((simulateQ (game5L S e sh Y) oa).run (St5.init, L))).run c) := by
+  have := Fintype.ofFinite F
   rw [flatC5]
   have h := coins_eq_list S e (Dh := D5 n π F G M) id hπ sh Y oa len q hql hq c
   have h2 := h.bind_left (fun z => (pure ((z.1, z.2.1), z.2.2)) : _ → ProbComp _)
   rw [map_eq_bind_pure_comp]
   refine h2.trans ?_
-  simp only [flatL5, map_bind, Functor.map_map, bind_assoc, map_eq_bind_pure_comp,
+  simp only [flatL5, bind_assoc, map_eq_bind_pure_comp,
     Function.comp_def, pure_bind]
   exact EvalDistEq.rfl
 
+omit [Fintype F] [Fintype G] [Fintype M] in
 /-- **The dealer game with coins is the game with the batch secrets from a uniform list.** -/
-theorem realGame5_L (hπ : 0 < π) (A : Forger5 n π F G M) {qO : ℕ}
+theorem realGame5_L [Finite M] [Finite G] [Finite F] (hπ : 0 < π) (A : Forger5 n π F G M) {qO : ℕ}
     (hO : ∀ ω cs Y Ys, (A.main ω cs Y Ys).IsQueryBoundP (fun t => t.isRight = true) qO)
     (len : ℕ) (hql : qO ≤ len) :
     Pr{let b ← realGame5 S e A}[b = true] = Pr{let b ← realGame5L S e A len}[b = true] := by
+  have := Fintype.ofFinite F
+  have := Fintype.ofFinite G
+  have := Fintype.ofFinite M
   refine EvalDistEq.prEvent_eq ?_ _
   unfold realGame5 realGame5L
   refine EvalDistEq.bind_right _ fun f => EvalDistEq.bind_right _ fun ω => ?_

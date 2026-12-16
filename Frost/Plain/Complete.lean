@@ -33,6 +33,7 @@ open Frost.DKG Frost.Sign
 variable {F G M Ctx : Type} [Field F] [AddCommGroup G] [Module F G] {n d π K : ℕ}
   [DecidableEq F] [DecidableEq G] [DecidableEq M] (S : Setup n F G Ctx)
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq M] in
 /-- A published, unused pair listed in `B` is found. -/
 theorem findPair_isSome (cp : Fin n → ℕ → G × G) (st : PSt n F G M) (i : Fin n) (B : CL n G)
     (j : ℕ) (hj : j < st.pub i) (hu : (i, j) ∉ st.used) (hB : B i = some (cp i j)) :
@@ -43,6 +44,7 @@ theorem findPair_isSome (cp : Fin n → ℕ → G × G) (st : PSt n F G M) (i : 
 
 variable (e : Fin d ↪ Fin n)
 
+omit [DecidableEq F] [DecidableEq M] in
 /-- An honest signer answers when a pair is found and every listed commitment is non-zero. -/
 theorem signH_some (sh : Fin n → F) (Y : G) (ns : Fin n → Fin K → F × F) (i : Fin n) (m : M)
     (B : CL n G) (st : PSt n F G M) (j : ℕ) (hi : i ∉ corrSet e)
@@ -54,6 +56,7 @@ theorem signH_some (sh : Fin n → F) (Y : G) (ns : Fin n → Fin K → F × F) 
   obtain ⟨_, _, _, _, rfl⟩ := hx
   rfl
 
+omit [DecidableEq F] [DecidableEq G] in
 /-- **The honest responses aggregate to a valid signature.** For a list `B` whose signing set has
 at least `t = d + 1` members, Shamir shares `sₗ = f(pt l)`, nonces `(dₗ, eₗ)` committed in `B`, any
 binding factors `ρs` and challenge `c`, the responses `zₗ = dₗ + eₗ ρₗ + λₗ sₗ c` of `signH` satisfy
@@ -88,23 +91,25 @@ theorem aggregate_valid (f : Fin (d + 1) → F) (B : CL n G) (hS : d + 1 ≤ (ss
 def toCL (B : CommitmentList n G) : CL n G :=
   fun l => (B.find? fun x => decide (x.id = l)).map fun x => (x.D, x.E)
 
-omit [DecidableEq F] [DecidableEq M] in
+omit [DecidableEq F] [DecidableEq M] [AddCommGroup G] [DecidableEq G] in
 theorem toCL_isSome (B : CommitmentList n G) (l : Fin n) :
     (toCL B l).isSome ↔ l ∈ signers B := by
   simp only [toCL, Option.isSome_map, List.find?_isSome, signers, List.mem_toFinset,
     List.mem_map, decide_eq_true_eq]
 
-omit [DecidableEq F] [DecidableEq M] in
+omit [DecidableEq F] [DecidableEq M] [DecidableEq G] [AddCommGroup G] in
 /-- The signing sets agree. -/
 theorem sset_toCL (B : CommitmentList n G) : sset (toCL B) = signers B := by
+  classical
   ext l; simp [sset, toCL_isSome]
 
-omit [DecidableEq F] [DecidableEq M] in
+omit [DecidableEq F] [DecidableEq M] [DecidableEq G] in
 /-- The Lagrange coefficients agree. -/
 theorem lamS_toCL (B : CommitmentList n G) (i : Fin n) : lamS S (toCL B) i = lam S B i := by
+  classical
   simp [lamS, lam, sset_toCL]
 
-omit [Field F] [Module F G] [DecidableEq F] [DecidableEq M] in
+omit [Field F] [Module F G] [DecidableEq F] [DecidableEq M] [DecidableEq G] in
 /-- A sum over the participants of the entry listed for each is the sum over the list, when
 the list's signers are distinct. -/
 theorem sum_find_eq (B : CommitmentList n G) (hB : (B.map Entry.id).Nodup) (φ : Entry n G → G) :
@@ -121,26 +126,28 @@ theorem sum_find_eq (B : CommitmentList n G) (hB : (B.map Entry.id).Nodup) (φ :
         (if l = x.id then φ x else 0) + (B.find? fun y => decide (y.id = l)).elim 0 φ := by
       intro l
       by_cases hl : l = x.id
-      · subst hl; simp [List.find?_cons, hnone]
+      · subst hl; simp [hnone]
       · have : ¬ x.id = l := fun h => hl h.symm
-        simp [List.find?_cons, this, hl]
+        simp [this, hl]
     simp only [hsplit, Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ, ite_true,
       List.map_cons, List.sum_cons, ih hB.2]
 
-omit [DecidableEq F] [DecidableEq M] in
+omit [DecidableEq F] [DecidableEq M] [DecidableEq G] in
 /-- **The group commitments agree**, for binding factors `ρs` that are the library's
 `H₁(ℓ, m, B)` on the signing set. -/
 theorem groupR_toCL (H₁ : BindingHash n F G M) (m : M) (B : CommitmentList n G)
     (hB : (B.map Entry.id).Nodup) (ρs : List F)
     (hρ : ∀ l ∈ signers B, ρs.getD l 0 = H₁ l m B) :
     groupR (toCL B) ρs = groupCommitment H₁ m B := by
+  classical
   have hfind : ∀ l : Fin n, (toCL B l).elim 0 (fun p => p.1 + ρs.getD l 0 • p.2) =
       (B.find? fun x => decide (x.id = l)).elim 0 (fun x => entryCommitment H₁ m B x) := by
     intro l
     cases h : B.find? (fun x => decide (x.id = l)) with
     | none => simp [toCL, h]
     | some x =>
-      have hxl : x.id = l := of_decide_eq_true (List.find?_some (p := fun y : Entry n G => decide (y.id = l)) h)
+      have hxl : x.id = l :=
+          of_decide_eq_true (List.find?_some (p := fun y : Entry n G => decide (y.id = l)) h)
       have hxB : x ∈ B := List.mem_of_find?_eq_some h
       have hl : l ∈ signers B := by
         simp only [signers, List.mem_toFinset, List.mem_map]; exact ⟨x, hxB, hxl⟩
@@ -148,7 +155,7 @@ theorem groupR_toCL (H₁ : BindingHash n F G M) (m : M) (B : CommitmentList n G
       rw [hρ l hl, hxl]
   rw [groupR, Finset.sum_congr rfl fun l _ => hfind l, sum_find_eq B hB, groupCommitment]
 
-omit [DecidableEq F] [DecidableEq M] in
+omit [DecidableEq F] [DecidableEq M] [DecidableEq G] in
 /-- **The game's response is the library's `shareValue`** (Fig. 3 step 5), for the hashes
 `H₁(ℓ, m, B) = H(ℓ, m, toCL B)`, `H₂ = H` on the right, binding factors read from `H` and no key
 offset. -/
@@ -159,6 +166,7 @@ theorem signH_response_eq (H : PD n G M → F) (Y : G) (i : Fin n) (s : F) (p : 
         H (.inr (groupR (toCL B) ρs, Y + (0 : F) • S.g, m)) =
       shareValue S (fun l m B => H (.inl (l, m, toCL B))) (fun R Y m => H (.inr (R, Y, m))) Y i s
         p m B := by
+  classical
   rw [groupR_toCL (fun l m B => H (.inl (l, m, toCL B))) m B hB ρs hρ, lamS_toCL, hρ i hi]
   simp [shareValue, challenge, bindingFactor]
 
@@ -185,6 +193,7 @@ theorem kgOk_honest (g : G) (bc : Fin n → Round1Msg (d + 1) F G) (l : Fin n) (
 
 variable [DecidableEq G] (S : Setup n F G Ctx) (e : Fin d ↪ Fin n)
 
+omit [DecidableEq G] in
 /-- Shares computed honestly from the committed polynomials pass every Feldman check. -/
 theorem feldOk_honest (bc : Fin n → Round1Msg (d + 1) F G) (b : Fin n → Fin (d + 1) → F)
     (hb : ∀ l, (bc l).commitment = commit S.g (b l)) :

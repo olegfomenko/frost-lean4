@@ -63,6 +63,7 @@ noncomputable def hdeR : DEp n π NB F → F :=
 /-- The oracle function of the analysis. -/
 noncomputable def hR : D1 n π NB F G M → F := Sum.elim Kf (hdeR S e Kf xs σ A ω c')
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq M] in
 theorem mainR_eq :
     mainR S e xs σ A ω = A.main ω (corrupt e (shareF S e (xs 0) σ)) (xs 0 • S.g)
       (fun i => shareF S e (xs 0) σ i • S.g) := by

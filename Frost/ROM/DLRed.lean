@@ -30,6 +30,8 @@ def embS : HDom d π F G Ctx M → HDom d π F G Ctx M × G
   | .two R Y m => (.two 0 Y m, R)
   | x => (x, 0)
 
+omit [Field F] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M]
+  [SampleableType F] [Inhabited F] in
 theorem embS_injective :
     Function.Injective (embS (d := d) (π := π) (F := F) (G := G) (Ctx := Ctx) (M := M)) := by
   intro a b hab
@@ -47,9 +49,12 @@ def SignedOK (sg : List M) : HDom d π F G Ctx M → Prop
   | .two _ _ m => m ∈ sg
   | _ => True
 
-instance (sg : List M) : DecidablePred (SignedOK (d := d) (π := π) (F := F) (G := G) (Ctx := Ctx) sg) :=
+instance (sg : List M) : DecidablePred
+    (SignedOK (d := d) (π := π) (F := F) (G := G) (Ctx := Ctx) sg) :=
   fun x => by cases x <;> simp only [SignedOK] <;> infer_instance
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq Ctx]
+  [DecidableEq M] [SampleableType F] [Inhabited F] in
 theorem signedOK_mono {sg sg' : List M} (hs : sg ⊆ sg') (x : HDom d π F G Ctx M) :
     SignedOK sg x → SignedOK sg' x := by
   cases x <;> simp only [SignedOK] <;> first | exact fun h => hs h | exact id
@@ -61,15 +66,20 @@ def JX (st : XState d π F G Ctx M) (Sc : (HDom d π F G Ctx M × G →ₒ F).Qu
 /-! ## Mirrored programs and the mirrored simulator -/
 
 /-- An honest program run with the mirrored oracle. -/
-def runProgB {α : Type} (p : HState d π F G M → OracleComp (RSpec d π F G Ctx M) (α × HState d π F G M)) :
+def runProgB {α : Type}
+    (p : HState d π F G M → OracleComp (RSpec d π F G Ctx M) (α × HState d π F G M)) :
     StateT (GState d π F G Ctx M) (MB d π F G Ctx M) α := fun st => do
-  let z ← (simulateQ (mirrorRom (R := F) (embS (d := d) (π := π) (F := F) (G := G) (Ctx := Ctx) (M := M))) (p st.2)).run st.1
+  let z ← (simulateQ
+      (mirrorRom (R := F) (embS (d := d) (π := π) (F := F) (G := G) (Ctx := Ctx) (M := M)))
+      (p st.2)).run st.1
   pure (z.1.1, (z.2, z.1.2))
 
 /-- The forger's hash queries, mirrored. -/
 def roImplB : QueryImpl (HSpec d π F G Ctx M) (StateT (GState d π F G Ctx M) (MB d π F G Ctx M)) :=
   fun x st => do
-    let z ← (simulateQ (mirrorRom (R := F) (embS (d := d) (π := π) (F := F) (G := G) (Ctx := Ctx) (M := M))) (ro (π := π) (Ctx := Ctx) (M := M) x)).run st.1
+    let z ← (simulateQ
+        (mirrorRom (R := F) (embS (d := d) (π := π) (F := F) (G := G) (Ctx := Ctx) (M := M)))
+        (ro (π := π) (Ctx := Ctx) (M := M) x)).run st.1
     pure (z.1, (z.2, st.2))
 
 /-- The game handler of a family of programs, mirrored. -/
@@ -103,7 +113,8 @@ noncomputable def sign1PB (pt : G → M → Slot d F G → F → HDom d π F G C
     match st.1.2.slots[st.1.2.next]? with
     | none => pure (none, st)
     | some sl => do
-      let z ← (simulateQ (mirrorRom (R := F) (embS (d := d) (π := π) (F := F) (G := G) (Ctx := Ctx) (M := M)))
+      let z ← (simulateQ
+          (mirrorRom (R := F) (embS (d := d) (π := π) (F := F) (G := G) (Ctx := Ctx) (M := M)))
         (ro (π := π) (Ctx := Ctx) (M := M) (.rho m (commitList sl.pub)))).run st.1.1
       let x := pt st.1.2.Y m sl z.1
       let col := decide (Collides z.2 st.2 x)
@@ -157,10 +168,13 @@ def KG12 : GQuery d π F G M → Prop
 def HFrame (q : GQuery d π F G M) (s s' : HState d π F G M) : Prop :=
   s.signed ⊆ s'.signed ∧ (KInv s → KInv s') ∧ (¬KG12 q → s'.bcast = s.bcast)
 
+omit [Field F] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M] [SampleableType F]
+  [Inhabited F] in
 theorem frame_same (q : GQuery d π F G M) {s s' : HState d π F G M} (h1 : s'.signed = s.signed)
     (h2 : s'.ready = s.ready) (h3 : s'.Y = s.Y) (h4 : s'.bcast = s.bcast) : HFrame q s s' :=
   ⟨by rw [h1], fun hk hr => by rw [h3, h4]; exact hk (h2 ▸ hr), fun _ => h4⟩
 
+omit [DecidableEq Ctx] [Inhabited F] in
 theorem progWith_frame (q : GQuery d π F G M) (s : HState d π F G M) :
     ∀ z ∈ support (progWith (Ctx := Ctx) S h (simPrep1Prog S) (simSign2Prog S h) q s),
       HFrame q s z.2 := by
@@ -263,12 +277,14 @@ theorem progWith_frame (q : GQuery d π F G M) (s : HState d π F G M) :
 /-! ## Coupling the mirrored simulator -/
 
 /-- `progStep`, mirrored. -/
-def progStepB {α : Type} (p : HState d π F G M → OracleComp (RSpec d π F G Ctx M) (α × HState d π F G M))
+def progStepB {α : Type}
+    (p : HState d π F G M → OracleComp (RSpec d π F G Ctx M) (α × HState d π F G M))
     (st : XState d π F G Ctx M) : MB d π F G Ctx M (α × XState d π F G Ctx M) := do
   let z ← (simulateQ (mirrorRom (R := F) (embS (d := d) (π := π) (F := F) (G := G) (Ctx := Ctx)
     (M := M))) (p st.1.2)).run st.1.1
   pure (z.1.1, ((z.2, z.1.2), st.2))
 
+omit [Field F] [Module F G] [Inhabited F] in
 theorem progStep_couple {α : Type}
     (p : HState d π F G M → OracleComp (RSpec d π F G Ctx M) (α × HState d π F G M))
     (hp : ∀ hs, ∀ z ∈ support (p hs), hs.signed ⊆ z.2.signed) (st : XState d π F G Ctx M) :
@@ -281,6 +297,7 @@ theorem progStep_couple {α : Type}
   have hz := mem_support_of_mem_support_simulateQ_run _ _ _ hS.2
   exact hS.1.1.mono_P (signedOK_mono (hp _ _ hz))
 
+omit [Inhabited F] in
 theorem simImplB_inl_run (x : HDom d π F G Ctx M) (st : XState d π F G Ctx M) :
     (simImplB S h hg (.inl x)).run st = progStepB (fun hs => (fun v => (v, hs)) <$> ro x) st := by
   change (do
@@ -290,7 +307,9 @@ theorem simImplB_inl_run (x : HDom d π F G Ctx M) (st : XState d π F G Ctx M) 
   change ((roImplB x st.1) >>= _) = _
   simp [roImplB]
 
-theorem simImplB_inr_run (q : GQuery d π F G M) (hq : ∀ m, q ≠ .sign1 m) (st : XState d π F G Ctx M) :
+omit [Inhabited F] in
+theorem simImplB_inr_run (q : GQuery d π F G M) (hq : ∀ m, q ≠ .sign1 m)
+    (st : XState d π F G Ctx M) :
     (simImplB S h hg (.inr q)).run st =
       progStepB (progWith S h (simPrep1Prog S) (simSign2Prog S h) q) st := by
   have key : (simImplB S h hg (.inr q)).run st = (do
@@ -300,10 +319,12 @@ theorem simImplB_inr_run (q : GQuery d π F G M) (hq : ∀ m, q ≠ .sign1 m) (s
   rw [key]
   simp [runProgB, progStepB, StateT.run]
 
+omit [Inhabited F] in
 theorem sign1P_couple (pt : G → M → Slot d F G → F → HDom d π F G Ctx M)
     (hpt : ∀ Y m sl hρ (sg : List M), SignedOK (m :: sg) (pt Y m sl hρ)) (m : M)
     (st : XState d π F G Ctx M) :
-    Couple ((sign1PB S h pt m).run st) ((sign1P S h pt m).run st) (JX st) (fun q Sc => JX q.2 Sc) := by
+    Couple ((sign1PB S h pt m).run st) ((sign1P S h pt m).run st) (JX st)
+        (fun q Sc => JX q.2 Sc) := by
   change Couple (sign1PB S h pt m st) (sign1P S h pt m st) _ _
   unfold sign1PB sign1P
   split_ifs
@@ -321,8 +342,10 @@ theorem sign1P_couple (pt : G → M → Slot d F G → F → HDom d π F G Ctx M
       · exact h1.cacheQuery (hpt _ _ _ _ _) _
   · exact Couple.pure' _ fun Sc hS => hS
 
+omit [Inhabited F] in
 theorem progSign1_eq_sign1P (m : M) :
-    progSign1 (π := π) (Ctx := Ctx) S h hg m = sign1P S h (fun Y m sl hρ => sessPt S h hg Y m sl hρ) m := by
+    progSign1 (π := π) (Ctx := Ctx) S h hg m =
+        sign1P S h (fun Y m sl hρ => sessPt S h hg Y m sl hρ) m := by
   funext st
   simp only [progSign1, sign1With, sign1P, simulateQ_romImpl_ro]
   split_ifs
@@ -333,10 +356,13 @@ theorem progSign1_eq_sign1P (m : M) :
       split_ifs <;> simp
   · rfl
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F]
+  [Inhabited F] in
 theorem sessPt_signedOK (Y : G) (m : M) (sl : Slot d F G) (hρ : F) (sg : List M) :
     SignedOK (m :: sg) (sessPt (π := π) (Ctx := Ctx) S h hg Y m sl hρ) := by
   simp [sessPt, SignedOK]
 
+omit [Inhabited F] in
 /-- **Each step of the mirrored simulator is coupled to the simulator's step.** -/
 theorem simImplB_couple (t : (Spec d π F G Ctx M).Domain) (st : XState d π F G Ctx M) :
     Couple ((simImplB S h hg t).run st) ((simImpl S h hg t).run st) (JX st)
@@ -352,7 +378,7 @@ theorem simImplB_couple (t : (Spec d π F G Ctx M).Domain) (st : XState d π F G
       change Couple ((sign1PB S h _ m).run st) ((progSign1 S h hg m).run st) _ _
       rw [progSign1_eq_sign1P]
       exact sign1P_couple S h _ (sessPt_signedOK S h hg) m st
-    · push_neg at hq
+    · push Not at hq
       rw [simImplB_inr_run S h hg q hq, simImpl, hybridImpl_run_inr _ _ q hq]
       exact progStep_couple _ (fun hs z hz => (progWith_frame S h q hs z hz).1) st
 
@@ -380,6 +406,7 @@ def failExtB {α : Type} (m : StateT (EState d π F G Ctx M) (MB d π F G Ctx M)
   let z ← m.run st
   pure (z.1, (z.2.1, { z.2.2 with fail := true }))
 
+omit [Field F] [Module F G] [Inhabited F] in
 theorem couple_wrap {α : Type} {mB : StateT (XState d π F G Ctx M) (MB d π F G Ctx M) α}
     {mA : StateT (XState d π F G Ctx M) ProbComp α} (st : EState d π F G Ctx M)
     (hm : Couple (mB.run st.1.1) (mA.run st.1.1) (JX st.1.1) (fun q Sc => JX q.2 Sc)) :
@@ -388,6 +415,7 @@ theorem couple_wrap {α : Type} {mB : StateT (XState d π F G Ctx M) (MB d π F 
   Couple.bind (Couple.bind hm fun _ => Couple.pure' _ fun _ h => h) fun _ =>
     Couple.pure' _ fun _ h => h
 
+omit [Field F] [Module F G] [Inhabited F] in
 theorem couple_fail {α : Type} {mB : StateT (EState d π F G Ctx M) (MB d π F G Ctx M) α}
     {mA : StateT (EState d π F G Ctx M) ProbComp α} (st : EState d π F G Ctx M)
     (hm : Couple (mB.run st) (mA.run st) (JE st) (fun q Sc => JE q.2 Sc)) :
@@ -435,11 +463,13 @@ theorem extKGW_eq (st : EState d π F G Ctx M) :
       let x ← ($ᵗ F : ProbComp F)
       extKGP S h A Q N (x • S.g) st) := rfl
 
+omit [Inhabited F] [DecidableEq F] [DecidableEq Ctx] in
 theorem kgComp_progAt (sg : List M) (hb : Round1Msg (d + 1) F G) :
-    ProgAt (SignedOK (d := d) (π := π) (F := F) (G := G) (Ctx := Ctx) sg) (kgComp S h A hb) :=
-  ProgAt.of_noProg (NoProg.bind (noProg_bstage _) fun _ =>
-    NoProg.bind (noProg_allM _ (fun _ => NoProg.bind (noProg_bro _) fun _ => NoProg.pure _) _)
-      fun _ => NoProg.pure _)
+    ProgAt (SignedOK (d := d) (π := π) (F := F) (G := G) (Ctx := Ctx) sg) (kgComp S h A hb) := by
+  classical
+  exact ProgAt.of_noProg (NoProg.bind (noProg_bstage _) fun _ =>
+      NoProg.bind (noProg_allM _ (fun _ => NoProg.bind (noProg_bro _) fun _ => NoProg.pure _) _)
+        fun _ => NoProg.pure _)
 
 theorem extKGB_couple (pk : G) (st : EState d π F G Ctx M) :
     Couple (extKGB S h A Q N pk st) (extKGP S h A Q N pk st) (JE st) (fun q Sc => JE q.2 Sc) := by
@@ -455,7 +485,7 @@ theorem extKGB_couple (pk : G) (st : EState d π F G Ctx M) :
         (fun Sc hS => ⟨rfl, (show JInv _ _ st.1.1.1.1 Sc from hS).cacheQuery
           (by simp [SignedOK]) _, trivial⟩) (fun _ _ h => h)) fun z => ?_
     exact Couple.bind (Couple.lift _ fun _ _ Sc hS => hS) fun _ => Couple.pure' _ fun Sc hS => hS
-  · show JInv _ _ _ Sc
+  · change JInv _ _ _ Sc
     simp only [kgFinishW]
     convert hS using 2
     simp only [forgetH, kgUpd, kgHs]
@@ -480,17 +510,20 @@ noncomputable def extPrep0B (σ : A.St) (st : EState d π F G Ctx M) :
   let x ← prepExtract0B S h A Q N σ (simPub S st.1.1.1.2.Yh r cb) Kh μ st.1.1.1.1
   pure (prepFinish S h A st r cb x)
 
+omit [Inhabited F] [DecidableEq Ctx] in
 theorem prepCompP_progAt (sg : List M) (σ : A.St) (hpub : Fin π → PubTuple G) (Kh : F)
     (μ : Fin π → F × F) :
     ProgAt (SignedOK (d := d) (π := π) (F := F) (G := G) (Ctx := Ctx) sg)
       (prepCompP S h A σ hpub Kh μ) := by
+  classical
   rw [prepCompP_eq]
   exact ProgAt.bind (ProgAt.of_noProg (noProg_prepPre h A σ Kh)) fun x =>
     ProgAt.bind (ProgAt.prog (by simp [progPt, SignedOK]) Kh) fun fr =>
       ProgAt.of_noProg (noProg_prepTail S h A hpub μ x fr)
 
 theorem extPrep0B_couple (σ : A.St) (st : EState d π F G Ctx M) :
-    Couple (extPrep0B S h A Q N σ st) (extPrep0 S h A Q N σ st) (JE st) (fun q Sc => JE q.2 Sc) := by
+    Couple (extPrep0B S h A Q N σ st) (extPrep0 S h A Q N σ st) (JE st)
+        (fun q Sc => JE q.2 Sc) := by
   refine Couple.bind (Couple.lift _ fun _ _ Sc hS => hS) fun r =>
     Couple.bind (Couple.lift _ fun _ _ Sc hS => hS) fun cb =>
     Couple.bind (Couple.lift _ fun _ _ Sc hS => hS) fun Kh =>
@@ -504,6 +537,7 @@ theorem extPrep0B_couple (σ : A.St) (st : EState d π F G Ctx M) :
       (fun Sc hS => ⟨rfl, hS, trivial⟩) (fun _ _ h => h)) fun z => ?_
   exact Couple.bind (Couple.lift _ fun _ _ Sc hS => hS) fun _ => Couple.pure' _ fun Sc hS => hS
 
+omit [Inhabited F] in
 theorem sign1K_eq_sign1P (ks : Fin (d + 1) → F × F) (m : M) :
     sign1K (π := π) (Ctx := Ctx) S h ks m =
       sign1P S h (fun Y m sl hρ => sessPtK (π := π) (Ctx := Ctx) h Y m ks sl hρ) m := by
@@ -544,6 +578,8 @@ noncomputable def extImplWB (pk : G) :
     else liftExtB (liftAuxB (simImplB S h hg (.inr q)))
   | .inl x => liftExtB (liftAuxB (simImplB S h hg (.inl x)))
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F]
+  [Inhabited F] in
 theorem sessPtK_signedOK (Y : G) (m : M) (ks : Fin (d + 1) → F × F) (sl : Slot d F G) (hρ : F)
     (sg : List M) : SignedOK (m :: sg) (sessPtK (π := π) (Ctx := Ctx) h Y m ks sl hρ) := by
   simp [sessPtK, SignedOK]
@@ -572,7 +608,8 @@ theorem extImplWB_couple (pk : G) (t : (SpecB d π F G Ctx M A.St).Domain)
       exact Couple.bind (sign1P_couple S h _ (sessPtK_signedOK h · · _) m st.1.1) fun _ =>
         Couple.pure' _ fun _ h => h
     · push Not at hq
-      have eA : extImplWP S h hg A Q N pk (.inr (.inl q)) = extImplK0 S h hg A Q N (.inr (.inl q)) :=
+      have eA : extImplWP S h hg A Q N pk (.inr (.inl q)) =
+          extImplK0 S h hg A Q N (.inr (.inl q)) :=
         rfl
       have eB : extImplWB S h hg A Q N pk (.inr (.inl q)) =
           if Standalone q then failExtB (liftExtB (liftAuxB (simImplB S h hg (.inr q))))

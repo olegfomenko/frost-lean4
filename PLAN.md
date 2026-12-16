@@ -33,11 +33,14 @@ Departures from the plan:
   extractor are separate theorems (`keyGen_secrecy`, `reduction_success`), not fields of the
   bundle. Phase 2 uses `committed_secret`, `sum_lagrange_verificationShares` and
   `verificationShare_self` directly, not the bundle.
-- **Tooling.** CI is a GitHub Actions workflow (`.github/workflows/ci.yml`; not yet run, as
-  the repository has no remote). Mathlib's standard linters run on every build and the code
-  is warning-free, except two things. The copyright-header linter is disabled, because the
-  licence is the owner's choice. Lean's suggestions to adopt the `module` system are left
-  as they are.
+- **Tooling.** CI is a GitHub Actions workflow (`.github/workflows/ci.yml`). Mathlib's standard
+  linters run on every build and the code is warning-free, except Lake's suggestions to adopt
+  the `module` system, which are left as they are. The copyright-header linter is disabled,
+  because the licence is the owner's choice. Conventions the linters enforce here: a theorem
+  omits the section variables it does not use (`omit … in`); a `Decidable`/`Fintype` instance
+  that only the proof needs is not a hypothesis (the proof starts with `classical`, or takes
+  `Finite` and uses `Fintype.ofFinite`); a `simp` whose result a later tactic depends on is a
+  `simp only [...]`; lines are at most 100 characters.
 
 ## 0. Sources
 

@@ -86,7 +86,8 @@ noncomputable def sign1P (hn : Hon n F G) (H : IDom n π F G M → F) (i : Fin n
     if NZL i B then
       (some ((hn.ab i j).1 + (hn.ab i j).2 * H (pRho m B)), { st with
         used := (i, j) :: st.used
-        sess := Function.update st.sess i (Function.update (st.sess i) j (some (m, B, H (pRho m B))))
+        sess :=
+            Function.update st.sess i (Function.update (st.sess i) j (some (m, B, H (pRho m B))))
         })
     else (none, st)
 
@@ -134,7 +135,7 @@ noncomputable def respRI (ns : Fin n → Fin K → F × F × F × F) (sh : Fin n
     (j : ℕ) (B : CLI n G) (ρ c δ : F) : F :=
   (tsec ns i j).1 + (tsec ns i j).2.1 * ρ + lamI S B i * (sh i + δ) * c
 
-omit [DecidableEq F] [DecidableEq G] [DecidableEq M] in
+omit [DecidableEq F] [DecidableEq G] [DecidableEq M] [Field F] [AddCommGroup G] [Module F G] in
 theorem runH_iq [DecidableEq F] [DecidableEq G] [DecidableEq M] (H : IDom n π F G M → F)
     (x : IDom n π F G M) (L : List (IDom n π F G M)) :
     runH H (iq (F := F) x) L = (H x, if x ∈ L then L else L ++ [x]) := by
@@ -142,7 +143,8 @@ theorem runH_iq [DecidableEq F] [DecidableEq G] [DecidableEq M] (H : IDom n π F
     (bind_pure _).symm, runH_query_bind, runH_pure]
 
 theorem runH_allM (H : IDom n π F G M → F) (Φ : F) (Ks : Fin n → F)
-    (LJ : Fin n → (Fin π → PT G) × (Fin π → F × F)) (xs : List (Fin n)) (L : List (IDom n π F G M)) :
+    (LJ : Fin n → (Fin π → PT G) × (Fin π → F × F)) (xs : List (Fin n))
+        (L : List (IDom n π F G M)) :
     (runH H (xs.allM fun l => do
         let c ← iq (pFour l Φ)
         let Kl ← iq (pThree fun k => recomp S ((LJ l).1 k) ((LJ l).2 k) c)
@@ -159,9 +161,9 @@ theorem runH_allM (H : IDom n π F G M → F) (Φ : F) (Ks : Fin n → F)
     by_cases h1 : (∀ k, NZT ((LJ x).1 k)) ∧
         H (pThree fun k => recomp S ((LJ x).1 k) ((LJ x).2 k) (H (pFour x Φ))) = Ks x
     · have hd := decide_eq_true h1
-      rw [if_pos hd, hd, Bool.true_and]; exact ih _
+      rw [ite_eq_left hd, hd, Bool.true_and]; exact ih _
     · have hd := decide_eq_false h1
-      rw [if_neg (by rw [hd]; simp), hd, Bool.false_and, runH_pure]
+      rw [ite_eq_right (by rw [hd]; simp), hd, Bool.false_and, runH_pure]
 
 theorem runH_gameStepI (H : IDom n π F G M → F) (sh : Fin n → F) (Y : G)
     (ns : Fin n → Fin K → F × F × F × F) (ks : Fin n → Fin K → F × F)
@@ -177,7 +179,8 @@ theorem runH_gameStepI (H : IDom n π F G M → F) (sh : Fin n → F) (Y : G)
     rfl
   · cases q with
     | prep1 i =>
-      change (runH H (prep1I S e (π := π) ns ks i st) L).1 = prep1P S e (K := K) (honR S ns ks) H i st
+      change (runH H (prep1I S e (π := π) ns ks i st) L).1 =
+          prep1P S e (K := K) (honR S ns ks) H i st
       unfold prep1I prep1P
       split_ifs
       · rw [runH_bind, runH_iq, runH_pure]; rfl
@@ -205,8 +208,8 @@ theorem runH_gameStepI (H : IDom n π F G M → F) (sh : Fin n → F) (Y : G)
       change (runH H (sign1I S e (π := π) ns i m B st) L).1 = sign1P e (honR S ns ks) H i m B st
       unfold sign1I sign1P
       by_cases hc : i ∈ corrSet e
-      · rw [if_pos hc, if_pos hc]; rfl
-      rw [if_neg hc, if_neg hc]
+      · rw [ite_eq_left hc, ite_eq_left hc]; rfl
+      rw [ite_eq_right hc, ite_eq_right hc]
       rw [show findSlot (fun i j => pubOf S (tsec ns i j)) st i B =
         findSlot (honR S ns ks).pub st i B from rfl]
       cases findSlot (honR S ns ks).pub st i B with
@@ -214,8 +217,8 @@ theorem runH_gameStepI (H : IDom n π F G M → F) (sh : Fin n → F) (Y : G)
       | some j =>
         simp only
         by_cases hnz : NZL i B
-        · rw [if_pos hnz, if_pos hnz, runH_bind, runH_iq, runH_pure]; rfl
-        · rw [if_neg hnz, if_neg hnz]; rfl
+        · rw [ite_eq_left hnz, ite_eq_left hnz, runH_bind, runH_iq, runH_pure]; rfl
+        · rw [ite_eq_right hnz, ite_eq_right hnz]; rfl
     | sign2 i j ρs =>
       change (runH H (sign2I S (π := π) sh Y ns i j ρs st) L).1 =
         sign2P S (honR S ns ks) H (respRI S ns sh) Y i j ρs st
@@ -250,6 +253,7 @@ theorem oaI_out (A : IForger n π F G M) (ω : A.Tape) (sh : Fin n → F) (Y : G
 
 /-! ## Record invariants -/
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M] in
 theorem closeS_sess (st : ISt n F G M) (i : Fin n) (j : ℕ) (i' : Fin n) (j' : ℕ) :
     (closeS st i j).sess i' j' = if i' = i ∧ j' = j then none else st.sess i' j' := by
   unfold closeS
@@ -262,7 +266,7 @@ theorem closeS_sess (st : ISt n F G M) (i : Fin n) (j : ℕ) (i' : Fin n) (j' : 
     · rw [Function.update_of_ne hj]; simp [hj]
   · rw [Function.update_of_ne hi]; simp [hi]
 
-omit [DecidableEq F] [DecidableEq M] in
+omit [DecidableEq F] [DecidableEq M] [Field F] [AddCommGroup G] [Module F G] in
 theorem findSlot_spec {cp : Fin n → ℕ → PT G} {st : ISt n F G M} {i : Fin n} {B : CLI n G}
     {j : ℕ} (hf : findSlot cp st i B = some j) :
     j ∈ st.slots i ∧ (i, j) ∉ st.used ∧ B i = some (cp i j) := by
@@ -290,16 +294,19 @@ def RecInvI (hn : Hon n F G) (H : IDom n π F G M → F)
     r.c = H (pTwo r.R (Y + st.off.1 • S.g) r.m) ∧ r.δ = st.off.2 r.i ∧
     r.z = resp r.i r.j r.B r.ρ r.c r.δ
 
+omit [DecidableEq F] [DecidableEq M] in
 theorem recInvI_init (hn : Hon n F G) (H : IDom n π F G M → F)
     (resp : Fin n → ℕ → CLI n G → F → F → F → F) (Y : G) :
     RecInvI S e (K := K) hn H resp Y ISt.init := by
   refine ⟨fun _ _ h => ?_, fun _ _ h => ?_, fun _ h => ?_, ?_, fun h => ?_, fun _ _ _ h => ?_,
     fun _ h => ?_, fun _ h => ?_⟩ <;> simp_all [ISt.init]
 
+omit [DecidableEq M] in
 theorem recInvI_step (hn : Hon n F G) (H : IDom n π F G M → F)
     (resp : Fin n → ℕ → CLI n G → F → F → F → F) (Y : G) (t : (ISp n π F G M).Domain)
     (st : ISt n F G M) (hI : RecInvI S e (K := K) hn H resp Y st) :
     RecInvI S e (K := K) hn H resp Y ((implPI S e (K := K) hn H resp Y t).run st : Id _).2 := by
+  classical
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ := hI
   rcases t with x | q
   · exact ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩
@@ -358,8 +365,8 @@ theorem recInvI_step (hn : Hon n F G) (H : IDom n π F G M → F)
       change RecInvI S e (K := K) hn H resp Y (sign1P e hn H i m B st).2
       unfold sign1P
       by_cases hc : i ∈ corrSet e
-      · rw [if_pos hc]; exact ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩
-      rw [if_neg hc]
+      · rw [ite_eq_left hc]; exact ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩
+      rw [ite_eq_right hc]
       rcases hf : findSlot hn.pub st i B with _ | j
       · exact ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩
       · obtain ⟨hjs, hju, hjB⟩ := findSlot_spec hf
@@ -449,13 +456,15 @@ theorem recInvI_step (hn : Hon n F G) (H : IDom n π F G M → F)
         refine ⟨h1, h2, h3, h4, fun _ => rfl, h6, h7, fun r hr => ?_⟩
         simp only [hnil, List.not_mem_nil] at hr
 
+omit [DecidableEq M] in
 /-- The records of a pure game run are consistent. -/
 theorem gamePI_recInv (A : IForger n π F G M) (ω : A.Tape) (hn : Hon n F G)
     (H : IDom n π F G M → F) (resp : Fin n → ℕ → CLI n G → F → F → F → F) (cs : Fin n → F)
     (Y : G) (Ys : Fin n → G) :
-    RecInvI S e (K := K) hn H resp Y (gamePI S e (K := K) A ω hn H resp cs Y Ys).2 :=
-  sim_inv_id _ _ (fun t st hI => recInvI_step S e hn H resp Y t st hI) _ _
-    (recInvI_init S e hn H resp Y)
+    RecInvI S e (K := K) hn H resp Y (gamePI S e (K := K) A ω hn H resp cs Y Ys).2 := by
+  classical
+  exact sim_inv_id _ _ (fun t st hI => recInvI_step S e hn H resp Y t st hI) _ _
+      (recInvI_init S e hn H resp Y)
 
 /-! ## Logged points -/
 
@@ -464,7 +473,7 @@ theorem mem_ite_log {D : Type} [DecidableEq D] (x : D) (L : List D) :
     ∀ y ∈ L, y ∈ (if x ∈ L then L else L ++ [x]) := by
   intro y hy; split_ifs <;> simp [hy]
 
-omit [DecidableEq F] [DecidableEq G] [DecidableEq M] in
+omit [DecidableEq F] [DecidableEq G] [DecidableEq M] [Field F] [AddCommGroup G] [Module F G] in
 theorem runH_log_monoI [DecidableEq F] [DecidableEq G] [DecidableEq M] {α : Type}
     (H : IDom n π F G M → F) (oa : OracleComp (IH n π F G M) α) (L : List (IDom n π F G M)) :
     ∀ y ∈ L, y ∈ (runH H oa L).2 := by
@@ -521,8 +530,8 @@ theorem logInvI_step (H : IDom n π F G M → F) (sh : Fin n → F) (Y : G)
         (runH H (sign1I S e (π := π) ns i m B st) L).2
       unfold sign1I
       by_cases hc : i ∈ corrSet e
-      · rw [if_pos hc, runH_pure]; exact hI
-      rw [if_neg hc]
+      · rw [ite_eq_left hc, runH_pure]; exact hI
+      rw [ite_eq_right hc]
       rcases hf : findSlot (fun i j => pubOf S (tsec ns i j)) st i B with _ | j
       · simp only [runH_pure]; exact hI
       · simp only

@@ -27,15 +27,18 @@ theorem outB5_eq (Kf : Oth n π NB F G M → F) (xs : Fin (Lc + 1) → F) (σ : 
           ((((run₁ S e Kf xs σ A ω).1.1.2.2 - (run₂ S e Kf xs σ A ω c').1.1.2.2) /
             (Kf (xR S e Kf xs σ A ω) - c')) - (run₁ S e Kf xs σ A ω).1.2.off.1)
           (run₁ S e Kf xs σ A ω).1.2.recs (run₂ S e Kf xs σ A ω c').1.2.recs
-          (run₂ S e Kf xs σ A ω c').2.2.2 (fun p => ((run₂ S e Kf xs σ A ω c').2.1 p).getD 0) t).getD t 0,
-        ∅ ∪ ptsR S e (fun i => xs i • S.g) σ ((run₁ S e Kf xs σ A ω).1.2, (run₁ S e Kf xs σ A ω).2) ∪
+          (run₂ S e Kf xs σ A ω c').2.2.2
+              (fun p => ((run₂ S e Kf xs σ A ω c').2.1 p).getD 0) t).getD t 0,
+        ∅ ∪ ptsR S e (fun i => xs i • S.g) σ
+            ((run₁ S e Kf xs σ A ω).1.2, (run₁ S e Kf xs σ A ω).2) ∪
           ptsR S e (fun i => xs i • S.g) σ ((run₂ S e Kf xs σ A ω c').1.2,
             (run₂ S e Kf xs σ A ω c').2) ∪
           (List.range Lc).toFinset.biUnion fun t => comp5 S e Kf xs σ
             ((((run₁ S e Kf xs σ A ω).1.1.2.2 - (run₂ S e Kf xs σ A ω c').1.1.2.2) /
               (Kf (xR S e Kf xs σ A ω) - c')) - (run₁ S e Kf xs σ A ω).1.2.off.1)
             (run₁ S e Kf xs σ A ω).1.2.recs (run₂ S e Kf xs σ A ω c').1.2.recs
-            (run₂ S e Kf xs σ A ω c').2.2.2 (fun p => ((run₂ S e Kf xs σ A ω c').2.1 p).getD 0) t) :=
+            (run₂ S e Kf xs σ A ω c').2.2.2
+                (fun p => ((run₂ S e Kf xs σ A ω c').2.1 p).getD 0) t) :=
   rfl
 
 /-- **On the good event the reduction wins.** -/
@@ -142,7 +145,8 @@ theorem outB5_good (hinj : Function.Injective (· • S.g : F → G)) (A : Forge
   have hHde : ∀ p t, r₂.2.1 p = some t → hdeR S e Kf xs σ A ω c' p = xsAt xs t := by
     intro p t hp; unfold hdeR; rw [← hr₂, hp]; rfl
   have hsecT : ∀ (K : D1 n π NB F G M → F), K = H ∨ K = H' → ∀ (i : Fin n)
-      (t : Fin NB × (Fin n → F) × Fin π), (secT K i t).1 = hdeR S e Kf xs σ A ω c' (i, t.1, t.2.1, t.2.2, 0) ∧
+      (t : Fin NB × (Fin n → F) × Fin π), (secT K i t).1 =
+          hdeR S e Kf xs σ A ω c' (i, t.1, t.2.1, t.2.2, 0) ∧
         (secT K i t).2.1 = hdeR S e Kf xs σ A ω c' (i, t.1, t.2.1, t.2.2, 1) := by
     intro K hK i t
     rcases hK with rfl | rfl
@@ -167,7 +171,7 @@ theorem outB5_good (hinj : Function.Injective (· • S.g : F → G)) (A : Forge
     · exact hC₂ r hr c
   refine ⟨?_, ?_⟩
   · funext idx
-    show (if idx.val = 0 then xs 0 else _) = xs idx
+    change (if idx.val = 0 then xs 0 else _) = xs idx
     split_ifs with h0
     · congr 1; exact (Fin.ext h0).symm
     · have hlt : idx.val - 1 < Lc := by have := idx.isLt; omega

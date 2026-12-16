@@ -111,6 +111,7 @@ open Frost.DKG Frost.Plain Frost.ROM
 variable {F G M Ctx : Type} [Field F] [AddCommGroup G] [Module F G] {n d π K : ℕ} {α : Type}
   [DecidableEq G] [DecidableEq M] (S : Setup n F G Ctx) (e : Fin d ↪ Fin n) (h : Fin n)
 
+omit [DecidableEq M] in
 /-- **An accepting verification caches valid challenges** for every corrupted proof. -/
 theorem kgVerify_valid (Hp : PD n G M → F) (bc : Fin n → Round1Msg (d + 1) F G)
     (xs : List (Fin n)) :
@@ -149,6 +150,7 @@ variable {F G M Ctx : Type} [Field F] [AddCommGroup G] [Module F G] {n d π K : 
   [DecidableEq F] [DecidableEq G] [DecidableEq M] [Finite F] [SampleableType F] [Inhabited M]
   (S : Setup n F G Ctx) (e : Fin d ↪ Fin n) (h : Fin n)
 
+omit [DecidableEq F] [SampleableType F] [Inhabited M] in
 /-- **A successful seeded PedPoP run has extractable proofs.** -/
 theorem pp_valid {A : PPForger n d π F G M} {q₁ q₂ qM qS : ℕ} (hA : PPBounded A q₁ q₂ qM qS)
     (Q : ℕ) (hQ : q₁ + d ≤ Q) (f : Fin (d + 1) → F) (ns : Fin n → Fin K → F × F) (τ : BTape A)
@@ -162,7 +164,7 @@ theorem pp_valid {A : PPForger n d π F G M} {q₁ q₂ qM qS : ℕ} (hA : PPBou
   set R1 := runSeed (subP Hp (kgComp S e A τ.ω (hbT S e h f τ))) (c0T S e h f τ, τ.u, []) with hR1
   have hok : R1.1.2.2 = true := by
     by_contra hc
-    rw [if_neg hc] at hpp
+    rw [ite_eq_right hc] at hpp
     exact absurd hpp (by simp)
   set R0 := runSeed (subP Hp (A.kg1 τ.ω (hbT S e h f τ))) (c0T S e h f τ, τ.u, []) with hR0
   set Rv := runSeed (subP Hp (kgVerify S e (M := M) R0.1.2)) R0.2 with hRv

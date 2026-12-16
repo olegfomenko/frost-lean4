@@ -13,7 +13,15 @@ open OracleComp OracleSpec
 namespace Frost.Inter.PedPoP
 
 open Frost.DKG Frost.Plain Frost.ROM Frost.Inter
-open Frost.Plain.PedPoP (runSeed_pure KD kgPt kgOk corrL hShares FeldOk keyPP shareOf dummyMsg hbOf hpt ptsC commitB rB seedStep seedDet runSeed runSeed_query_bind runSeed_bind seedStep_of_some seedStep_of_cons runH_fst_log outH_query_bind seed_eager seedRO₀_det seedRO_lift_det seedStep_cache_mono seedStep_cache_self runSeed_cache_mono LogInv logInv_seedStep logInv_runSeed seedStep_log_length runSeed_log_length length_of_mem_support_reps reps_map_evalDistEq bind_const_evalDistEq prEvent_bind_le_add bind_const_evalDistEq' unif_update_evalDistEq cacheP mask merge_cacheP_pt program_evalDistEq cov_bijective pair_cov sum_split commitB_zero allM_bound corrL_length bound_false mapM_bound sum_ite_corr commitB_eq)
+open Frost.Plain.PedPoP
+    (runSeed_pure KD kgPt kgOk corrL hShares FeldOk keyPP shareOf dummyMsg hbOf hpt ptsC commitB rB
+    seedStep seedDet runSeed runSeed_query_bind runSeed_bind seedStep_of_some seedStep_of_cons
+    runH_fst_log outH_query_bind seed_eager seedRO₀_det seedRO_lift_det seedStep_cache_mono
+    seedStep_cache_self runSeed_cache_mono LogInv logInv_seedStep logInv_runSeed seedStep_log_length
+    runSeed_log_length length_of_mem_support_reps reps_map_evalDistEq bind_const_evalDistEq
+    prEvent_bind_le_add bind_const_evalDistEq' unif_update_evalDistEq cacheP mask merge_cacheP_pt
+    program_evalDistEq cov_bijective pair_cov sum_split commitB_zero allM_bound corrL_length
+    bound_false mapM_bound sum_ite_corr commitB_eq)
 
 variable {F G M Ctx : Type} [Field F] [AddCommGroup G] [Module F G] {n d π K : ℕ} {α : Type}
 
@@ -27,30 +35,35 @@ def subQ (Hp : IDom n π F G M → F) : QueryImpl (QH n π F G M) (OracleComp (K
   | .inr p => pure (Hp p)
 
 /-- A run with the signing hashes fixed to `Hp`. -/
-def subP (Hp : IDom n π F G M → F) (oa : OracleComp (QH n π F G M) α) : OracleComp (KD n G →ₒ F) α :=
+def subP (Hp : IDom n π F G M → F) (oa : OracleComp (QH n π F G M) α) : OracleComp
+    (KD n G →ₒ F) α :=
   simulateQ (subQ Hp) oa
 
-omit [DecidableEq F] [DecidableEq G] [DecidableEq M] in
+omit [DecidableEq F] [DecidableEq G] [DecidableEq M] [Field F] [AddCommGroup G] [Module F G] in
 @[simp] theorem subP_pure (Hp : IDom n π F G M → F) (a : α) :
     subP Hp (pure a : OracleComp (QH n π F G M) α) = pure a := rfl
 
-omit [DecidableEq F] [DecidableEq G] [DecidableEq M] in
+omit [DecidableEq F] [DecidableEq G] [DecidableEq M] [Field F] [AddCommGroup G] [Module F G] in
 theorem subP_bind {β : Type} (Hp : IDom n π F G M → F) (oa : OracleComp (QH n π F G M) α)
     (ob : α → OracleComp (QH n π F G M) β) :
     subP Hp (oa >>= ob) = subP Hp oa >>= fun a => subP Hp (ob a) := by
   simp [subP]
 
-omit [DecidableEq F] [DecidableEq G] [DecidableEq M] in
-theorem subP_query_inl (Hp : IDom n π F G M → F) (x : KD n G) (k : F → OracleComp (QH n π F G M) α) :
+omit [DecidableEq F] [DecidableEq G] [DecidableEq M] [Field F] [AddCommGroup G] [Module F G] in
+theorem subP_query_inl (Hp : IDom n π F G M → F) (x : KD n G)
+    (k : F → OracleComp (QH n π F G M) α) :
     subP Hp (liftM (OracleSpec.query (spec := QH n π F G M) (.inl x)) >>= k) =
       liftM (OracleSpec.query (spec := KD n G →ₒ F) x) >>= fun v => subP Hp (k v) := by
   simp [subP, subQ]
 
-omit [DecidableEq F] [DecidableEq G] [DecidableEq M] in
-theorem subP_query_inr (Hp : IDom n π F G M → F) (p : IDom n π F G M) (k : F → OracleComp (QH n π F G M) α) :
-    subP Hp (liftM (OracleSpec.query (spec := QH n π F G M) (.inr p)) >>= k) = subP Hp (k (Hp p)) := by
+omit [DecidableEq F] [DecidableEq G] [DecidableEq M] [Field F] [AddCommGroup G] [Module F G] in
+theorem subP_query_inr (Hp : IDom n π F G M → F) (p : IDom n π F G M)
+    (k : F → OracleComp (QH n π F G M) α) :
+    subP Hp (liftM (OracleSpec.query (spec := QH n π F G M) (.inr p)) >>= k) =
+        subP Hp (k (Hp p)) := by
   simp [subP, subQ]
 
+omit [Field F] [AddCommGroup G] [Module F G] in
 /-- **The eager run on the joint domain** is the eager run of the substituted computation. -/
 theorem outH_subP (Hk : KD n G → F) (Hp : IDom n π F G M → F) (oa : OracleComp (QH n π F G M) α) :
     outH (Sum.elim Hk Hp) oa = outH Hk (subP Hp oa) := by
@@ -61,6 +74,7 @@ theorem outH_subP (Hk : KD n G → F) (Hp : IDom n π F G M → F) (oa : OracleC
     · rw [outH_query_bind, subP_query_inl, outH_query_bind]; exact ih _
     · rw [outH_query_bind, subP_query_inr]; exact ih _
 
+omit [Field F] [AddCommGroup G] [Module F G] in
 /-- A signing-hash computation lifted to the joint oracle and substituted is its eager value. -/
 theorem subP_liftP (Hp : IDom n π F G M → F) (oa : OracleComp (IH n π F G M) α) :
     subP Hp (liftP oa) = pure (outH Hp oa) := by
@@ -79,6 +93,7 @@ section stages
 variable [DecidableEq F] [DecidableEq G] [DecidableEq M] [Finite F] [SampleableType F]
   (S : Setup n F G Ctx) (e : Fin d ↪ Fin n)
 
+omit [DecidableEq M] [Finite F] [SampleableType F] in
 /-- **A KeyGen stage of the reduction, against the trusted-dealer game's pure handler**, is the
 seeded run of the substituted stage; the honest signer's state is untouched. -/
 theorem implP_bImplH (hn : Hon n F G) (Hp : IDom n π F G M → F)
@@ -116,6 +131,7 @@ def extractD (Hp : IDom n π F G M → F) (A : PPForger n d π F G M) (ω : A.Ta
     | none => none
   else none
 
+omit [DecidableEq M] [Finite F] [SampleableType F] in
 theorem implP_reruns (hn : Hon n F G) (Hp : IDom n π F G M → F)
     (resp : Fin n → ℕ → CLI n G → F → F → F → F)
     (Y : G) (A : PPForger n d π F G M) (ω : A.Tape) (hb : Fin n → Round1Msg (d + 1) F G)
@@ -124,6 +140,7 @@ theorem implP_reruns (hn : Hon n F G) (Hp : IDom n π F G M → F)
       (vs.mapM fun v => seedObs <$> kgRunB S e A ω hb (c0, pre ++ v, []))).run pst : Id _) =
       pure (vs.map fun v => seedObs (runSeed (subP Hp (kgComp S e A ω hb)) (c0, pre ++ v, [])),
         pst) := by
+  classical
   induction vs with
   | nil => rfl
   | cons v vs ih =>
@@ -137,6 +154,7 @@ theorem implP_reruns (hn : Hon n F G) (Hp : IDom n π F G M → F)
     rw [ih]
     rfl
 
+omit [DecidableEq M] [Finite F] in
 theorem implP_extractB (hn : Hon n F G) (Hp : IDom n π F G M → F)
     (resp : Fin n → ℕ → CLI n G → F → F → F → F) (Y : G) (A : PPForger n d π F G M) (ω : A.Tape)
     (hb : Fin n → Round1Msg (d + 1) F G) (c0 : (KD n G →ₒ F).QueryCache) (Q N : ℕ) (u : List F)
@@ -144,6 +162,7 @@ theorem implP_extractB (hn : Hon n F G) (Hp : IDom n π F G M → F)
     ((simulateQ (implPI S e (π := π) (K := K) hn Hp resp Y)
       (extractB S e A ω hb c0 Q N u vs z l)).run pst : Id _) =
       pure (extractD S e Hp A ω hb c0 Q N u vs z l, pst) := by
+  classical
   unfold extractB extractD
   split_ifs with hv
   · cases hp : posOf (kgTgt (A := A)) l z with
@@ -162,8 +181,10 @@ def extractAllD (Hp : IDom n π F G M → F) (A : PPForger n d π F G M) (ω : A
     (hb : Fin n → Round1Msg (d + 1) F G) (c0 : (KD n G →ₒ F).QueryCache) (Q N : ℕ) (u : List F)
     (vs : List (List F)) (z : Obs (KGR A) (KD n G) F) :
     List (Option (Obs (KGR A) (KD n G) F)) :=
-  (List.finRange n).map fun l => if l ∈ corrSet e then extractD S e Hp A ω hb c0 Q N u vs z l else none
+  (List.finRange n).map fun l =>
+    if l ∈ corrSet e then extractD S e Hp A ω hb c0 Q N u vs z l else none
 
+omit [DecidableEq M] [Finite F] in
 theorem implP_extractAll (hn : Hon n F G) (Hp : IDom n π F G M → F)
     (resp : Fin n → ℕ → CLI n G → F → F → F → F) (Y : G) (A : PPForger n d π F G M) (ω : A.Tape)
     (hb : Fin n → Round1Msg (d + 1) F G) (c0 : (KD n G →ₒ F).QueryCache) (Q N : ℕ) (u : List F)
@@ -172,6 +193,7 @@ theorem implP_extractAll (hn : Hon n F G) (Hp : IDom n π F G M → F)
       ((List.finRange n).mapM fun l =>
         if l ∈ corrSet e then extractB S e A ω hb c0 Q N u vs z l else pure none)).run pst : Id _) =
       pure (extractAllD S e Hp A ω hb c0 Q N u vs z, pst) := by
+  classical
   unfold extractAllD
   generalize List.finRange n = ls
   induction ls with
@@ -204,6 +226,7 @@ noncomputable def jointJ (hn : Hon n F G) (Hp : IDom n π F G M → F)
   | .inr (.sign2 i j ρs) => fun p =>
     pure ((sign2P S hn Hp resp Y i j ρs p.2).1, (p.1, (sign2P S hn Hp resp Y i j ρs p.2).2))
 
+omit [DecidableEq M] [Finite F] [SampleableType F] in
 /-- **The reduction's signing phase against the pure handler** is a run of `jointJ`. -/
 theorem implP_bImplM (hn : Hon n F G) (Hp : IDom n π F G M → F)
     (resp : Fin n → ℕ → CLI n G → F → F → F → F) (Y : G) (oa : OracleComp (QSp n π F G M) α) :
@@ -225,12 +248,14 @@ theorem implP_bImplM (hn : Hon n F G) (Hp : IDom n π F G M → F)
       · simp only [simulateQ_bind, simulateQ_spec_query, StateT.run_bind]
         exact ih _ _ _
 
+omit [Finite F] [SampleableType F] [DecidableEq M] in
 theorem seed_ppImpl_step (Hp : IDom n π F G M → F) (s : Fin n → F) (Y : G)
     (ns : Fin n → Fin K → F × F × F × F) (ks : Fin n → Fin K → F × F)
     (t : (QSp n π F G M).Domain) (st : SeedState (KD n G) F) (pst : ISt n F G M) :
     runSeed (subP Hp ((ppImpl S e s Y ns ks t).run pst)) st =
       (fun r => ((r.1, r.2.2), r.2.1))
         ((jointJ S e (K := K) (honR S ns ks) Hp (respRI S ns s) Y t).run (st, pst) : Id _) := by
+  classical
   rcases t with (x | p) | q
   · change runSeed (subP Hp (liftM (OracleSpec.query (spec := QH n π F G M) (.inl x)) >>=
       fun v => pure (v, pst))) st = _
@@ -272,6 +297,7 @@ theorem seed_ppImpl_step (Hp : IDom n π F G M → F) (s : Fin n → F) (Y : G)
       rw [runH_gameStepI]
       rfl
 
+omit [DecidableEq M] [Finite F] [SampleableType F] in
 /-- **The PedPoP signing phase, seeded and substituted**, is a run of `jointJ`. -/
 theorem seed_ppImpl (Hp : IDom n π F G M → F) (s : Fin n → F) (Y : G)
     (ns : Fin n → Fin K → F × F × F × F) (ks : Fin n → Fin K → F × F)
@@ -281,6 +307,7 @@ theorem seed_ppImpl (Hp : IDom n π F G M → F) (s : Fin n → F) (Y : G)
         (fun r => ((r.1, r.2.2), r.2.1))
           ((simulateQ (jointJ S e (K := K) (honR S ns ks) Hp (respRI S ns s) Y) oa).run
             (st, pst) : Id _) := by
+  classical
   induction oa using OracleComp.inductionOn with
   | pure a => intro st pst; rfl
   | query_bind t k ih =>

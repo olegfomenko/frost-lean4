@@ -93,6 +93,7 @@ theorem seedRO_run_prog (p : D × R) (st : SeedState D R) :
     (seedRO (.inr p)).run st = pure (progOk st.1 p, (progC st.1 p, st.2)) := by
   simp [seedRO, seedProg, StateT.run]
 
+omit [SampleableType R] [DecidableEq R] in
 theorem progC_mono (c : (D →ₒ R).QueryCache) (p : D × R) : c ≤ progC c p := by
   unfold progC
   split_ifs with h
@@ -167,7 +168,7 @@ theorem seedRO_nil_run {α : Type} (oa : OracleComp (PSpec D R) α) :
     simp only [simulateQ_bind, simulateQ_spec_query, StateT.run_bind, map_bind]
     rcases x with x | p
     swap
-    · simp only [seedRO_run_prog, lazyP, QueryImpl.add_apply_inr, progLazy, StateT.run, pure_bind]
+    · simp only [lazyP, QueryImpl.add_apply_inr, progLazy, StateT.run, pure_bind]
       exact ih _ _ log
     simp only [lazyP, QueryImpl.add_apply_inl]
     cases hcx : c x with
@@ -181,6 +182,7 @@ theorem seedRO_nil_run {α : Type} (oa : OracleComp (PSpec D R) α) :
       exact bind_congr fun v => ih v _ _
 
 
+omit [DecidableEq R] in
 theorem unifList_add (s t : ℕ) :
     unifList R (s + t) = (do
       let a ← unifList R s
@@ -192,6 +194,7 @@ theorem unifList_add (s t : ℕ) :
     rw [Nat.succ_add]
     simp only [unifList, ih, bind_assoc, pure_bind, List.cons_append]
 
+omit [DecidableEq R] in
 theorem length_of_mem_support_unifList {n : ℕ} {u : List R} (hu : u ∈ support (unifList R n)) :
     u.length = n := by
   induction n generalizing u with
@@ -274,16 +277,27 @@ theorem seedRO_log_prefix {α : Type} (oa : OracleComp (PSpec D R) α) :
     refine List.IsPrefix.trans ?_ (ih w.1 w.2 z hz)
     rcases x with x | p
     swap
-    · rw [seedRO_run_prog] at hw; simp at hw; subst hw; exact List.prefix_refl _
+    · rw [seedRO_run_prog] at hw
+      simp only [add_apply_inr, MonadAttach.support_pure, Set.mem_singleton_iff] at hw
+      subst hw
+      exact List.prefix_refl _
     cases hcx : st.1 x with
-    | some v => rw [seedRO_run_some hcx] at hw; simp at hw; subst hw; exact List.prefix_refl _
+    | some v =>
+      rw [seedRO_run_some hcx] at hw
+      simp only [add_apply_inl, MonadAttach.support_pure, Set.mem_singleton_iff] at hw
+      subst hw
+      exact List.prefix_refl _
     | none =>
       cases hu : st.2.1 with
       | nil =>
-        rw [seedRO_run_nil hcx hu] at hw; simp at hw
+        rw [seedRO_run_nil hcx hu] at hw
+        simp only [add_apply_inl, bind_pure_comp, MonadAttach.support_map, support_uniformSample,
+            Set.image_univ, Set.mem_range] at hw
         obtain ⟨_, _, rfl⟩ := hw; exact List.prefix_append _ _
       | cons v r =>
-        rw [seedRO_run_cons hcx v r hu] at hw; simp at hw; subst hw
+        rw [seedRO_run_cons hcx v r hu] at hw
+        simp only [add_apply_inl, MonadAttach.support_pure, Set.mem_singleton_iff] at hw
+        subst hw
         exact List.prefix_append _ _
 
 /-- **Runs agree until their seeds do.** Two seeded runs from the same cache and log, whose seeds
@@ -328,11 +342,15 @@ theorem seedRO_log_take {α : Type} (oa : OracleComp (PSpec D R) α) :
           intro u w hw
           cases hu : u with
           | nil =>
-            rw [seedRO_run_nil (st := (c, u, log)) hcx hu] at hw; simp at hw
+            rw [seedRO_run_nil (st := (c, u, log)) hcx hu] at hw
+            simp only [add_apply_inl, bind_pure_comp, MonadAttach.support_map,
+                support_uniformSample, Set.image_univ, Set.mem_range] at hw
             obtain ⟨_, _, rfl⟩ := hw; rfl
           | cons v r =>
             rw [seedRO_run_cons (st := (c, u, log)) hcx v r hu] at hw
-            simp at hw; subst hw; rfl
+            simp only [add_apply_inl, MonadAttach.support_pure, Set.mem_singleton_iff] at hw
+            subst hw
+            rfl
         have p₁ := seedRO_log_prefix (kk w₁.1) w₁.2 z₁ h₁
         have p₂ := seedRO_log_prefix (kk w₂.1) w₂.2 z₂ h₂
         rw [e u₁ w₁ hw₁] at p₁
@@ -377,16 +395,27 @@ theorem seedRO_cache_mono {α : Type} (oa : OracleComp (PSpec D R) α) :
     refine le_trans ?_ (ih w.1 w.2 z hz)
     rcases x with x | p
     swap
-    · rw [seedRO_run_prog] at hw; simp at hw; subst hw; exact progC_mono _ _
+    · rw [seedRO_run_prog] at hw
+      simp only [add_apply_inr, MonadAttach.support_pure, Set.mem_singleton_iff] at hw
+      subst hw
+      exact progC_mono _ _
     cases hcx : st.1 x with
-    | some v => rw [seedRO_run_some hcx] at hw; simp at hw; subst hw; exact le_rfl
+    | some v =>
+      rw [seedRO_run_some hcx] at hw
+      simp only [add_apply_inl, MonadAttach.support_pure, Set.mem_singleton_iff] at hw
+      subst hw
+      exact le_rfl
     | none =>
       cases hu : st.2.1 with
       | nil =>
-        rw [seedRO_run_nil hcx hu] at hw; simp at hw
+        rw [seedRO_run_nil hcx hu] at hw
+        simp only [add_apply_inl, bind_pure_comp, MonadAttach.support_map, support_uniformSample,
+            Set.image_univ, Set.mem_range] at hw
         obtain ⟨_, _, rfl⟩ := hw; exact QueryCache.le_cacheQuery _ hcx
       | cons v r =>
-        rw [seedRO_run_cons hcx v r hu] at hw; simp at hw; subst hw
+        rw [seedRO_run_cons hcx v r hu] at hw
+        simp only [add_apply_inl, MonadAttach.support_pure, Set.mem_singleton_iff] at hw
+        subst hw
         exact QueryCache.le_cacheQuery _ hcx
 
 /-- **The `s`-th fresh point holds the `s`-th seed entry.** If the run logs at least
@@ -454,6 +483,7 @@ theorem seedRO_cache_log {α : Type} (oa : OracleComp (PSpec D R) α) :
           convert this using 3
           exact e.symm
 
+omit [DecidableEq R] in
 /-- **Adaptive hitting.** For a uniform list `u` of length `n`, the probability that some entry
 `u[k]` lies in a set `T (u.take k)` determined by the entries before it, of size at most `m`, is at
 most `n m / |R|`. -/
@@ -462,6 +492,7 @@ theorem prEvent_unifList_hit [Fintype R] (T : List R → Finset R) (m : ℕ)
     ∀ (n : ℕ) (pre : List R),
       Pr{let u ← unifList R n}[∃ k : ℕ, ∃ hk : k < u.length, u[k] ∈ T (pre ++ u.take k)] ≤
         n * m * (Fintype.card R : ENNReal)⁻¹ := by
+  classical
   intro n
   induction n with
   | zero => intro pre; simp [unifList]

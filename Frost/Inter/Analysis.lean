@@ -17,7 +17,7 @@ open Frost.DKG Frost.Plain
 variable {F G M Ctx : Type} [Field F] [AddCommGroup G] [Module F G] {n d π K : ℕ}
   [DecidableEq G] [DecidableEq M] [DecidableEq F] (S : Setup n F G Ctx) (e : Fin d ↪ Fin n)
 
-omit [DecidableEq G] [DecidableEq M] in
+omit [DecidableEq G] [DecidableEq M] [DecidableEq F] in
 theorem wOfI_eq (xs : Fin (2 * (n * K) + 1) → F) (σ : Fin d → F) (τ : Fin n → Fin K → F × F)
     {i : Fin n} {j : ℕ} (hj : j < K) (r : IRec n F G M) (hri : r.i = i) (hrj : r.j = j)
     (hz : r.z = respRI S (nsI xs τ) (shareF S e (xs 0) σ) r.i r.j r.B r.ρ r.c r.δ) :
@@ -26,7 +26,7 @@ theorem wOfI_eq (xs : Fin (2 * (n * K) + 1) → F) (σ : Fin d → F) (τ : Fin 
   unfold wOfI
   rw [hz, hri, hrj]
   unfold respRI tsec nsI nsOf
-  rw [dif_pos hj]
+  rw [dite_eq_left hj]
   ring
 
 omit [DecidableEq G] [DecidableEq M] in
@@ -68,7 +68,7 @@ theorem solvePI_correct (hinj : Function.Injective (· • S.g : F → G))
     | some b =>
       simp only [solvePI]
       by_cases hρ : a.ρ ≠ b.ρ
-      · rw [if_pos hρ, hw L₁ h₁ a ha, hw L₂ h₂ b hb]
+      · rw [ite_eq_left hρ, hw L₁ h₁ a ha, hw L₂ h₂ b hb]
         have hρ' : a.ρ - b.ρ ≠ 0 := sub_ne_zero.mpr hρ
         have e' : (xs ⟨2 * (i.val * K + j) + 1, by have := pidx_lt i hj; omega⟩ +
             xs ⟨2 * (i.val * K + j) + 2, by have := pidx_lt i hj; omega⟩ * a.ρ -
@@ -77,10 +77,10 @@ theorem solvePI_correct (hinj : Function.Injective (· • S.g : F → G))
             (a.ρ - b.ρ) = xs ⟨2 * (i.val * K + j) + 2, by have := pidx_lt i hj; omega⟩ := by
           rw [div_eq_iff hρ']; ring
         rw [e']; congr 1; ring
-      · rw [if_neg hρ, hw L₁ h₁ a ha, he]
+      · rw [ite_eq_right hρ, hw L₁ h₁ a ha, he]
         congr 1; ring
 
-omit [DecidableEq G] [DecidableEq F] in
+omit [DecidableEq G] [DecidableEq F] [Field F] [AddCommGroup G] [Module F G] [DecidableEq M] in
 theorem findRI_of_mem {L : List (IRec n F G M)} (hnd : (L.map fun r => (r.i, r.j)).Nodup)
     {r : IRec n F G M} (hr : r ∈ L) : findRI L r.i r.j = some r := by
   unfold findRI
@@ -99,6 +99,7 @@ noncomputable def optPtI (chal : Fin (2 * (n * K) + 1) → G) (σ : Fin d → F)
     (o : Option (IRec n F G M)) : Finset G :=
   o.elim ∅ fun a => {ptI S e chal σ a.i a.j a.B a.ρ a.c}
 
+omit [DecidableEq M] in
 /-- **At most `2nK` distinct points are queried**, when records of the same tuple with the same
 binding factor also share their query point. -/
 theorem card_leI (chal : Fin (2 * (n * K) + 1) → G) (σ : Fin d → F) (st₁ st₂ : ISt n F G M)
@@ -110,6 +111,7 @@ theorem card_leI (chal : Fin (2 * (n * K) + 1) → G) (σ : Fin d → F) (st₁ 
     (∅ ∪ ptsOfI S e chal σ st₁ ∪ ptsOfI S e chal σ st₂ ∪ (allPairs K).biUnion fun p =>
       compPI chal (findRI st₁.recs p.1 p.2) (findRI st₂.recs p.1 p.2) p.1 p.2).card ≤
         2 * (n * K) := by
+  classical
   set A : Fin n × ℕ → Finset G := fun p => optPtI S e chal σ (findRI st₁.recs p.1 p.2) ∪
     optPtI S e chal σ (findRI st₂.recs p.1 p.2) ∪
     compPI chal (findRI st₁.recs p.1 p.2) (findRI st₂.recs p.1 p.2) p.1 p.2 with hA
@@ -155,9 +157,9 @@ theorem card_leI (chal : Fin (2 * (n * K) + 1) → G) (σ : Fin d → F) (st₁ 
       | some b =>
         simp only [optPtI, compPI, Option.elim_some]
         by_cases hρ : a.ρ ≠ b.ρ
-        · rw [if_pos hρ, Finset.union_empty]
+        · rw [ite_eq_left hρ, Finset.union_empty]
           exact (Finset.card_union_le _ _).trans (by simp)
-        · rw [if_neg hρ]
+        · rw [ite_eq_right hρ]
           push Not at hρ
           have hpa : a.i = p.1 ∧ a.j = p.2 := by
             unfold findRI at ha; simpa using List.find?_some ha
@@ -200,14 +202,18 @@ def CrossD {D α : Type} [DecidableEq D] (tgt : α → D) (oa : OracleComp (D �
 
 variable [SampleableType F] [Fintype G] [Fintype M]
 
+omit [Fintype G] [Fintype M] [SampleableType F] in
 /-- **On a successful local fork without cross collisions, the reduction wins.** -/
-theorem outBI_good (hinj : Function.Injective (· • S.g : F → G)) (A : IForger n π F G M)
+theorem outBI_good [Finite M] [Finite G] (hinj : Function.Injective (· • S.g : F → G))
+    (A : IForger n π F G M)
     (ω : A.Tape) (xs : Fin (2 * (n * K) + 1) → F) (σ : Fin d → F) (τ κ : Fin n → Fin K → F × F)
     (H : IDom n π F G M → F) (c' : F)
     (hF : ForkOK (oaRI S e A ω xs σ τ κ) tgtI (WinI S) H c')
     (hC : ¬ CrossD tgtI (oaRI S e A ω xs σ τ κ) H c') :
     (outBI S e A ω (fun i => xs i • S.g) σ τ κ H c').1 = xs ∧
       (outBI S e A ω (fun i => xs i • S.g) σ τ κ H c').2.card ≤ 2 * (n * K) := by
+  have := Fintype.ofFinite G
+  have := Fintype.ofFinite M
   set sh := shareF S e (xs 0) σ with hsh
   set Y : G := xs 0 • S.g with hYdef
   set z₁ := runPI S e A ω H (fun i => xs i • S.g) σ τ κ with hz₁

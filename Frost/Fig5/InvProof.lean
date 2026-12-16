@@ -111,7 +111,8 @@ theorem secM_logs (i : Fin n) (b : Fin NB) (K : Fin n → F) (L : List (D1 n π 
 omit [Field F] [AddCommGroup G] [Module F G] in
 theorem valM_logs (prog : List ((Fin π → KT G) × F)) (Kb : Fin π → KT G)
     (L : List (D1 n π NB F G M)) (h : progOf prog Kb = none) :
-    fwd (qThree Kb) ∈ (runH H (valM (NB := NB) prog (qThree (n := n) (F := F) (M := M) Kb)) L).2 := by
+    fwd (qThree Kb) ∈
+        (runH H (valM (NB := NB) prog (qThree (n := n) (F := F) (M := M) Kb)) L).2 := by
   unfold valM qThree
   simp only [h]
   exact runH_q1_mem H _ L
@@ -154,7 +155,7 @@ theorem allM_logs (prog : List ((Fin π → KT G) × F)) (Φ : F) (Ks : Fin n �
       pure (decide ((∀ k, NZT ((LJ x).1 k)) ∧ Kl = Ks x))) L = r at hres hx ⊢
     obtain ⟨b, L₁⟩ := r
     cases b with
-    | false => simp only [runH_pure] at hres; exact absurd hres (by simp)
+    | false => simp only at hres; exact absurd hres (by simp)
     | true =>
       simp only at hres ⊢
       rcases List.mem_cons.mp hl with rfl | hl
@@ -185,6 +186,7 @@ structure InvR1 (H : D1 n π NB F G M → F) (Y : G) (st : St1 n π NB F G M)
     st.sess r.i r.j = none ∧ RecI S H Y st L r
   fix : st.recs ≠ [] → st.fix = true
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq M] in
 theorem rowVer_mono {H : D1 n π NB F G M → F} {L L' : List (D1 n π NB F G M)}
     (hL : ∀ y ∈ L, y ∈ L') {Ks : Fin n → F} {k : Fin π} {l : Fin n} {e' : PT G}
     (h : RowVer S H L Ks k l e') : RowVer S H L' Ks k l e' := by
@@ -194,20 +196,26 @@ theorem rowVer_mono {H : D1 n π NB F G M → F} {L L' : List (D1 n π NB F G M)
   · exact Or.inl ⟨hL _ hm, hh⟩
   · exact Or.inr ⟨i', b', K', hL _ hm, hh, hb, fun k c => hL _ (hd k c)⟩
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq M] in
 theorem slotI_mono {H : D1 n π NB F G M → F} {L L' : List (D1 n π NB F G M)}
     (hL : ∀ y ∈ L, y ∈ L') {i : Fin n} {sl : Slot1 n π NB F G} (h : SlotI S H L i sl) :
-    SlotI S H L' i sl :=
-  ⟨h.1, fun l hl => rowVer_mono S hL (h.2.1 l hl), fun c => hL _ (h.2.2.1 c),
-    fun c => hL _ (h.2.2.2 c)⟩
+    SlotI S H L' i sl := by
+  classical
+  exact ⟨h.1, fun l hl => rowVer_mono S hL (h.2.1 l hl), fun c => hL _ (h.2.2.1 c),
+      fun c => hL _ (h.2.2.2 c)⟩
 
+omit [DecidableEq F] [DecidableEq M] in
 theorem recI_mono {H : D1 n π NB F G M → F} {Y : G} {st : St1 n π NB F G M}
     {L L' : List (D1 n π NB F G M)} (hL : ∀ y ∈ L, y ∈ L') {r : Rec1 n π NB F G M}
-    (h : RecI S H Y st L r) : RecI S H Y st L' r :=
-  ⟨slotI_mono S hL h.1, h.2.1, h.2.2.1, hL _ h.2.2.2.1, h.2.2.2.2⟩
+    (h : RecI S H Y st L r) : RecI S H Y st L' r := by
+  classical
+  exact ⟨slotI_mono S hL h.1, h.2.1, h.2.2.1, hL _ h.2.2.2.1, h.2.2.2.2⟩
 
+omit [DecidableEq F] [DecidableEq M] in
 theorem invR1_mono {H : D1 n π NB F G M → F} {Y : G} {st : St1 n π NB F G M}
     {L L' : List (D1 n π NB F G M)} (hL : ∀ y ∈ L, y ∈ L') (h : InvR1 S H Y st L) :
     InvR1 S H Y st L' := by
+  classical
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9⟩ := h
   refine ⟨fun q hq => ?_, fun i p hp => ?_, fun i sl hsl => ?_, h4, h5, fun i j v hv => ?_, h7,
     fun r hr => ?_, h9⟩
@@ -222,6 +230,7 @@ theorem invR1_mono {H : D1 n π NB F G M → F} {Y : G} {st : St1 n π NB F G M}
   · obtain ⟨a1, a2, a3, a4⟩ := h8 r hr
     exact ⟨a1, a2, a3, recI_mono S hL a4⟩
 
+omit [DecidableEq F] [DecidableEq M] in
 theorem invR1_init (H : D1 n π NB F G M → F) (Y : G) :
     InvR1 S H Y (St1.init : St1 n π NB F G M) [] := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> simp [St1.init]
@@ -249,12 +258,13 @@ theorem invR1_prep1 (i : Fin n) (st : St1 n π NB F G M) (L : List (D1 n π NB F
     · rw [runH_bind, runH_q1, runH_pure]
     · rw [runH_pure]
   by_cases hc : i ∉ corrSet e ∧ st.pend i = none ∧ st.nxt i < NB
-  · have hk : kPt i ⟨st.nxt i, hc.2.2⟩ ∈ (runH H (prep1O e (π := π) (G := G) (M := M) i st) L).2 := by
-      unfold prep1O; rw [dif_pos hc]; exact mem_q1_bind H _ _ _
+  · have hk : kPt i ⟨st.nxt i, hc.2.2⟩ ∈
+      (runH H (prep1O e (π := π) (G := G) (M := M) i st) L).2 := by
+      unfold prep1O; rw [dite_eq_left hc]; exact mem_q1_bind H _ _ _
     rw [hst]
     generalize (runH H (prep1O e (π := π) (G := G) (M := M) i st) L).2 = L' at hL hk
     unfold prep1P1
-    rw [dif_pos hc]
+    rw [dite_eq_left hc]
     obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9⟩ := invR1_mono S hL hI
     refine ⟨h1, fun i' p hp => ?_, fun i' sl hsl => ?_, h4, h5, h6, h7, h8, h9⟩
     · simp only at hp ⊢
@@ -262,7 +272,8 @@ theorem invR1_prep1 (i : Fin n) (st : St1 n π NB F G M) (L : List (D1 n π NB F
       · subst hi
         rw [Function.update_self] at hp
         cases hp
-        simp
+        simp only [Function.update_self, reduceCtorEq, IsEmpty.forall_iff,
+            implies_true, and_true, true_and]
         exact hk
       · rw [Function.update_of_ne hi] at hp
         rw [Function.update_of_ne hi]
@@ -282,7 +293,7 @@ theorem invR1_prep1 (i : Fin n) (st : St1 n π NB F G M) (L : List (D1 n π NB F
         exact ⟨a1, a2, a3⟩
   · rw [hst]
     unfold prep1P1
-    rw [dif_neg hc]
+    rw [dite_eq_right hc]
     exact invR1_mono S hL hI
 
 theorem invR1_prep2 (i : Fin n) (Ks : Fin n → F) (st : St1 n π NB F G M)
@@ -339,7 +350,7 @@ theorem invR1_prep2 (i : Fin n) (Ks : Fin n → F) (st : St1 n π NB F G M)
       · subst hi
         rw [Function.update_self] at hp'
         cases hp'
-        exact ⟨p1, p2, p3, fun Φ hΦ' => by simp at hΦ'; rw [← hΦ']⟩
+        exact ⟨p1, p2, p3, fun Φ hΦ' => by simp only [Option.some.injEq] at hΦ'; rw [← hΦ']⟩
       · rw [Function.update_of_ne hi] at hp'
         exact h2 i' p' hp'
     · simp only at hsl ⊢
@@ -357,6 +368,7 @@ omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq M] in
 theorem mem_othersI {i l : Fin n} : l ∈ othersI i ↔ l ≠ i := by
   simp [othersI]
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] in
 theorem progOf_some {prog : List ((Fin π → KT G) × F)} {Kb : Fin π → KT G} {v : F}
     (h : progOf prog Kb = some v) : ∃ q ∈ prog, q.1 = Kb ∧ q.2 = v := by
   unfold progOf at h
@@ -428,7 +440,8 @@ theorem invR1_prep3 (i : Fin n) (LJ : Fin n → (Fin π → PT G) × (Fin π →
   have hnew : ok = true → ∀ k : Fin π,
       SlotI S H L' i ⟨row5 S i (secOf H i p.b p.Ks) LJ k, (p.b, p.Ks, k)⟩ := by
     intro hok' k
-    refine ⟨by simp [row5, secT], fun l hl => ?_, fun c => hsecl k _ (by fin_cases c <;> simp [ptsK]),
+    refine ⟨by
+      simp [row5, secT], fun l hl => ?_, fun c => hsecl k _ (by fin_cases c <;> simp [ptsK]),
       fun c => hsecl k _ (by fin_cases c <;> simp [ptsK])⟩
     have hb : batchOk5 S (val H st.prog) Φ p.Ks LJ l = true :=
       List.all_eq_true.mp hok' l (mem_othersI.mpr hl)
@@ -472,24 +485,24 @@ theorem invR1_prep3 (i : Fin n) (LJ : Fin n → (Fin π → PT G) × (Fin π →
     · subst hi
       rw [Function.update_self]
       by_cases hok' : ok = true
-      · rw [if_pos hok', Function.update_self] at hsl
+      · rw [ite_eq_left hok', Function.update_self] at hsl
         rcases List.mem_append.mp hsl with hsl | hsl
         · obtain ⟨a1, a2, -⟩ := h3 i' sl hsl
           exact ⟨a1, a2, fun _ h => by cases h⟩
         · obtain ⟨k, rfl⟩ := List.mem_ofFn.mp hsl
           exact ⟨hnew hok' k, by simp only; omega, fun _ h => by cases h⟩
-      · rw [if_neg hok'] at hsl
+      · rw [ite_eq_right hok'] at hsl
         obtain ⟨a1, a2, -⟩ := h3 i' sl hsl
         exact ⟨a1, a2, fun _ h => by cases h⟩
     · rw [Function.update_of_ne hi]
       have hsl' : sl ∈ st.slots i' := by
         by_cases hok' : ok = true
-        · rw [if_pos hok', Function.update_of_ne hi] at hsl; exact hsl
-        · rw [if_neg hok'] at hsl; exact hsl
+        · rw [ite_eq_left hok', Function.update_of_ne hi] at hsl; exact hsl
+        · rw [ite_eq_right hok'] at hsl; exact hsl
       exact h3 i' sl hsl'
   · simp only
     by_cases hok' : ok = true
-    · rw [if_pos hok']
+    · rw [ite_eq_left hok']
       by_cases hi : i' = i
       · subst hi
         rw [Function.update_self, List.map_append]
@@ -503,33 +516,33 @@ theorem invR1_prep3 (i : Fin n) (LJ : Fin n → (Fin π → PT G) × (Fin π →
           obtain ⟨k, rfl⟩ := List.mem_ofFn.mp hb
           exact (h3 i' sl hsl).2.2 p hp (congrArg Prod.fst hab)
       · rw [Function.update_of_ne hi]; exact h4 i'
-    · rw [if_neg hok']; exact h4 i'
+    · rw [ite_eq_right hok']; exact h4 i'
   · simp only
     refine le_trans (h5 i') ?_
     by_cases hok' : ok = true
-    · rw [if_pos hok']
+    · rw [ite_eq_left hok']
       by_cases hi : i' = i
       · subst hi; rw [Function.update_self, List.length_append]; omega
       · rw [Function.update_of_ne hi]
-    · rw [if_neg hok']
+    · rw [ite_eq_right hok']
   · obtain ⟨a1, sl, a2, a3⟩ := h6 i' j v hv
     refine ⟨a1, sl, ?_, a3⟩
     simp only
     by_cases hok' : ok = true
-    · rw [if_pos hok']
+    · rw [ite_eq_left hok']
       by_cases hi : i' = i
       · subst hi; rw [Function.update_self]; exact getElem?_append_some a2
       · rw [Function.update_of_ne hi]; exact a2
-    · rw [if_neg hok']; exact a2
+    · rw [ite_eq_right hok']; exact a2
   · obtain ⟨a1, a2, a3, a4⟩ := h8 r hr
     refine ⟨a1, ?_, a3, a4⟩
     simp only
     by_cases hok' : ok = true
-    · rw [if_pos hok']
+    · rw [ite_eq_left hok']
       by_cases hi : r.i = i
       · rw [hi, Function.update_self]; rw [hi] at a2; exact getElem?_append_some a2
       · rw [Function.update_of_ne hi]; exact a2
-    · rw [if_neg hok']; exact a2
+    · rw [ite_eq_right hok']; exact a2
 
 omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M] in
 theorem close1_sess (st : St1 n π NB F G M) (i : Fin n) (j : ℕ) (i' : Fin n) (j' : ℕ) :
@@ -552,8 +565,8 @@ theorem invR1_sign1 (i : Fin n) (m : M) (B : CL n G) (st : St1 n π NB F G M)
   have hst : (runH H (sign1O e (NB := NB) i m B st) L).1 = sign1P1 e H i m B st := by
     unfold sign1O sign1P1
     by_cases hc : i ∈ corrSet e
-    · rw [if_pos hc, if_pos hc, runH_pure]
-    rw [if_neg hc, if_neg hc]
+    · rw [ite_eq_left hc, ite_eq_left hc, runH_pure]
+    rw [ite_eq_right hc, ite_eq_right hc]
     cases (st.slots i)[st.next i]? with
     | none => rw [runH_pure]
     | some sl =>
@@ -563,26 +576,26 @@ theorem invR1_sign1 (i : Fin n) (m : M) (B : CL n G) (st : St1 n π NB F G M)
       · rw [runH_pure]
   rw [hst]
   by_cases hc : i ∈ corrSet e
-  · have : sign1P1 e H i m B st = (none, st) := by unfold sign1P1; rw [if_pos hc]
+  · have : sign1P1 e H i m B st = (none, st) := by unfold sign1P1; rw [ite_eq_left hc]
     rw [this]; exact invR1_mono S hL hI
   rcases hsl : (st.slots i)[st.next i]? with _ | sl
-  · have : sign1P1 e H i m B st = (none, st) := by unfold sign1P1; rw [if_neg hc, hsl]
+  · have : sign1P1 e H i m B st = (none, st) := by unfold sign1P1; rw [ite_eq_right hc, hsl]
     rw [this]; exact invR1_mono S hL hI
   by_cases hok : RowOk1 i sl B
   swap
   · have : sign1P1 e H i m B st = (none, st) := by
-      unfold sign1P1; rw [if_neg hc, hsl]; simp [hok]
+      unfold sign1P1; rw [ite_eq_right hc, hsl]; simp [hok]
     rw [this]; exact invR1_mono S hL hI
   have hlog : fwd (qRho m B) ∈ (runH H (sign1O e (NB := NB) i m B st) L).2 := by
     unfold sign1O
-    rw [if_neg hc, hsl]
+    rw [ite_eq_right hc, hsl]
     simp only [hok, ite_true]
     exact mem_bind_r H _ _ _ _ fun _ _ => mem_q1_bind H _ _ _
   have hst' : (sign1P1 e H i m B st).2 = { st with
       next := Function.update st.next i (st.next i + 1)
       sess := Function.update st.sess i (Function.update (st.sess i) (st.next i)
         (some (m, B, H (fwd (qRho m B))))) } := by
-    unfold sign1P1; rw [if_neg hc, hsl]; simp [hok]
+    unfold sign1P1; rw [ite_eq_right hc, hsl]; simp [hok]
   rw [hst']
   generalize (runH H (sign1O e (NB := NB) i m B st) L).2 = L' at hL hlog
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9⟩ := invR1_mono S hL hI
@@ -705,6 +718,7 @@ theorem invR1_sign2 (i : Fin n) (j : ℕ) (ρs : Fin n → F) (st : St1 n π NB 
       · change (close1 st i j).sess i j = none
         rw [close1_sess]; simp
 
+omit [DecidableEq F] [DecidableEq M] in
 theorem invR1_setOff (Δ : F) (δ : Fin n → F) (st : St1 n π NB F G M)
     (L : List (D1 n π NB F G M)) (hI : InvR1 S H Y st L) :
     InvR1 S H Y (setOff1 st Δ δ) L := by
@@ -733,7 +747,8 @@ theorem invR1_step (t : (S5 n π F G M).Domain) (st : St1 n π NB F G M)
     | sign1 i m B => exact invR1_sign1 S e H Y i m B st L hI
     | sign2 i j ρs => exact invR1_sign2 S H sh Y i j ρs st L hI
     | setOff Δ δ =>
-      change InvR1 S H Y (runH H (pure ((), setOff1 st Δ δ)) L).1.2 (runH H (pure ((), setOff1 st Δ δ)) L).2
+      change InvR1 S H Y (runH H (pure ((), setOff1 st Δ δ)) L).1.2
+          (runH H (pure ((), setOff1 st Δ δ)) L).2
       rw [runH_pure]
       exact invR1_setOff S H Y Δ δ st L hI
 
@@ -741,8 +756,8 @@ end steps
 
 /-! ## Runs -/
 
-omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq M] in
-theorem idx_inj {α : Type} {l : List (Slot1 n π NB F G)} (hl : (l.map Slot1.tag).Nodup)
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq M] [DecidableEq G] in
+theorem idx_inj {l : List (Slot1 n π NB F G)} (hl : (l.map Slot1.tag).Nodup)
     {j₁ j₂ : ℕ} {s₁ s₂ : Slot1 n π NB F G} (h₁ : l[j₁]? = some s₁) (h₂ : l[j₂]? = some s₂)
     (ht : s₁.tag = s₂.tag) : j₁ = j₂ := by
   have e₁ : (l.map Slot1.tag)[j₁]? = some s₁.tag := by rw [List.getElem?_map, h₁]; rfl
@@ -755,6 +770,7 @@ theorem idx_inj {α : Type} {l : List (Slot1 n π NB F G)} (hl : (l.map Slot1.ta
   · exact List.nodup_iff_getElem?_ne_getElem?.mp hl j₂ j₁ hlt
       (List.getElem?_eq_some_iff.mp e₁).1 (e₂.trans e₁.symm)
 
+omit [DecidableEq F] [DecidableEq M] in
 theorem inv1_of_invR1 {H : D1 n π NB F G M → F} {Y : G} {st : St1 n π NB F G M}
     {L : List (D1 n π NB F G M)} (h : InvR1 S H Y st L) : Inv1 S H Y st L := by
   refine ⟨?_, fun r hr => (h.recs r hr).2.2.2⟩
@@ -765,13 +781,14 @@ theorem inv1_of_invR1 {H : D1 n π NB F G M → F} {Y : G} {st : St1 n π NB F G
   obtain ⟨-, a2, -⟩ := h.recs a ha
   obtain ⟨-, b2, -⟩ := h.recs b hb
   rw [hi] at a2
-  have hj := idx_inj (α := Unit) (h.tags b.i) a2 b2 ht
+  have hj := idx_inj (h.tags b.i) a2 b2 ht
   exact List.inj_on_of_nodup_map h.rnd ha hb (by rw [hi, hj])
 
 /-- **The end state of a hybrid run satisfies the invariant**, with the run's log. -/
 theorem inv1_out (A : Forger5 n π F G M) (ω : A.Tape) (H : D1 n π NB F G M → F) (sh : Fin n → F)
     (Y : G) :
-    Inv1 S H Y (outH H (oa1 S e (NB := NB) A ω sh Y)).st (logH H (oa1 S e (NB := NB) A ω sh Y)) := by
+    Inv1 S H Y (outH H (oa1 S e (NB := NB) A ω sh Y)).st
+        (logH H (oa1 S e (NB := NB) A ω sh Y)) := by
   have hrun := runH_sim_inv H (game1 S e (NB := NB) sh Y) (InvR1 S H Y)
     (fun t st L hI => invR1_step S e H sh Y t st L hI)
     (A.main ω (corrupt e sh) Y (fun i => sh i • S.g)) St1.init [] (invR1_init S H Y)

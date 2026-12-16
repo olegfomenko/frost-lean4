@@ -13,10 +13,12 @@ import Frost.DKG.SimKeyGen
   * `n` participants, threshold `t = d + 1`; the forger statically corrupts the `d` participants
     `e` and is the signature aggregator; every other participant is honest.
   * One random oracle on the tagged domain `QD`: the KeyGen proof hash `H(i, φ, R)` (left) and the
-    signing hashes of `Frost.Inter.IDom` (right). KG20's proof hash also takes the context string `Φ`;
+    signing hashes of `Frost.Inter.IDom` (right). KG20's proof hash also takes the context string
+    `Φ`;
     it is a constant of the setup (one KeyGen session), so it is left out of the domain.
   * KeyGen (Fig. 1): every honest participant `i` samples its polynomial `aᵢ` and proof nonce `kᵢ`,
-    and broadcasts `(commit aᵢ, (kᵢ • g, kᵢ + aᵢ₀ cᵢ))` with `cᵢ = H(i, aᵢ₀ • g, kᵢ • g)`. The forger
+    and broadcasts `(commit aᵢ, (kᵢ • g, kᵢ + aᵢ₀ cᵢ))` with `cᵢ = H(i, aᵢ₀ • g, kᵢ • g)`. The
+    forger
     is rushing: it sees the honest broadcasts, then sends the corrupted ones (`kg1`). The honest
     participants check every corrupted proof (proofs of honest participants always pass and are not
     rechecked), send their shares `fᵢ(ℓ)` to the corrupted participants, receive the corrupted

@@ -15,9 +15,10 @@ namespace Frost.Plain
 variable {D F α σ : Type} [DecidableEq D] [Field F] [Fintype D] [SampleableType F] [Fintype F]
 
 theorem zero_pos (S : ProbComp σ) (oa : σ → OracleComp (D →ₒ F) α) (P : D → Prop)
-    [DecidablePred P] (k : ℕ) :
+    (k : ℕ) :
     Pr{let s ← S; let H ← ($ᵗ (D → F) : ProbComp _)}[∃ b, (logH H (oa s))[k]? = some b ∧ P b ∧
       H b = 0] ≤ (Fintype.card F : ℝ≥0∞)⁻¹ := by
+  classical
   have e := resample_evalDistEq' S oa k (fun s H => (pure (∃ b, (logH H (oa s))[k]? = some b ∧
       P b ∧ H b = 0) : ProbComp Prop))
   have := e.prEvent_eq (fun x => x)
@@ -34,7 +35,7 @@ theorem zero_pos (S : ProbComp σ) (oa : σ → OracleComp (D →ₒ F) α) (P :
       rs (oa w.1) k w.2.1 w.2.2 b = 0)
     (fun w => (if ∃ b, (logH w.2.1 (oa w.1))[k]? = some b ∧ P b then some (0 : F) else none) =
       some w.2.2) (fun w hw => ?_)
-  · simp only [map_bind, map_pure, bind_assoc, pure_bind] at hm
+  · simp only [map_bind, map_pure] at hm
     exact hm
   obtain ⟨s, H, c⟩ := w
   obtain ⟨b, hb, hP, h0⟩ := hw
@@ -46,13 +47,14 @@ theorem zero_pos (S : ProbComp σ) (oa : σ → OracleComp (D →ₒ F) α) (P :
     rw [logH_update_prefix _ hk c k le_rfl, hk] at hb
     obtain rfl := Option.some.inj hb
     rw [Function.update_self] at h0
-    rw [if_pos ⟨_, rfl, hP⟩, h0]
+    rw [ite_eq_left ⟨_, rfl, hP⟩, h0]
 
 /-- **A logged point of kind `P` answered `0`** has probability at most `q / |F|`. -/
 theorem zeroHit (S : ProbComp σ) (oa : σ → OracleComp (D →ₒ F) α) (P : D → Prop)
-    [DecidablePred P] (q : ℕ) (hq : ∀ s H, (logH H (oa s)).length ≤ q) :
+    (q : ℕ) (hq : ∀ s H, (logH H (oa s)).length ≤ q) :
     Pr{let s ← S; let H ← ($ᵗ (D → F) : ProbComp _)}[∃ b ∈ logH H (oa s), P b ∧ H b = 0] ≤
       (q : ℝ≥0∞) * (Fintype.card F : ℝ≥0∞)⁻¹ := by
+  classical
   rw [pr2_eq]
   refine le_trans (prEvent_mono (pairS S) _ (fun z => ∃ k ∈ Finset.range q, ∃ b,
       (logH z.2 (oa z.1))[k]? = some b ∧ P b ∧ z.2 b = 0) fun z hz => ?_) ?_

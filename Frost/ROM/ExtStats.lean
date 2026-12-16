@@ -31,6 +31,7 @@ theorem collP_cacheQuery_nonP {D R : Type} [DecidableEq D] {P : D → Prop}
   rw [QueryCache.cacheQuery_of_ne _ _ hzx] at hzw
   exact ⟨y, z, hyz, hy, hz, w, hyw, hzw⟩
 
+omit [Field F] [AddCommGroup G] [Module F G] [Inhabited F] in
 theorem csize_progStep_le {α : Type}
     (p : HState d π F G M → OracleComp (RSpec d π F G Ctx M) (α × HState d π F G M)) {n : ℕ}
     (hp : ∀ hs, (p hs).IsQueryBoundP (fun t => t.isRight) n) (st : XState d π F G Ctx M) :
@@ -40,6 +41,7 @@ theorem csize_progStep_le {α : Type}
   obtain ⟨w, hw, rfl⟩ := hz
   simpa using romImpl_csize_le _ n (hp _) _ w hw
 
+omit [Field F] [AddCommGroup G] [Module F G] [Inhabited F] in
 theorem collTP_progStep_le [Fintype F] {α : Type}
     (p : HState d π F G M → OracleComp (RSpec d π F G Ctx M) (α × HState d π F G M)) {n : ℕ}
     (hp : ∀ hs, (p hs).IsQueryBoundP (fun t => t.isRight) n) (st : XState d π F G Ctx M)
@@ -48,6 +50,7 @@ theorem collTP_progStep_le [Fintype F] {α : Type}
   simp only [progStep, bind_pure_comp, prEvent_map]
   exact romImpl_collP_le IsTP _ n (hp _) _ hc
 
+omit [Inhabited F] in
 /-- A step of the simulator grows the cache by at most `2 d + 5` points. -/
 theorem simImpl_csize (t : (Spec d π F G Ctx M).Domain) (st : XState d π F G Ctx M) :
     ∀ z ∈ support ((simImpl S h hg t).run st), csize z.2.1.1 ≤ csize st.1.1 + (2 * d + 5 : ℕ) := by
@@ -85,6 +88,7 @@ theorem simImpl_csize (t : (Spec d π F G Ctx M).Domain) (st : XState d π F G C
       exact (csize_progStep_le _ (fun hs => progWith_bound S h q hs) st z hz).trans
         (add_le_add le_rfl (by exact_mod_cast (by omega : 2 * d + 4 ≤ 2 * d + 5)))
 
+omit [Inhabited F] in
 /-- A step of the simulator creates an `H₃` collision with probability at most
 `(2 d + 4) collW (|c| + 2 d + 4)`. -/
 theorem simImpl_collTP [Fintype F] (t : (Spec d π F G Ctx M).Domain) (st : XState d π F G Ctx M)
@@ -114,12 +118,14 @@ theorem simImpl_collTP [Fintype F] (t : (Spec d π F G Ctx M).Domain) (st : XSta
           · refine (romImpl_collP_le IsTP _ 1 (by simp [ro]) _ hc).trans ?_
             gcongr
             · exact_mod_cast (by omega : 1 ≤ 2 * d + 4)
-            · exact collW_mono (add_le_add le_rfl (by norm_num; exact_mod_cast (by omega : 1 ≤ 2 * d + 4)))
+            · exact collW_mono
+                (add_le_add le_rfl (by norm_num; exact_mod_cast (by omega : 1 ≤ 2 * d + 4)))
       · simp [hc]
     · push Not at hq
       rw [simImpl, hybridImpl_run_inr _ _ q hq]
       exact collTP_progStep_le _ (fun hs => progWith_bound S h q hs) st hc
 
+omit [Inhabited F] in
 /-- **A simulated segment** creates an `H₃` collision with probability at most
 `n (2 d + 4) collW (|c| + n (2 d + 5) + 2 d + 4)`. -/
 theorem simSeg_collTP [Fintype F] {α : Type} (oa : OracleComp (Spec d π F G Ctx M) α) (n : ℕ)
@@ -138,6 +144,7 @@ theorem simSeg_collTP [Fintype F] {α : Type} (oa : OracleComp (Spec d π F G Ct
     (fun t _ _ s _ _ z hz => simImpl_csize S h hg t s z hz)
     (fun t _ _ s _ hb => simImpl_collTP S h hg t s hb) oa n hn (by simp) st trivial hc
 
+omit [Inhabited F] in
 theorem simSeg_csize {α : Type} (oa : OracleComp (Spec d π F G Ctx M) α) (n : ℕ)
     (hn : oa.IsQueryBoundP (fun _ => True) n) (st : XState d π F G Ctx M) :
     ∀ z ∈ support ((simulateQ (simImpl S h hg) oa).run st),
@@ -145,6 +152,7 @@ theorem simSeg_csize {α : Type} (oa : OracleComp (Spec d π F G Ctx M) α) (n :
   size_run_le (simImpl S h hg) (fun _ => True) (fun x => csize x.1.1) (2 * d + 5 : ℕ)
     (fun _ h' => absurd trivial h') (fun t _ s z hz => simImpl_csize S h hg t s z hz) oa n hn st
 
+omit [Inhabited F] in
 /-- The cache after a batch extraction. -/
 theorem prepExtract_csize {qA : ℕ} (hA : A.Bounded qA) (σ : A.St) (hpub : Fin π → PubTuple G)
     (Kh : F) (μ : Fin π → F × F) (c₀ : (HSpec d π F G Ctx M).QueryCache) :
@@ -166,7 +174,8 @@ theorem prepExtract_csize {qA : ℕ} (hA : A.Bounded qA) (σ : A.St) (hpub : Fin
     cases hx : c pr.1 with
     | some w => rw [progC_of_some hx]; exact le_self_add
     | none => rw [progC_of_none hx]; exact csize_cacheQuery_le _ _ _
-  calc csize x.1.2.1 ≤ csize w.2 + 1 + (qA + (d + 1) * 2 : ℕ) := h2.trans (add_le_add (h3 _ _) le_rfl)
+  calc csize x.1.2.1 ≤ csize w.2 + 1 + (qA + (d + 1) * 2 : ℕ) :=
+      h2.trans (add_le_add (h3 _ _) le_rfl)
     _ ≤ csize c₀ + (qA + 2 : ℕ) + 1 + (qA + (d + 1) * 2 : ℕ) := by gcongr
     _ = csize c₀ + (2 * qA + 2 * d + 5 : ℕ) := by push_cast; ring
 
@@ -188,15 +197,13 @@ instance : DecidablePred (BadQ (A := A)) := fun t => by
   · cases q <;> simp only [BadQ, Standalone] <;> infer_instance
   · cases b <;> simp only [BadQ] <;> infer_instance
 
+omit [Field F] [Inhabited F] [DecidableEq F] [SampleableType F] in
 theorem prepBadW_mono [Fintype F] (qA : ℕ) : Monotone (prepBadW (F := F) (d := d) Q N qA) := by
+  classical
   intro a b hab
   unfold prepBadW
-  have hc : ((a : ℕ∞) : ℝ≥0∞) ≤ (b : ℝ≥0∞) := by exact_mod_cast hab
   gcongr
-  all_goals first
-    | exact collW_mono (by gcongr)
-    | exact_mod_cast (by gcongr : a + _ ≤ b + _)
-    | exact hc
+  all_goals exact collW_mono (by gcongr)
 
 /-- The per-step weight after KeyGen. -/
 noncomputable def εstep [Fintype F] (qA : ℕ) (m : ℕ∞) : ℝ≥0∞ :=
@@ -205,7 +212,9 @@ noncomputable def εstep [Fintype F] (qA : ℕ) (m : ℕ∞) : ℝ≥0∞ :=
       (m + (2 * qA + 3 : ℕ) * (2 * d + 5 : ℕ) + (2 * d + 4 : ℕ) * 1)) +
     (2 * d + 4 : ℕ) * collW (R := F) (m + (2 * d + 4 : ℕ) * 1)
 
+omit [DecidableEq F] [Field F] [Inhabited F] [SampleableType F] in
 theorem εstep_mono [Fintype F] (qA : ℕ) : Monotone (εstep (F := F) (d := d) Q N qA) := by
+  classical
   intro a b hab
   unfold εstep
   gcongr
@@ -216,19 +225,24 @@ theorem εstep_mono [Fintype F] (qA : ℕ) : Monotone (εstep (F := F) (d := d) 
 /-- The per-step cache growth after KeyGen. -/
 def Kstep (qA : ℕ) : ℕ := (2 * qA + 2 * d + 5) + (2 * qA + 3) * (2 * d + 5)
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq Ctx]
+  [DecidableEq M] [SampleableType F] [Inhabited F] in
 theorem wrap_bad {α : Type} (m : StateT (XState d π F G Ctx M) ProbComp α)
     (st : EState d π F G Ctx M) (hf : st.2.fail = false) (hbP : st.1.2.badP = false) :
-    Pr{let z ← (liftExt (liftAux m)).run st}[ExtBad z.2] = Pr{let w ← m.run st.1.1}[CollTP w.2.1.1] := by
+    Pr{let z ← (liftExt (liftAux m)).run st}[ExtBad z.2] = Pr{let w ← m.run st.1.1}[
+        CollTP w.2.1.1] := by
   change Pr{let z ← (do
       let v ← (do
         let w ← m.run st.1.1
         pure (w.1, (w.2, (⟨st.1.2.badP, st.1.2.steps + 1⟩ : Aux))))
       pure (v.1, (v.2, st.2)))}[ExtBad z.2] = _
-  simp only [bind_assoc, pure_bind, bind_pure_comp, prEvent_map]
+  simp only [bind_pure_comp, prEvent_map]
   congr 2
   funext w
   simp [ExtBad, hf, hbP]
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq Ctx]
+  [DecidableEq M] [SampleableType F] [Inhabited F] in
 theorem wrap_csize {α : Type} (m : StateT (XState d π F G Ctx M) ProbComp α)
     (st : EState d π F G Ctx M) :
     ∀ z ∈ support ((liftExt (liftAux m)).run st), ∃ w ∈ support (m.run st.1.1), z.2.1.1 = w.2 := by
@@ -274,7 +288,7 @@ theorem ext_step_bad [Fintype F] (hπ : 0 < π) (hgi : Function.Injective fun x 
         else liftExt (simPImpl S h hg A (.inr (.inl q)))).run st}[ExtBad z.2] ≤ _ ∧
       ∀ z ∈ support ((if Standalone q then failExt (liftExt (simPImpl S h hg A (.inr (.inl q))))
         else liftExt (simPImpl S h hg A (.inr (.inl q)))).run st), _
-    rw [if_neg ht]
+    rw [ite_eq_right ht]
     exact hsim (.inr q)
   · exact absurd trivial ht
   · change Pr{let z ← (if st.1.1.1.2.ready then extPrep S h A Q N σ st
@@ -301,6 +315,8 @@ theorem ext_step_bad [Fintype F] (hπ : 0 < π) (hgi : Function.Injective fun x 
           (add_le_add le_rfl ?_)
         unfold Kstep; push_cast; exact le_add_self
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F]
+  [Inhabited F] in open scoped Classical in
 theorem isQueryBoundP_loopB_badQ :
     ∀ (k : ℕ) (σ : A.St) (r : Resp F), (A.loopB k σ r).IsQueryBoundP (BadQ (A := A)) 0
   | 0, σ, r => by simp [Forger.loopB]
@@ -321,8 +337,11 @@ theorem isQueryBoundP_loopB_badQ :
         isQueryBoundP_loopB_badQ k _ _).mono (by omega)
     | forge m R z => simp [gqB, BadQ, Standalone]
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F]
+  [Inhabited F] in
 theorem isQueryBoundP_restB_badQ (p : A.St × Option (Fin (d + 1) → F)) :
     (A.restB p).IsQueryBoundP (BadQ (A := A)) 0 := by
+  classical
   rcases p with ⟨σ, sh?⟩
   cases sh? with
   | none => simp [Forger.restB]
@@ -335,6 +354,8 @@ theorem isQueryBoundP_restB_badQ (p : A.St × Option (Fin (d + 1) → F)) :
     · exact isQueryBoundP_loopB_badQ A _ _ _
     · simp
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F]
+  [Inhabited F] in open scoped Classical in
 theorem loopB_bound {qA : ℕ} (hA : A.Bounded qA) :
     ∀ (k : ℕ) (σ : A.St) (r : Resp F),
       (A.loopB k σ r).IsQueryBoundP (fun _ => True) (k * (qA + 1))
@@ -356,8 +377,11 @@ theorem loopB_bound {qA : ℕ} (hA : A.Bounded qA) :
 /-- The number of queries after KeyGen. -/
 def nR (qA : ℕ) : ℕ := A.q * (qA + 1) + qA + 1
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F]
+  [Inhabited F] in
 theorem restB_bound {qA : ℕ} (hA : A.Bounded qA) (p : A.St × Option (Fin (d + 1) → F)) :
     (A.restB p).IsQueryBoundP (fun _ => True) (nR A qA) := by
+  classical
   rcases p with ⟨σ, sh?⟩
   cases sh? with
   | none => exact qb_pure _ _
@@ -370,6 +394,7 @@ theorem restB_bound {qA : ℕ} (hA : A.Bounded qA) (p : A.St × Option (Fin (d +
     · exact loopB_bound A hA _ _ _
     · exact qb_pure _ _
 
+omit [Inhabited F] in
 /-- The cache after KeyGen. -/
 theorem extKG_csize {qA : ℕ} (hA : A.Bounded qA) :
     ∀ z ∈ support (extKG S h A Q N EState.init),
@@ -405,7 +430,8 @@ theorem ext_bad_le [Fintype F] (hπ : 0 < π) (hgi : Function.Injective fun x : 
   rw [hkg]
   have hkgb : Pr{let p ← extKG S h A Q N EState.init}[ExtBad p.2] ≤
       kgBadW (F := F) (d := d) Q N qA := extKG_bad_le S h A Q N hA (by omega)
-  refine (prEvent_bind_le_prEvent_add_of_support _ _ (fun p => ExtBad p.2) _ fun p hp hnb => ?_).trans
+  refine (prEvent_bind_le_prEvent_add_of_support _ _ (fun p => ExtBad p.2) _ fun p hp hnb =>
+    ?_).trans
     (add_le_add hkgb le_rfl)
   refine (prEvent_bad_run_le' (extImpl S h hg A Q N) (fun t => ¬BadQ (A := A) t) (fun _ => True)
     (fun _ => True) (fun st => csize st.1.1.1.1) ExtBad (Kstep (d := d) qA : ℕ)

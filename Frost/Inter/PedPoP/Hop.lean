@@ -24,7 +24,15 @@ open scoped ENNReal
 namespace Frost.Inter.PedPoP
 
 open Frost.DKG Frost.Plain Frost.ROM Frost.Inter
-open Frost.Plain.PedPoP (shF runSeed_pure KD kgPt kgOk corrL hShares FeldOk keyPP shareOf dummyMsg hbOf hpt ptsC commitB rB seedStep seedDet runSeed runSeed_query_bind runSeed_bind seedStep_of_some seedStep_of_cons runH_fst_log outH_query_bind seed_eager seedRO₀_det seedRO_lift_det seedStep_cache_mono seedStep_cache_self runSeed_cache_mono LogInv logInv_seedStep logInv_runSeed seedStep_log_length runSeed_log_length length_of_mem_support_reps reps_map_evalDistEq bind_const_evalDistEq prEvent_bind_le_add bind_const_evalDistEq' unif_update_evalDistEq cacheP mask merge_cacheP_pt program_evalDistEq cov_bijective pair_cov sum_split commitB_zero allM_bound corrL_length bound_false mapM_bound sum_ite_corr commitB_eq)
+open Frost.Plain.PedPoP
+    (shF runSeed_pure KD kgPt kgOk corrL hShares FeldOk keyPP shareOf dummyMsg hbOf hpt ptsC commitB
+    rB seedStep seedDet runSeed runSeed_query_bind runSeed_bind seedStep_of_some seedStep_of_cons
+    runH_fst_log outH_query_bind seed_eager seedRO₀_det seedRO_lift_det seedStep_cache_mono
+    seedStep_cache_self runSeed_cache_mono LogInv logInv_seedStep logInv_runSeed seedStep_log_length
+    runSeed_log_length length_of_mem_support_reps reps_map_evalDistEq bind_const_evalDistEq
+    prEvent_bind_le_add bind_const_evalDistEq' unif_update_evalDistEq cacheP mask merge_cacheP_pt
+    program_evalDistEq cov_bijective pair_cov sum_split commitB_zero allM_bound corrL_length
+    bound_false mapM_bound sum_ite_corr commitB_eq)
 
 variable {F G M Ctx : Type} [Field F] [AddCommGroup G] [Module F G] {n d π K : ℕ} {α β : Type}
 
@@ -41,7 +49,7 @@ section inner
 variable [DecidableEq F] [DecidableEq G] [DecidableEq M] [Finite F] [SampleableType F]
   [Inhabited M] (S : Setup n F G Ctx) (e : Fin d ↪ Fin n) (h : Fin n)
 
-omit [DecidableEq F] [Finite F] [SampleableType F] [Inhabited M] in
+omit [DecidableEq F] [Finite F] [SampleableType F] [Inhabited M] [DecidableEq M] in
 theorem outH_hChal (Hp : IDom n π F G M → F) (Hk : KD n G → F) (a : Fin n → Fin (d + 1) → F)
     (k : Fin n → F) (xs : List (Fin n)) (g : List F → OracleComp (QH n π F G M) α) :
     outH Hk (subP Hp ((xs.mapM fun i => if i ∈ corrSet e then pure 0 else kq (M := M)
@@ -67,7 +75,7 @@ noncomputable def innerK [Fintype G] (A : PPForger n d π F G M) (ω : A.Tape)
   let Hk ← ($ᵗ (KD n G → F) : ProbComp _)
   pure (outH (Sum.elim Hk Hp) (ppOA S e A ω a k nk.1 nk.2))
 
-omit [DecidableEq F] [SampleableType F] [Inhabited M] in
+omit [DecidableEq F] [SampleableType F] [Inhabited M] [DecidableEq G] [DecidableEq M] in
 theorem hbOf_eq {A : PPForger n d π F G M} (hh : h ∉ corrSet e) (f : Fin (d + 1) → F)
     (τ : BTape A) :
     hbOf S e (aOf h f τ) (Function.update τ.kT h (τ.μ - f 0 * τ.c))
@@ -84,9 +92,9 @@ theorem hbOf_eq {A : PPForger n d π F G M} (hh : h ∉ corrSet e) (f : Fin (d +
       congr 2
       · unfold rB; rw [sub_smul, smul_smul, mul_comm]
       · ring
-    · simp [hi, aOf, Function.update_of_ne hi]
+    · simp [hi, aOf]
 
-omit [DecidableEq F] [Finite F] [SampleableType F] [Inhabited M] in
+omit [DecidableEq F] [Finite F] [SampleableType F] [Inhabited M] [DecidableEq M] in
 theorem cacheP_eq {A : PPForger n d π F G M} (f : Fin (d + 1) → F) (τ : BTape A) :
     cacheP e (hpt S (aOf h f τ) (Function.update τ.kT h (τ.μ - f 0 * τ.c)))
       (Function.update τ.cT h τ.c) = c0T S e h f τ := by
@@ -100,25 +108,29 @@ theorem cacheP_eq {A : PPForger n d π F G M} (f : Fin (d + 1) → F) (τ : BTap
     · rw [hy]; simp only [Function.update_self, ite_true]
       congr 2
       unfold rB; rw [sub_smul, smul_smul, mul_comm]
-    · simp [hy, Function.update_of_ne hy]
+    · simp [hy]
   have hc_eq : Function.update τ.cT h τ.c y.1 = hcB h τ y.1 := by
     unfold hcB
     by_cases hy : y.1 = h
     · rw [hy]; simp
-    · simp [hy, Function.update_of_ne hy]
+    · simp [hy]
   rw [hpt_eq, hc_eq]
 
+omit [Inhabited M] in
 /-- **The PedPoP experiment is the seeded run** over the reduction's randomness: the honest proofs
 are programmed, `h`'s is simulated, and the KeyGen proof oracle is answered from a uniform seed. -/
-theorem innerK_eq [Fintype F] [Fintype G] {A : PPForger n d π F G M} {q₁ q₂ qM qS : ℕ}
+theorem innerK_eq [Fintype G] {A : PPForger n d π F G M} {q₁ q₂ qM qS : ℕ}
     (hA : PPBounded A q₁ q₂ qM qS) (hh : h ∉ corrSet e) (Q N : ℕ) (hQ : q₁ + d + q₂ + qM ≤ Q)
     (ω : A.Tape) (f : Fin (d + 1) → F) (aT : Fin n → Fin (d + 1) → F)
     (nk : NK n K F) (Hp : IDom n π F G M → F) :
     innerK S e A ω (Function.update aT h f) nk Hp =ᵈ
       (fun τ => ppSeed S e h A f nk.1 nk.2 τ Hp) <$> seedRest A Q N ω aT := by
+  have := Fintype.ofFinite F
   set a := Function.update aT h f with ha
   have e1 : ∀ k Hk, outH (Sum.elim Hk Hp) (ppOA S e A ω a k nk.1 nk.2) =
-      outH Hk (subP Hp (ppBody S e A ω a nk.1 nk.2 (hbOf S e a k (mask e fun i => Hk (hpt S a k i))))) := by
+      outH Hk
+          (subP Hp
+            (ppBody S e A ω a nk.1 nk.2 (hbOf S e a k (mask e fun i => Hk (hpt S a k i))))) := by
     intro k Hk
     rw [outH_subP]; unfold ppOA hChal
     rw [outH_hChal]
@@ -147,7 +159,8 @@ theorem innerK_eq [Fintype F] [Fintype G] {A : PPForger n d π F G M} {q₁ q₂
   have hc := cacheP_eq S e h f (⟨ω, c, μ, aT, kT, cT, [], []⟩ : BTape A)
   simp only [aOf] at hb hc
   rw [hb, hc]
-  set oa := subP Hp (ppBody S e A ω a nk.1 nk.2 (hbT S e h f (⟨ω, c, μ, aT, kT, cT, [], []⟩ : BTape A)))
+  set oa :=
+      subP Hp (ppBody S e A ω a nk.1 nk.2 (hbT S e h f (⟨ω, c, μ, aT, kT, cT, [], []⟩ : BTape A)))
   have hse := seed_eager oa _ (ppBody_bound hA ω a nk.1 nk.2 _ Hp) Q hQ
     (c0T S e h f (⟨ω, c, μ, aT, kT, cT, [], []⟩ : BTape A)) []
   rw [map_eq_bind_pure_comp] at hse
@@ -155,7 +168,7 @@ theorem innerK_eq [Fintype F] [Fintype G] {A : PPForger n d π F G M} {q₁ q₂
   refine EvalDistEq.bind_right _ fun u => ?_
   have hpp : ∀ vs, ppSeed S e h A f nk.1 nk.2 (⟨ω, c, μ, aT, kT, cT, u, vs⟩ : BTape A) Hp =
       (runSeed oa (c0T S e h f (⟨ω, c, μ, aT, kT, cT, [], []⟩ : BTape A), u, [])).1 := fun _ => rfl
-  simp only [hpp, Function.comp]
+  simp only [hpp]
   exact (bind_const_evalDistEq _ _).symm
 
 /-- The reduction's win, for fixed signing hashes. -/
@@ -169,10 +182,12 @@ noncomputable instance (A : PPForger n d π F G M) (Q N : ℕ) (f : Fin (d + 1) 
     Decidable (BWin S e h A Q N f nk Hp τ) :=
   inferInstanceAs (Decidable (WinI _ _ _))
 
-omit [DecidableEq G] [DecidableEq M] [Finite F] [Inhabited M] in
+omit [DecidableEq G] [DecidableEq M] [Finite F] [Inhabited M] [Field F] [AddCommGroup G]
+  [Module F G] [DecidableEq F] in
 theorem mem_support_seedRest {A : PPForger n d π F G M} {Q N : ℕ} {ω : A.Tape}
     {aT : Fin n → Fin (d + 1) → F} {τ : BTape A} (hτ : τ ∈ support (seedRest A Q N ω aT)) :
     τ.u.length = Q ∧ ∀ v ∈ τ.vs, v.length = Q := by
+  classical
   unfold seedRest at hτ
   simp only [mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at hτ
   obtain ⟨kT, -, cT, -, c, -, μ, -, u, hu, vs, hvs, rfl⟩ := hτ
@@ -207,9 +222,11 @@ theorem inner_le [Fintype F] [Fintype G] {A : PPForger n d π F G M} {q₁ q₂ 
   simp only [map_eq_bind_pure_comp, Function.comp_def, bind_assoc, pure_bind]
   rfl
 
-omit [DecidableEq F] [DecidableEq M] [Finite F] [Inhabited M] in
+omit [DecidableEq F] [DecidableEq M] [Finite F] [Inhabited M] [Field F] [AddCommGroup G]
+  [Module F G] [DecidableEq G] in
 /-- A uniform function on the joint domain is a pair of independent uniform functions. -/
-theorem unif_QD_split [Fintype F] [Fintype G] [Fintype M] {γ : Type} (k : (QD n π F G M → F) → ProbComp γ) :
+theorem unif_QD_split [Fintype F] [Fintype G] [Fintype M] {γ : Type}
+    (k : (QD n π F G M → F) → ProbComp γ) :
     (($ᵗ (QD n π F G M → F) : ProbComp _) >>= k) =ᵈ
       (($ᵗ (KD n G → F) : ProbComp _) >>= fun Hk => ($ᵗ (IDom n π F G M → F) : ProbComp _) >>=
         fun Hp => k (Sum.elim Hk Hp)) := by
@@ -222,19 +239,22 @@ theorem unif_QD_split [Fintype F] [Fintype G] [Fintype M] {γ : Type} (k : (QD n
 
 omit [Finite F] [Inhabited M] in
 /-- The PedPoP game with the honest secrets drawn as one pair. -/
-theorem ppGame_nk [Fintype F] [Fintype G] [Fintype M] (A : PPForger n d π F G M) :
+theorem ppGame_nk [Finite F] [Finite G] [Finite M] (A : PPForger n d π F G M) :
     ppGame (K := K) S e A = (do
       let ω ← A.gen
       let a ← ($ᵗ (Fin n → Fin (d + 1) → F) : ProbComp _)
       let k ← ($ᵗ (Fin n → F) : ProbComp _)
       let nk ← ($ᵗ (NK n K F) : ProbComp _)
       (simulateQ (QH n π F G M).randomOracle (ppOA (K := K) S e A ω a k nk.1 nk.2)).run' ∅) := by
+  have := Fintype.ofFinite F
+  have := Fintype.ofFinite G
+  have := Fintype.ofFinite M
   unfold ppGame
   simp only [SampleableType.uniformSample_prod_eq_bind, bind_assoc, pure_bind]
 
 omit [Finite F] [Inhabited M] in
 /-- The trusted-dealer game with the honest secrets drawn as one pair. -/
-theorem realGameI_nk [Fintype F] [Fintype G] [Fintype M] (B : IForger n π F G M) :
+theorem realGameI_nk [Finite F] [Finite G] [Finite M] (B : IForger n π F G M) :
     realGameI (K := K) S e B = (do
       let f ← ($ᵗ (Fin (d + 1) → F) : ProbComp _)
       let nk ← ($ᵗ (NK n K F) : ProbComp _)
@@ -242,9 +262,13 @@ theorem realGameI_nk [Fintype F] [Fintype G] [Fintype M] (B : IForger n π F G M
       let r ← (simulateQ (IH n π F G M).randomOracle
         (oaI S e B ω (fun i => evalCoeffs f (S.pt i)) (f 0 • S.g) nk.1 nk.2)).run' ∅
       pure (decide (WinI S r r.c))) := by
+  have := Fintype.ofFinite F
+  have := Fintype.ofFinite G
+  have := Fintype.ofFinite M
   unfold realGameI
   simp only [SampleableType.uniformSample_prod_eq_bind, bind_assoc, pure_bind]
 
+omit [Finite F] [Inhabited M] in
 /-- **The PedPoP game, reordered**: tape, nonces, signing hashes, `h`'s polynomial, the other
 polynomials, then the inner experiment. -/
 theorem ppGame_evalDistEq [Fintype F] [Fintype G] [Fintype M] (A : PPForger n d π F G M) :
@@ -287,7 +311,8 @@ theorem ppGame_evalDistEq [Fintype F] [Fintype G] [Fintype M] (A : PPForger n d 
   exact EvalDistEq.bind_bind_swap _ _ _
 
 /-- **The reduction's game, reordered.** -/
-theorem realGameB_evalDistEq [Fintype F] [Fintype G] [Fintype M] (A : PPForger n d π F G M) (Q N : ℕ) :
+theorem realGameB_evalDistEq [Fintype F] [Fintype G] [Fintype M] (A : PPForger n d π F G M)
+    (Q N : ℕ) :
     realGameI (K := K) S e (toB S e h A Q N) =ᵈ (do
       let ω ← A.gen
       let nk ← ($ᵗ (NK n K F) : ProbComp _)
@@ -297,7 +322,8 @@ theorem realGameB_evalDistEq [Fintype F] [Fintype G] [Fintype M] (A : PPForger n
       (fun τ => decide (BWin S e h A Q N f nk Hp τ)) <$> seedRest A Q N ω aT) := by
   have e1 : ∀ (f : Fin (d + 1) → F) (nk : NK n K F) (τ : BTape A),
       ((simulateQ (IH n π F G M).randomOracle
-      (oaI S e (toB S e h A Q N) τ (fun i => evalCoeffs f (S.pt i)) (f 0 • S.g) nk.1 nk.2)).run' ∅ >>=
+      (oaI S e (toB S e h A Q N) τ (fun i => evalCoeffs f (S.pt i)) (f 0 • S.g) nk.1 nk.2)).run'
+          ∅ >>=
         fun r => (pure (decide (WinI S r r.c)) : ProbComp Bool)) =ᵈ
       (($ᵗ (IDom n π F G M → F) : ProbComp _) >>= fun Hp =>
         pure (decide (BWin S e h A Q N f nk Hp τ))) := fun f nk τ => by
@@ -315,7 +341,7 @@ theorem realGameB_evalDistEq [Fintype F] [Fintype G] [Fintype M] (A : PPForger n
     have hg : ∀ k : (toB S e h A Q N).Tape → ProbComp Bool, ((toB S e h A Q N).gen >>= k) =
         A.gen >>= fun ω => ($ᵗ (Fin n → Fin (d + 1) → F) : ProbComp _) >>= fun aT =>
           seedRest A Q N ω aT >>= k := fun k => by
-      show bGen A Q N >>= (fun τ : BTape A => k τ) =
+      change bGen A Q N >>= (fun τ : BTape A => k τ) =
         A.gen >>= fun ω => ($ᵗ (Fin n → Fin (d + 1) → F) : ProbComp _) >>= fun aT =>
           seedRest A Q N ω aT >>= fun τ : BTape A => k τ
       simp only [bGen, seedExp, bind_assoc]
@@ -333,7 +359,8 @@ theorem realGameB_evalDistEq [Fintype F] [Fintype G] [Fintype M] (A : PPForger n
   refine EvalDistEq.bind_right _ fun nk => ?_
   -- the signing hashes before the polynomials
   refine (EvalDistEq.bind_right _ fun f => EvalDistEq.bind_right _ fun aT =>
-    EvalDistEq.bind_bind_swap (seedRest A Q N ω aT) ($ᵗ (IDom n π F G M → F) : ProbComp _) _).trans ?_
+    EvalDistEq.bind_bind_swap (seedRest A Q N ω aT) ($ᵗ (IDom n π F G M → F) : ProbComp _) _).trans
+        ?_
   refine (EvalDistEq.bind_right _ fun f => EvalDistEq.bind_bind_swap
     ($ᵗ (Fin n → Fin (d + 1) → F) : ProbComp _) ($ᵗ (IDom n π F G M → F) : ProbComp _) _).trans ?_
   refine (EvalDistEq.bind_bind_swap ($ᵗ (Fin (d + 1) → F) : ProbComp _)
@@ -344,12 +371,14 @@ theorem realGameB_evalDistEq [Fintype F] [Fintype G] [Fintype M] (A : PPForger n
   exact EvalDistEq.refl _
 
 /-- **The hop to the trusted-dealer game.** -/
-theorem ppGame_le [Fintype F] [Fintype G] [Fintype M] {A : PPForger n d π F G M}
+theorem ppGame_le [Fintype F] [Finite G] [Finite M] {A : PPForger n d π F G M}
     {q₁ q₂ qM qS : ℕ} (hA : PPBounded A q₁ q₂ qM qS) (hh : h ∉ corrSet e) (Q N : ℕ)
     (hQ : q₁ + d + q₂ + qM ≤ Q) :
     Pr{let b ← ppGame (K := K) S e A}[b = true] ≤
       Pr{let b ← realGameI (K := K) S e (toB S e h A Q N)}[b = true] +
         d * (Q * (((N : ℝ≥0∞) + 1)⁻¹ + N * (Fintype.card F : ℝ≥0∞)⁻¹)) := by
+  have := Fintype.ofFinite G
+  have := Fintype.ofFinite M
   rw [(ppGame_evalDistEq S e h A).prEvent_eq, (realGameB_evalDistEq S e h A Q N).prEvent_eq]
   refine prEvent_bind_le_add _ _ _ _ _ _ fun ω _ => ?_
   refine prEvent_bind_le_add _ _ _ _ _ _ fun nk _ => ?_

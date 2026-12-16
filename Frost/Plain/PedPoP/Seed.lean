@@ -146,6 +146,7 @@ namespace Frost.Plain.PedPoP
 
 variable {D F α : Type} [DecidableEq D] [Field F] [SampleableType F] [DecidableEq F]
 
+omit [DecidableEq F] in
 /-- **With a long enough seed, `seedRO` is the deterministic seeded run.** -/
 theorem seedRO₀_det (oa : OracleComp (D →ₒ F) α) :
     ∀ n, oa.IsQueryBoundP (fun _ => True) n → ∀ st : SeedState D F, n ≤ st.2.1.length →

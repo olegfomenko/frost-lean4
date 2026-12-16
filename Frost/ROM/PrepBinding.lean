@@ -63,14 +63,22 @@ theorem special_sound_copy {g X : G} {m m' mh c c' ch ch' : F}
 
 /-! ## Structure of a seeded batch run -/
 
-theorem noProg_bro (x : HDom d π F G Ctx M) : NoProg (bro (π := π) (Ctx := Ctx) (M := M) x) :=
-  noProg_query x
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq Ctx]
+  [DecidableEq M] [SampleableType F] in
+theorem noProg_bro (x : HDom d π F G Ctx M) : NoProg (bro (π := π) (Ctx := Ctx) (M := M) x) := by
+  classical
+  exact noProg_query x
 
-theorem noProg_bstage {α : Type} (oa : OracleComp (HSpec d π F G Ctx M) α) : NoProg (bstage oa) :=
-  noProg_liftComp oa
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq Ctx]
+  [DecidableEq M] [SampleableType F] in
+theorem noProg_bstage {α : Type} (oa : OracleComp (HSpec d π F G Ctx M) α) : NoProg
+    (bstage oa) := by
+  classical
+  exact noProg_liftComp oa
 
 omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F] in
-theorem noProg_allM {D R β : Type} [DecidableEq D] [SampleableType R] [DecidableEq R]
+open scoped Classical in
+theorem noProg_allM {D R β : Type} [SampleableType R]
     (f : β → OracleComp (PSpec D R) Bool) (hf : ∀ x, NoProg (f x)) :
     ∀ L : List β, NoProg (L.allM f)
   | [] => NoProg.pure _
@@ -81,20 +89,26 @@ theorem noProg_allM {D R β : Type} [DecidableEq D] [SampleableType R] [Decidabl
     · exact NoProg.pure _
     · exact noProg_allM f hf L
 
+omit [DecidableEq Ctx] [DecidableEq M] in
 theorem noProg_prepVerify (LJ : Fin (d + 1) → (Fin π → PubTuple G) × (Fin π → F × F)) (Φ : F)
-    (Ks : Fin (d + 1) → F) : NoProg (prepVerify (Ctx := Ctx) (M := M) S h LJ Φ Ks) :=
-  noProg_allM _ (fun _ => NoProg.bind (noProg_bro _) fun _ =>
-    NoProg.bind (noProg_bro _) fun _ => NoProg.pure _) _
+    (Ks : Fin (d + 1) → F) : NoProg (prepVerify (Ctx := Ctx) (M := M) S h LJ Φ Ks) := by
+  classical
+  exact noProg_allM _ (fun _ => NoProg.bind (noProg_bro _) fun _ =>
+      NoProg.bind (noProg_bro _) fun _ => NoProg.pure _) _
 
-theorem noProg_prepPre (σ : A.St) (Kh : F) : NoProg (prepPre h A σ Kh) :=
-  NoProg.bind (noProg_bstage _) fun _ => NoProg.bind (noProg_bro _) fun _ =>
-    NoProg.bind (noProg_bro _) fun _ => NoProg.pure _
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F] in
+theorem noProg_prepPre (σ : A.St) (Kh : F) : NoProg (prepPre h A σ Kh) := by
+  classical
+  exact NoProg.bind (noProg_bstage _) fun _ => NoProg.bind (noProg_bro _) fun _ =>
+      NoProg.bind (noProg_bro _) fun _ => NoProg.pure _
 
+omit [DecidableEq Ctx] [DecidableEq M] in
 theorem noProg_prepTail (hpub : Fin π → PubTuple G) (μ : Fin π → F × F)
     (x : A.St × (Fin (d + 1) → F) × F × F) (fr : Bool) :
-    NoProg (prepTail S h A hpub μ x fr) :=
-  NoProg.bind (noProg_bstage _) fun _ => NoProg.bind (noProg_prepVerify S h _ _ _) fun _ =>
-    NoProg.pure _
+    NoProg (prepTail S h A hpub μ x fr) := by
+  classical
+  exact NoProg.bind (noProg_bstage _) fun _ => NoProg.bind (noProg_prepVerify S h _ _ _) fun _ =>
+      NoProg.pure _
 
 theorem prepTail_seed_res {hpub : Fin π → PubTuple G} {μ : Fin π → F × F}
     {x : A.St × (Fin (d + 1) → F) × F × F} {fr : Bool} {st : SeedState (HDom d π F G Ctx M) F}
@@ -102,8 +116,7 @@ theorem prepTail_seed_res {hpub : Fin π → PubTuple G} {μ : Fin π → F × F
     (hz : z ∈ support ((simulateQ seedRO (prepTail S h A hpub μ x fr)).run st)) :
     z.1.Ks = x.2.1 ∧ z.1.Φ = x.2.2.1 ∧ z.1.ch = x.2.2.2 ∧ z.1.fresh = fr := by
   simp only [prepTail, simulateQ_bind, StateT.run_bind, mem_support_bind_iff, simulateQ_pure,
-    StateT.run_pure, support_pure, Set.mem_singleton_iff, simulateQ_map, StateT.run_map,
-    support_map, Set.mem_image] at hz
+    StateT.run_pure, support_pure, Set.mem_singleton_iff] at hz
   obtain ⟨_, _, _, _, rfl⟩ := hz
   exact ⟨rfl, rfl, rfl, rfl⟩
 
@@ -226,7 +239,8 @@ theorem rerun_cases (c₀ : (HSpec d π F G Ctx M).QueryCache) (u u' : List F) (
 omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F] in
 theorem recPt_eq_recPt {LJ LJ' : Fin (d + 1) → (Fin π → PubTuple G) × (Fin π → F × F)}
     {l : Fin (d + 1)} {c c' : F}
-    (h : recPt (Ctx := Ctx) (M := M) S LJ l c = recPt (Ctx := Ctx) (M := M) S LJ' l c') (j : Fin π) :
+    (h : recPt (Ctx := Ctx) (M := M) S LJ l c = recPt (Ctx := Ctx) (M := M) S LJ' l c')
+        (j : Fin π) :
     (LJ l).1 j = (LJ' l).1 j ∧
       ((LJ' l).2 j).1 • S.g - c' • ((LJ l).1 j).A = ((LJ l).2 j).1 • S.g - c • ((LJ l).1 j).A ∧
       ((LJ' l).2 j).2 • S.g - c' • ((LJ l).1 j).B = ((LJ l).2 j).2 • S.g - c • ((LJ l).1 j).B := by
@@ -283,7 +297,7 @@ theorem prepKeys_isSome (l : Fin (d + 1)) (hl : l ≠ h) (c₀ : (HSpec d π F G
   simp only [prepTgt, HDom.four.injEq, true_and] at htgt
   -- the rerun's target is at position `s`
   obtain ⟨hbs, hbt⟩ := posOf_spec (prepTgt (Ctx := Ctx) (M := M) A) hpb
-  simp only [seedObs, prepTgt] at hbs hbt
+  simp only [prepTgt] at hbs hbt
   -- a post-fork answer avoids the hit set
   have hpost : ∀ i (hsi : s < i) (hi : i < br.2.2.2.length) v, br.2.1 (br.2.2.2[i]) = some v →
       v ∉ hitSet A (seedObs zr) c c' := by

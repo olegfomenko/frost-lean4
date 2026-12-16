@@ -38,27 +38,33 @@ abbrev Lc5 (n π qO : ℕ) : ℕ := 2 * qd5 n π qO
 /-- All points of one run. -/
 abbrev q5 (n π qH qO : ℕ) : ℕ := qH + qO * reqCost n π 1 1 + 1
 
+omit [DecidableEq M] in
 include hH hO in
 theorem gameRun_boundD (sh : Fin n → F) (Y : G) (ω : A.Tape) (cs : Fin n → F) (Ys : Fin n → G) :
     ((simulateQ (game1 S e (NB := NB) sh Y) (A.main ω cs Y Ys)).run St1.init).IsQueryBoundP
       (fun t => t.isRight = true) (qd5 n π qO) := by
+  classical
   have := gameRun1_bound S e (fun t : D1 n π NB F G M => t.isRight = true) 0 1
     (fun o h => by simp at h) (fun _ _ => Nat.one_pos) sh Y (A.main ω cs Y Ys) qH qO
     (hH _ _ _ _) (hO _ _ _ _) St1.init
   simpa using this
 
+omit [DecidableEq M] in
 include hH hO in
 theorem oa1_boundD (ω : A.Tape) (sh : Fin n → F) (Y : G) :
     (oa1 S e (NB := NB) A ω sh Y).IsQueryBoundP (fun t => t.isRight = true) (qd5 n π qO) := by
+  classical
   unfold oa1
   refine (isQueryBoundP_bind (gameRun_boundD S e A hH hO sh Y ω _ _) fun _ _ =>
     isQueryBoundP_bind (show (q1 _).IsQueryBoundP _ 0 by
       unfold q1; rw [isQueryBoundP_query_iff]; simp [fwd]) fun _ _ =>
     isQueryBoundP_pure _ _ 0).mono (by omega)
 
+omit [DecidableEq M] in
 include hH hO in
 theorem oa1_boundT (ω : A.Tape) (sh : Fin n → F) (Y : G) :
     (oa1 S e (NB := NB) A ω sh Y).IsQueryBoundP (fun _ => True) (q5 n π qH qO) := by
+  classical
   unfold oa1
   have := gameRun1_bound S e (fun _ : D1 n π NB F G M => True) 1 1 (fun _ _ => Nat.one_pos)
     (fun _ _ => Nat.one_pos) sh Y (A.main ω (corrupt e sh) Y (fun i => sh i • S.g)) qH qO
@@ -82,7 +88,8 @@ theorem oa1_tgt_logged (ω : A.Tape) (sh : Fin n → F) (Y : G) (H : D1 n π NB 
     (Y + (runH H ((simulateQ (game1 S e (NB := NB) sh Y) (A.main ω (corrupt e sh) Y
       fun i => sh i • S.g)).run St1.init) []).1.2.off.1 • S.g)
     (runH H ((simulateQ (game1 S e (NB := NB) sh Y) (A.main ω (corrupt e sh) Y
-      fun i => sh i • S.g)).run St1.init) []).1.1.1)) (runH H ((simulateQ (game1 S e (NB := NB) sh Y)
+      fun i =>
+        sh i • S.g)).run St1.init) []).1.1.1)) (runH H ((simulateQ (game1 S e (NB := NB) sh Y)
     (A.main ω (corrupt e sh) Y fun i => sh i • S.g)).run St1.init) []).2
   rw [runH_pure]
   exact (hm _).mpr (Or.inr rfl)
@@ -162,7 +169,7 @@ def GoodE (oa : OracleComp (H1 n π NB F G M) (Res1 n π NB F G M)) (H : D1 n π
     (c : F) : Prop :=
   ForkOK oa tgt1 (Win1 S) H c ∧ ¬ CrossD tgt1 oa H c ∧ ¬ BadB H (logH H oa)
 
-omit [SampleableType F] [Fintype F] [Fintype G] [Fintype M] in
+omit [SampleableType F] [Fintype F] [Fintype G] [Fintype M] [DecidableEq M] in
 theorem oaGx_eq (ω : A.Tape) (σ : Fin d → F) (x0 : F) :
     oaGx S e (NB := NB) A ω σ x0 = oaS1 S e (NB := NB) A (polyOf S e x0 σ, ω) := by
   unfold oaGx oaS1
@@ -172,13 +179,19 @@ theorem oaGx_eq (ω : A.Tape) (σ : Fin d → F) (x0 : F) :
   funext i
   exact shareF_eq_eval S e _ _ _
 
-theorem good5_eq {Lc : ℕ} (ω : A.Tape) (xs : Fin (Lc + 1) → F) (σ : Fin d → F)
+omit [Fintype F] [Fintype G] [Fintype M] in
+theorem good5_eq [Finite M] [Finite G] [Finite F] {Lc : ℕ} (ω : A.Tape) (xs : Fin (Lc + 1) → F)
+    (σ : Fin d → F)
     (Kf : Oth n π NB F G M → F) (c' : F) :
     Good5 S e (NB := NB) A ω xs σ (hR S e Kf xs σ A ω c') c' =
       GoodOut S c' (runPos Kf xs (combL S e (NB := NB) A ω σ (xs 0) c') (ps0 Lc)).1 := by
+  have := Fintype.ofFinite F
+  have := Fintype.ofFinite G
+  have := Fintype.ofFinite M
   rw [runPos_combL]
   exact propext (good_iff S e A ω σ _ (xs 0) c').symm
 
+omit [SampleableType F] [Fintype F] [Fintype G] [Fintype M] in
 theorem combL_boundD {qd : ℕ} (ω : A.Tape) (σ : Fin d → F) (x0 c' : F)
     (h : (oaGx S e (NB := NB) A ω σ x0).IsQueryBoundP (fun t => t.isRight = true) qd) :
     (combL S e (NB := NB) A ω σ x0 c').IsQueryBoundP (fun t => t.isRight = true) (2 * qd) := by
@@ -187,7 +200,9 @@ theorem combL_boundD {qd : ℕ} (ω : A.Tape) (σ : Fin d → F) (x0 c' : F)
     isQueryBoundP_bind (ovImpl_bound _ _ _ _ qd (withLog_bound _ _ qd h [])) fun _ _ =>
       isQueryBoundP_pure _ _ 0).mono (by omega)
 
-theorem inner_eager {Lc qd : ℕ} (ω : A.Tape) (σ : Fin d → F) (Kf : Oth n π NB F G M → F) (c' : F)
+omit [Fintype G] [Fintype M] in
+theorem inner_eager [Finite M] [Finite G] {Lc qd : ℕ} (ω : A.Tape) (σ : Fin d → F)
+    (Kf : Oth n π NB F G M → F) (c' : F)
     (h : ∀ x0, (oaGx S e (NB := NB) A ω σ x0).IsQueryBoundP (fun t => t.isRight = true) qd)
     (hL : 2 * qd ≤ Lc) :
     (do
@@ -197,6 +212,8 @@ theorem inner_eager {Lc qd : ℕ} (ω : A.Tape) (σ : Fin d → F) (Kf : Oth n �
       let x0 ← ($ᵗ F : ProbComp F)
       let Hde ← ($ᵗ (DEp n π NB F → F) : ProbComp _)
       pure (GoodE S (oaGx S e (NB := NB) A ω σ x0) (Sum.elim Kf Hde) c')) := by
+  have := Fintype.ofFinite G
+  have := Fintype.ofFinite M
   have e1 := (runPos_eager Kf Lc (fun x0 => combL S e (NB := NB) A ω σ x0 c')
     (fun x0 => combL_boundD S e A ω σ x0 c' (h x0)) hL).bind_left
     (fun z => (pure (GoodOut S c' z.2) : ProbComp Prop))
@@ -205,14 +222,15 @@ theorem inner_eager {Lc qd : ℕ} (ω : A.Tape) (σ : Fin d → F) (Kf : Oth n �
   simp only [good_iff]
   rfl
 
-omit [DecidableEq F] [DecidableEq G] [DecidableEq M] in
+omit [DecidableEq F] [DecidableEq G] [DecidableEq M] [Field F] [Fintype F] in
 /-- A uniform function on a sum is a pair of uniform functions. -/
-theorem unif_sum {α β γ : Type} [Fintype α] [Fintype β] [DecidableEq α] [DecidableEq β]
+theorem unif_sum {α β γ : Type} [Fintype α] [Fintype β]
     (k : (α ⊕ β → F) → ProbComp γ) :
     (do
       let f ← ($ᵗ (α → F) : ProbComp _)
       let g ← ($ᵗ (β → F) : ProbComp _)
       k (Sum.elim f g)) =ᵈ (($ᵗ (α ⊕ β → F) : ProbComp _) >>= k) := by
+  classical
   have hb : Function.Bijective (fun p : (α → F) × (β → F) => Sum.elim p.1 p.2) :=
     (Equiv.sumArrowEquivProdArrow α β F).symm.bijective
   have e1 := (SampleableType.map_uniformSample_evalDistEq_of_bijective hb).bind_left k
@@ -220,13 +238,14 @@ theorem unif_sum {α β γ : Type} [Fintype α] [Fintype β] [DecidableEq α] [D
   simp only [bind_assoc, pure_bind] at e1
   exact e1
 
-omit [DecidableEq G] [DecidableEq M] [DecidableEq F] [Fintype G] [Fintype M] in
+omit [DecidableEq G] [DecidableEq M] [DecidableEq F] [Fintype G] [Fintype M] [Fintype F] in
 theorem unif_poly {β : Type} (k : (Fin (d + 1) → F) → ProbComp β) :
     (do
       let x0 ← ($ᵗ F : ProbComp F)
       let σ ← ($ᵗ (Fin d → F) : ProbComp _)
       k (polyOf S e x0 σ)) =ᵈ (($ᵗ (Fin (d + 1) → F) : ProbComp _) >>= k) := by
-  have e1 := (SampleableType.map_uniformSample_evalDistEq_of_bijective (polyB_bijective S e)).bind_left k
+  have e1 :=
+      (SampleableType.map_uniformSample_evalDistEq_of_bijective (polyB_bijective S e)).bind_left k
   rw [bind_map_left, SampleableType.uniformSample_prod_eq_bind] at e1
   simp only [bind_assoc, pure_bind] at e1
   exact e1

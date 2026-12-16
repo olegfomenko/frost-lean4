@@ -98,12 +98,16 @@ def ovRoI (x : IDom n π F G M) (c' : F) (y : IDom n π F G M) : OracleComp (ICS
 
 /-! ### Deterministic evaluation -/
 
+omit [DecidableEq M] [DecidableEq F] in
 theorem evalKD_ro (Kf : IDom n π F G M → F) (y : IDom n π F G M) (T : Finset G) :
     evalKD S.g Kf (roD (G := G) y) T = (Kf y, T) := by
+  classical
   rw [show roD (F := F) (G := G) y = roD y >>= pure from (bind_pure _).symm, evalKD_ro_bind]; rfl
 
+omit [DecidableEq M] [DecidableEq F] in
 theorem evalKD_dl (Kf : IDom n π F G M → F) (P : G) (T : Finset G) :
     evalKD S.g Kf (dlD (D := IDom n π F G M) P) T = (dlogOf S.g P, insert P T) := by
+  classical
   rw [show dlD (D := IDom n π F G M) (F := F) P = dlD P >>= pure from (bind_pure _).symm,
     evalKD_dl_bind]; rfl
 
@@ -115,10 +119,12 @@ theorem evalKD_ovRoI (Kf : IDom n π F G M → F) (x : IDom n π F G M) (c' : F)
   · subst hy; simp
   · rw [evalKD_ro, Function.update_of_ne hy]
 
+omit [DecidableEq M] [DecidableEq F] in
 theorem evalKD_mapM_gen (Kf : IDom n π F G M → F) {α β : Type}
     (f : α → OracleComp (ICS n π F G M) β) (fP : α → β) (cP : α → Finset G) [DecidableEq α]
     (hf : ∀ a T, evalKD S.g Kf (f a) T = (fP a, T ∪ cP a)) (xs : List α) :
     ∀ T, evalKD S.g Kf (xs.mapM f) T = (xs.map fP, T ∪ xs.toFinset.biUnion cP) := by
+  classical
   induction xs with
   | nil => intro T; simp
   | cons a as ih =>
@@ -127,7 +133,9 @@ theorem evalKD_mapM_gen (Kf : IDom n π F G M → F) {α β : Type}
       List.toFinset_cons, Finset.biUnion_insert]
     rw [Finset.union_assoc]
 
-theorem evalKD_allM (Kf K' : IDom n π F G M → F) (ro : IDom n π F G M → OracleComp (ICS n π F G M) F)
+omit [DecidableEq M] in
+theorem evalKD_allM (Kf K' : IDom n π F G M → F)
+    (ro : IDom n π F G M → OracleComp (ICS n π F G M) F)
     (hro : ∀ y T, evalKD S.g Kf (ro y) T = (K' y, T)) (Φ : F) (Ks : Fin n → F)
     (LJ : Fin n → (Fin π → PT G) × (Fin π → F × F)) (xs : List (Fin n)) (T : Finset G) :
     evalKD S.g Kf (xs.allM fun l => do
@@ -135,6 +143,7 @@ theorem evalKD_allM (Kf K' : IDom n π F G M → F) (ro : IDom n π F G M → Or
         let Kl ← ro (pThree fun k => recomp S ((LJ l).1 k) ((LJ l).2 k) c)
         pure (decide ((∀ k, NZT ((LJ l).1 k)) ∧ Kl = Ks l))) T =
       (xs.all (batchOk S K' Φ Ks LJ), T) := by
+  classical
   induction xs with
   | nil => rfl
   | cons x xs ih =>
@@ -146,15 +155,18 @@ theorem evalKD_allM (Kf K' : IDom n π F G M → F) (ro : IDom n π F G M → Or
     by_cases h1 : (∀ k, NZT ((LJ x).1 k)) ∧
         K' (pThree fun k => recomp S ((LJ x).1 k) ((LJ x).2 k) (K' (pFour x Φ))) = Ks x
     · have hd := decide_eq_true h1
-      rw [if_pos hd, hd, Bool.true_and]; exact ih
+      rw [ite_eq_left hd, hd, Bool.true_and]; exact ih
     · have hd := decide_eq_false h1
-      rw [if_neg (by rw [hd]; simp), hd, Bool.false_and, evalKD_pure]
+      rw [ite_eq_right (by rw [hd]; simp), hd, Bool.false_and, evalKD_pure]
 
+omit [DecidableEq M] [DecidableEq F] in
 theorem ptsOfI_congr (chal : Fin (2 * (n * K) + 1) → G) (σ : Fin d → F) {st st' : ISt n F G M}
     (h : st'.recs = st.recs) : ptsOfI S e chal σ st' = ptsOfI S e chal σ st := by
   unfold ptsOfI; rw [h]
 
-theorem implCI_step (Kf K' : IDom n π F G M → F) (ro : IDom n π F G M → OracleComp (ICS n π F G M) F)
+omit [DecidableEq M] in
+theorem implCI_step (Kf K' : IDom n π F G M → F)
+    (ro : IDom n π F G M → OracleComp (ICS n π F G M) F)
     (hro : ∀ y T, evalKD S.g Kf (ro y) T = (K' y, T)) (hn : Hon n F G)
     (chal : Fin (2 * (n * K) + 1) → G) (σ : Fin d → F) (t : (ISp n π F G M).Domain)
     (st : ISt n F G M) (T : Finset G) (hT : ptsOfI S e chal σ st ⊆ T) :
@@ -162,6 +174,7 @@ theorem implCI_step (Kf K' : IDom n π F G M → F) (ro : IDom n π F G M → Or
       (((implPI S e (K := K) hn K' (respDI S e chal σ) (chal 0) t).run st : Id _),
         T ∪ ptsOfI S e chal σ ((implPI S e (K := K) hn K' (respDI S e chal σ) (chal 0) t).run
           st : Id _).2) := by
+  classical
   have hkeep : ∀ st' : ISt n F G M, st'.recs = st.recs → T ∪ ptsOfI S e chal σ st' = T :=
     fun st' h => by rw [ptsOfI_congr S e chal σ h, Finset.union_eq_left.mpr hT]
   rcases t with y | q
@@ -176,49 +189,49 @@ theorem implCI_step (Kf K' : IDom n π F G M → F) (ro : IDom n π F G M → Or
         (prep1P S e (K := K) hn K' i st, T ∪ ptsOfI S e chal σ (prep1P S e (K := K) hn K' i st).2)
       simp only [implCI, prep1P]
       split_ifs
-      · rw [evalKD_bind, hro, evalKD_pure]; dsimp only; (rw [hkeep] <;> rfl)
-      · rw [evalKD_pure]; (rw [hkeep] <;> rfl)
+      · rw [evalKD_bind, hro, evalKD_pure]; dsimp only; (rw [hkeep] ; rfl)
+      · rw [evalKD_pure]; (rw [hkeep] ; rfl)
     | prep2 i Ks =>
       change evalKD S.g Kf ((implCI S e ro hn chal σ (.inr (.prep2 i Ks))) st) T =
         (prep2P hn K' i Ks st, T ∪ ptsOfI S e chal σ (prep2P hn K' i Ks st).2)
       simp only [implCI, prep2P]
       rcases hp : st.pend i with _ | p
-      · simp only; rw [evalKD_pure]; (rw [hkeep] <;> rfl)
+      · simp only; rw [evalKD_pure]; (rw [hkeep] ; rfl)
       · simp only
         split_ifs
-        · rw [evalKD_bind, hro, evalKD_bind, hro, evalKD_pure]; dsimp only; (rw [hkeep] <;> rfl)
-        · rw [evalKD_pure]; (rw [hkeep] <;> rfl)
+        · rw [evalKD_bind, hro, evalKD_bind, hro, evalKD_pure]; dsimp only; (rw [hkeep] ; rfl)
+        · rw [evalKD_pure]; (rw [hkeep] ; rfl)
     | prep3 i LJ =>
       change evalKD S.g Kf ((implCI S e ro hn chal σ (.inr (.prep3 i LJ))) st) T =
         (prep3P S K' i LJ st, T ∪ ptsOfI S e chal σ (prep3P S K' i LJ st).2)
       simp only [implCI, prep3P]
       rcases hp : st.pend i with _ | p
-      · simp only; rw [evalKD_pure]; (rw [hkeep] <;> rfl)
+      · simp only; rw [evalKD_pure]; (rw [hkeep] ; rfl)
       · simp only
         rcases hΦ : p.Φ with _ | Φ
-        · simp only; rw [evalKD_pure]; (rw [hkeep] <;> rfl)
+        · simp only; rw [evalKD_pure]; (rw [hkeep] ; rfl)
         · simp only
-          rw [evalKD_bind, evalKD_allM S Kf K' ro hro, evalKD_pure]; dsimp only; (rw [hkeep] <;> rfl)
+          rw [evalKD_bind, evalKD_allM S Kf K' ro hro, evalKD_pure]; dsimp only; (rw [hkeep] ; rfl)
     | sign1 i m B =>
       change evalKD S.g Kf ((implCI S e ro hn chal σ (.inr (.sign1 i m B))) st) T =
         (sign1P e hn K' i m B st, T ∪ ptsOfI S e chal σ (sign1P e hn K' i m B st).2)
       simp only [implCI, sign1P]
       by_cases hc : i ∈ corrSet e
-      · rw [if_pos hc, if_pos hc, evalKD_pure]; (rw [hkeep] <;> rfl)
-      rw [if_neg hc, if_neg hc]
+      · rw [ite_eq_left hc, ite_eq_left hc, evalKD_pure]; (rw [hkeep] ; rfl)
+      rw [ite_eq_right hc, ite_eq_right hc]
       rcases hf : findSlot hn.pub st i B with _ | j
-      · simp only; rw [evalKD_pure]; (rw [hkeep] <;> rfl)
+      · simp only; rw [evalKD_pure]; (rw [hkeep] ; rfl)
       · simp only
         split_ifs
-        · rw [evalKD_bind, hro, evalKD_pure]; dsimp only; (rw [hkeep] <;> rfl)
-        · rw [evalKD_pure]; (rw [hkeep] <;> rfl)
+        · rw [evalKD_bind, hro, evalKD_pure]; dsimp only; (rw [hkeep] ; rfl)
+        · rw [evalKD_pure]; (rw [hkeep] ; rfl)
     | sign2 i j ρs =>
       change evalKD S.g Kf ((implCI S e ro hn chal σ (.inr (.sign2 i j ρs))) st) T =
         (sign2P S hn K' (respDI S e chal σ) (chal 0) i j ρs st,
           T ∪ ptsOfI S e chal σ (sign2P S hn K' (respDI S e chal σ) (chal 0) i j ρs st).2)
       simp only [implCI, sign2P]
       rcases hs : st.sess i j with _ | ⟨m, B, hρ⟩
-      · simp only; rw [evalKD_pure]; (rw [hkeep] <;> rfl)
+      · simp only; rw [evalKD_pure]; (rw [hkeep] ; rfl)
       · simp only
         split_ifs
         · rw [evalKD_bind, hro, evalKD_bind, evalKD_dl, evalKD_pure]
@@ -230,7 +243,7 @@ theorem implCI_step (Kf K' : IDom n π F G M → F) (ro : IDom n π F G M → Or
           rw [← Finset.union_assoc, Finset.union_eq_left.mpr (show (List.map (fun r =>
             ptI S e chal σ r.i r.j r.B r.ρ r.c) st.recs).toFinset ⊆ T from hT),
             Finset.union_singleton]
-        · rw [evalKD_pure]; (rw [hkeep] <;> rfl)
+        · rw [evalKD_pure]; (rw [hkeep] ; rfl)
     | setOff Δ δ =>
       change evalKD S.g Kf ((implCI S e ro hn chal σ (.inr (.setOff Δ δ))) st) T =
         (((), setOffI st Δ δ), T ∪ ptsOfI S e chal σ (setOffI st Δ δ))
@@ -238,6 +251,7 @@ theorem implCI_step (Kf K' : IDom n π F G M → F) (ro : IDom n π F G M → Or
       rw [evalKD_pure, hkeep]
       unfold setOffI; split_ifs <;> rfl
 
+omit [DecidableEq M] in
 theorem implPI_recs_mono (hn : Hon n F G) (H : IDom n π F G M → F)
     (resp : Fin n → ℕ → CLI n G → F → F → F → F) (Y : G) {α : Type}
     (oa : OracleComp (ISp n π F G M) α) (st : ISt n F G M) :
@@ -263,8 +277,8 @@ theorem implPI_recs_mono (hn : Hon n F G) (H : IDom n π F G M → F)
       change r ∈ (sign1P e hn H i m B st').2.recs
       unfold sign1P
       by_cases hc : i ∈ corrSet e
-      · rw [if_pos hc]; exact this
-      · rw [if_neg hc]
+      · rw [ite_eq_left hc]; exact this
+      · rw [ite_eq_right hc]
         split
         · exact this
         · split_ifs <;> exact this
@@ -280,6 +294,7 @@ theorem implPI_recs_mono (hn : Hon n F G) (H : IDom n π F G M → F)
       change r ∈ (setOffI st' Δ δ).recs
       unfold setOffI; split_ifs <;> exact this
 
+omit [DecidableEq M] [DecidableEq F] in
 theorem ptsOfI_mono (chal : Fin (2 * (n * K) + 1) → G) (σ : Fin d → F) {st st' : ISt n F G M}
     (h' : ∀ r ∈ st.recs, r ∈ st'.recs) : ptsOfI S e chal σ st ⊆ ptsOfI S e chal σ st' := by
   intro P hP
@@ -288,6 +303,7 @@ theorem ptsOfI_mono (chal : Fin (2 * (n * K) + 1) → G) (σ : Fin d → F) {st 
   obtain ⟨r, hr, rfl⟩ := hP
   exact ⟨r, h' r hr, rfl⟩
 
+omit [DecidableEq M] in
 theorem implCI_run (Kf K' : IDom n π F G M → F) (ro : IDom n π F G M → OracleComp (ICS n π F G M) F)
     (hro : ∀ y T, evalKD S.g Kf (ro y) T = (K' y, T)) (hn : Hon n F G)
     (chal : Fin (2 * (n * K) + 1) → G) (σ : Fin d → F) {α : Type}
@@ -297,6 +313,7 @@ theorem implCI_run (Kf K' : IDom n π F G M → F) (ro : IDom n π F G M → Ora
         (((simulateQ (implPI S e (K := K) hn K' (respDI S e chal σ) (chal 0)) oa).run st : Id _),
           T ∪ ptsOfI S e chal σ ((simulateQ (implPI S e (K := K) hn K' (respDI S e chal σ)
             (chal 0)) oa).run st : Id _).2) := by
+  classical
   induction oa using OracleComp.inductionOn with
   | pure a =>
     intro st T hT
@@ -355,10 +372,12 @@ noncomputable def coreI (A : IForger n π F G M) (ω : A.Tape) (chal : Fin (2 * 
   let sols ← solveAllI S e chal y σ z₁.2.recs z₂.2.recs
   pure (assemble y (lookupSol sols))
 
+omit [DecidableEq M] in
 theorem solveCI_eval (Kf : IDom n π F G M → F) (chal : Fin (2 * (n * K) + 1) → G) (y : F)
     (σ : Fin d → F) (r₁ r₂ : Option (IRec n F G M)) (i : Fin n) (j : ℕ) (T : Finset G) :
     evalKD S.g Kf (solveCI S e (π := π) chal y σ r₁ r₂ i j) T =
       (solvePI S e chal y σ r₁ r₂ i j, T ∪ compPI chal r₁ r₂ i j) := by
+  classical
   rcases r₁ with _ | a <;> rcases r₂ with _ | b
   · simp only [solveCI, solvePI, compPI, evalKD_bind, evalKD_dl, evalKD_pure]
     congr 1
@@ -369,14 +388,15 @@ theorem solveCI_eval (Kf : IDom n π F G M → F) (chal : Fin (2 * (n * K) + 1) 
     rw [Finset.union_singleton]
   · by_cases hρ : a.ρ ≠ b.ρ
     · simp only [solveCI, solvePI, compPI]
-      rw [if_pos hρ, if_pos hρ, if_pos hρ, evalKD_pure, Finset.union_empty]
+      rw [ite_eq_left hρ, ite_eq_left hρ, ite_eq_left hρ, evalKD_pure, Finset.union_empty]
     · simp only [solveCI, solvePI, compPI]
-      rw [if_neg hρ, if_neg hρ, if_neg hρ]
+      rw [ite_eq_right hρ, ite_eq_right hρ, ite_eq_right hρ]
       simp only [evalKD_bind, evalKD_dl, evalKD_pure]
       rw [Finset.union_singleton]
 
 variable [SampleableType F] [Fintype F] [Fintype G] [Fintype M]
 
+omit [SampleableType F] [Fintype F] [Fintype G] [Fintype M] in
 /-- **The core, evaluated against `H`, is the eager analysis object.** -/
 theorem coreI_eval (A : IForger n π F G M) (ω : A.Tape) (chal : Fin (2 * (n * K) + 1) → G)
     (σ : Fin d → F) (τ κ : Fin n → Fin K → F × F) (c' : F) (H : IDom n π F G M → F) :
@@ -430,7 +450,8 @@ theorem redI_sim (A : IForger n π F G M) (chal : Fin (2 * (n * K) + 1) → G) :
   refine EvalDistEq.bind_right _ fun ω => EvalDistEq.bind_right _ fun σ =>
     EvalDistEq.bind_right _ fun τ => EvalDistEq.bind_right _ fun κ => ?_
   have key : ∀ c' : F, (simulateQ (coinsI (σ := Finset G) + distDL (F := F) S.g)
-      ((simulateQ (lazyID (D := IDom n π F G M) (G := G)) (coreI S e A ω chal σ τ κ c')).run' ∅)).run ∅ =ᵈ
+      ((simulateQ (lazyID (D := IDom n π F G M) (G := G)) (coreI S e A ω chal σ τ κ c')).run'
+          ∅)).run ∅ =ᵈ
       ((fun H => outBI S e A ω chal σ τ κ H c') <$> ($ᵗ (IDom n π F G M → F) : ProbComp _)) := by
     intro c'
     rw [StateT.run'_eq, simulateQ_map, StateT.run_map]

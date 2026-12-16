@@ -225,7 +225,7 @@ theorem shareGG_eq (y : F) (v : Fin (c + m) → F) (σG : Fin (c + m) → G)
   rw [shareF_eq_sum]; unfold shareGG
   simp only [hv, smul_smul, add_smul, Finset.sum_smul]
 
-omit [DecidableEq M] in
+omit [DecidableEq M] [DecidableEq G] [DecidableEq F] in
 theorem respDA_eq (hinj : Function.Injective (· • S.g : F → G))
     (xs : Fin (2 * (n * K) + m + 1) → F) (σ : Fin c → F) :
     respDA S e' (fun i => xs i • S.g) σ =
@@ -240,7 +240,10 @@ theorem respDA_eq (hinj : Function.Injective (· • S.g : F → G))
       (lamS S B i * cc) • shareF S e' (xs 0) (sigF σ (xsAnc xs)) i • S.g) =
       ((nonce (nsOf (xsMain xs)) i j).1 + (nonce (nsOf (xsMain xs)) i j).2 * ρ +
         lamS S B i * shareF S e' (xs 0) (sigF σ (xsAnc xs)) i * cc) • S.g by
-    simp only [add_smul, smul_smul]; congr 1; congr 1; rw [mul_comm]; ring_nf]
+    simp only [add_smul, smul_smul]
+    congr 1
+    · congr 1; rw [mul_comm]
+    · ring_nf]
   rw [dlogOf_smul hinj]
   ring
 
@@ -267,7 +270,7 @@ theorem corrupt_shareA (y : F) (σ : Fin c → F) (κ : Fin m → F) :
 variable [Fintype G] [Fintype M]
 
 include he' in
-omit [Fintype G] [Fintype M] in
+omit [Fintype G] [Fintype M] [DecidableEq M] [DecidableEq F] in
 theorem runPA_eq (hinj : Function.Injective (· • S.g : F → G)) (A : PForger n π F G M)
     (ω : A.Tape) (H : PD n G M → F) (xs : Fin (2 * (n * K) + m + 1) → F) (σ : Fin c → F) :
     runPA S e e' A ω H (fun i => xs i • S.g) σ =
@@ -275,6 +278,7 @@ theorem runPA_eq (hinj : Function.Injective (· • S.g : F → G)) (A : PForger
         (respR S (nsOf (xsMain xs)) (shareF S e' (xs 0) (sigF σ (xsAnc xs))))
         (corrupt e (shareF S e' (xs 0) (sigF σ (xsAnc xs)))) (xs 0 • S.g)
         (fun i => shareF S e' (xs 0) (sigF σ (xsAnc xs)) i • S.g) := by
+  classical
   unfold runPA
   rw [corrupt_shareA S e e' he', respDA_eq S e' hinj, cmA_smul, chalPair_eq S (xsMain xs)]
   congr 1

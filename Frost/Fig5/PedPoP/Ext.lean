@@ -18,12 +18,21 @@ open scoped ENNReal
 namespace Frost.Fig5.PedPoP
 
 open Frost.DKG Frost.Plain Frost.ROM Frost.Inter Frost.Fig5
-open Frost.Plain.PedPoP (shF runSeed_pure KD kgPt kgOk corrL hShares FeldOk keyPP shareOf dummyMsg hbOf hpt ptsC commitB rB seedStep seedDet runSeed runSeed_query_bind runSeed_bind seedStep_of_some seedStep_of_cons runH_fst_log outH_query_bind seed_eager seedRO₀_det seedRO_lift_det seedStep_cache_mono seedStep_cache_self runSeed_cache_mono LogInv logInv_seedStep logInv_runSeed seedStep_log_length runSeed_log_length length_of_mem_support_reps reps_map_evalDistEq bind_const_evalDistEq prEvent_bind_le_add bind_const_evalDistEq' unif_update_evalDistEq cacheP mask merge_cacheP_pt program_evalDistEq cov_bijective pair_cov sum_split commitB_zero allM_bound corrL_length bound_false mapM_bound sum_ite_corr commitB_eq)
+open Frost.Plain.PedPoP
+    (shF runSeed_pure KD kgPt kgOk corrL hShares FeldOk keyPP shareOf dummyMsg hbOf hpt ptsC commitB
+    rB seedStep seedDet runSeed runSeed_query_bind runSeed_bind seedStep_of_some seedStep_of_cons
+    runH_fst_log outH_query_bind seed_eager seedRO₀_det seedRO_lift_det seedStep_cache_mono
+    seedStep_cache_self runSeed_cache_mono LogInv logInv_seedStep logInv_runSeed seedStep_log_length
+    runSeed_log_length length_of_mem_support_reps reps_map_evalDistEq bind_const_evalDistEq
+    prEvent_bind_le_add bind_const_evalDistEq' unif_update_evalDistEq cacheP mask merge_cacheP_pt
+    program_evalDistEq cov_bijective pair_cov sum_split commitB_zero allM_bound corrL_length
+    bound_false mapM_bound sum_ite_corr commitB_eq)
 
 variable {F G M Ctx : Type} [Field F] [AddCommGroup G] [Module F G] {n d π : ℕ} {α : Type}
   [DecidableEq F] [DecidableEq G] [DecidableEq M] [Finite F] [SampleableType F]
   (S : Setup n F G Ctx) (e : Fin d ↪ Fin n) (h : Fin n)
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq M] [Finite F] [SampleableType F] in
 /-- **Special soundness for KeyGen proofs.** -/
 theorem kgWit_spec (A : PPForger5 n d π F G M) (l : Fin n) (z b : Obs (KGR A) (KD n G) F)
     (hz : ValidObs (kgTgt (A := A)) (kgValid S A) l z)
@@ -46,10 +55,12 @@ theorem kgWit_spec (A : PPForger5 n d π F G M) (l : Fin n) (z b : Obs (KGR A) (
   rw [smul_smul, inv_mul_cancel₀ hne, one_smul]
 
 /-- The KeyGen round-1 computation with the signing hashes fixed, as a seeded computation. -/
-def kgO (Hp : D5 n π F G M → F) (A : PPForger5 n d π F G M) (ω : A.Tape) (hb : Fin n → Round1Msg (d + 1) F G) :
+def kgO (Hp : D5 n π F G M → F) (A : PPForger5 n d π F G M) (ω : A.Tape)
+    (hb : Fin n → Round1Msg (d + 1) F G) :
     OracleComp (PSpec (KD n G) F) (KGR A) :=
   liftComp (subP Hp (kgComp S e A ω hb)) (PSpec (KD n G) F)
 
+omit [DecidableEq M] [Finite F] in
 /-- **A returned rerun gives the secret.** -/
 theorem extractD_spec (Hp : D5 n π F G M → F) (A : PPForger5 n d π F G M) (ω : A.Tape)
     (hb : Fin n → Round1Msg (d + 1) F G) (c0 : (KD n G →ₒ F).QueryCache) (Q N nq : ℕ) (u : List F)
@@ -60,6 +71,7 @@ theorem extractD_spec (Hp : D5 n π F G M → F) (A : PPForger5 n d π F G M) (�
       (seedObs (runSeed (subP Hp (kgComp S e A ω hb)) (c0, u, []))) l = some b) :
     kgWit l (seedObs (runSeed (subP Hp (kgComp S e A ω hb)) (c0, u, []))) b • S.g =
       ((runSeed (subP Hp (kgComp S e A ω hb)) (c0, u, [])).1.2.1 l).commitment 0 := by
+  classical
   set z := runSeed (subP Hp (kgComp S e A ω hb)) (c0, u, [])
   unfold extractD at he
   split_ifs at he with hv
@@ -83,6 +95,7 @@ theorem extractD_spec (Hp : D5 n π F G M → F) (A : PPForger5 n d π F G M) (�
       (hgood.2.1.trans hp)
     exact kgWit_spec S A l _ _ hv hgood.1 ht hgood.2.2
 
+omit [DecidableEq M] in
 /-- **Correctness of the extraction** once every corrupted secret was extracted. -/
 theorem extOK_of_all [Inhabited M] (A : PPForger5 n d π F G M) (Q N nq : ℕ) (f : Fin (d + 1) → F)
     (τ : BTape A) (Hp : D5 n π F G M → F)
@@ -91,6 +104,7 @@ theorem extOK_of_all [Inhabited M] (A : PPForger5 n d π F G M) (Q N nq : ℕ) (
     (hall : ∀ l, l ∈ corrSet e → (extractD S e Hp A τ.ω (hbT S e h f τ) (c0T S e h f τ) Q N τ.u
       τ.vs (seedObs (R1T S e h A f τ Hp)) l).isSome) :
     ExtOK S e h A Q N f τ Hp := by
+  classical
   unfold ExtOK offC
   rw [Finset.sum_smul]
   refine Finset.sum_congr rfl fun l _ => ?_
@@ -120,6 +134,7 @@ noncomputable def extExpD (Hp : D5 n π F G M → F) (A : PPForger5 n d π F G M
   let vs ← reps (unifList F Q) N
   pure (zOf S e Hp A ω hb c0 u, extractD S e Hp A ω hb c0 Q N u vs (zOf S e Hp A ω hb c0 u) l)
 
+omit [DecidableEq M] [Finite F] in
 /-- **The deterministic rewinding over uniform seeds is Phase 3's extraction experiment.** -/
 theorem extExpD_evalDistEq (Hp : D5 n π F G M → F) (A : PPForger5 n d π F G M) (ω : A.Tape)
     (hb : Fin n → Round1Msg (d + 1) F G) (c0 : (KD n G →ₒ F).QueryCache) (Q N nq : ℕ)
@@ -170,6 +185,7 @@ def ExtFail (Hp : D5 n π F G M → F) (A : PPForger5 n d π F G M) (ω : A.Tape
     ∃ s < Q, Frost.ROM.posOf (kgTgt (A := A)) l (zOf S e Hp A ω hb c0 u) = some s) ∧
   ¬ ∀ l, l ∈ corrSet e → (extractD S e Hp A ω hb c0 Q N u vs (zOf S e Hp A ω hb c0 u) l).isSome
 
+omit [DecidableEq M] [Finite F] in
 /-- **Failure of the extraction**: at most `d Q (1/(N+1) + N/|F|)`. -/
 theorem prEvent_extFail_le [Fintype F] (Hp : D5 n π F G M → F) (A : PPForger5 n d π F G M)
     (ω : A.Tape) (hb : Fin n → Round1Msg (d + 1) F G) (c0 : (KD n G →ₒ F).QueryCache) (Q N nq : ℕ)
@@ -177,6 +193,7 @@ theorem prEvent_extFail_le [Fintype F] (Hp : D5 n π F G M → F) (A : PPForger5
     Pr{let u ← unifList F Q; let vs ← reps (unifList F Q) N}[
         ExtFail S e Hp A ω hb c0 Q N u vs] ≤
       d * (Q * (((N : ℝ≥0∞) + 1)⁻¹ + N * (Fintype.card F : ℝ≥0∞)⁻¹)) := by
+  classical
   classical
   set P : ProbComp (List F × List (List F)) := do
     let u ← unifList F Q

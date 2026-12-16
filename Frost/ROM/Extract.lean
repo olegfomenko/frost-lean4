@@ -70,7 +70,7 @@ def extractOne (oa : OracleComp (PSpec D F) α) (c₀ : (D →ₒ F).QueryCache)
   else pure none
 
 
-omit [DecidableEq F] [∀ l o c, Decidable (valid l o c)] in
+omit [DecidableEq F] [∀ l o c, Decidable (valid l o c)] [SampleableType F] in
 /-- The position of `l`'s target in the log locates it. -/
 theorem posOf_spec {l : ι} {o : Obs α D F} {s : ℕ} (h : posOf tgt l o = some s) :
     ∃ hs : s < o.2.2.length, o.2.2[s] = tgt l o.1 := by
@@ -353,10 +353,12 @@ theorem prEvent_extractOne_some_le (oa : OracleComp (PSpec D F) α) (c₀ : (D �
   · simp
 
 /-- The answers of the logged fresh points of an observation, in order. -/
-def logVals [Inhabited F] (z : Obs α D F) : List F := z.2.2.map fun x => ((z.2.1 x : Option F)).getD default
+def logVals [Inhabited F] (z : Obs α D F) : List F := z.2.2.map fun x =>
+  ((z.2.1 x : Option F)).getD default
 
 /-- **Rewinding needs only the logged answers.** -/
-theorem extractOne_logVals [Inhabited F] (oa : OracleComp (PSpec D F) α) (c₀ : (D →ₒ F).QueryCache) (Q N : ℕ)
+theorem extractOne_logVals [Inhabited F] (oa : OracleComp (PSpec D F) α) (c₀ : (D →ₒ F).QueryCache)
+    (Q N : ℕ)
     (l : ι) {u : List F} (hu : u.length = Q) {zr : α × SeedState D F}
     (hz : zr ∈ support ((simulateQ seedRO oa).run (c₀, u, []))) :
     extractOne tgt valid oa c₀ Q N l u (seedObs zr) =

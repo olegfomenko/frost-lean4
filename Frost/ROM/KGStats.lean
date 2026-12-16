@@ -21,6 +21,7 @@ variable {F G Ctx M : Type} [Field F] [AddCommGroup G] [Module F G] {d π : ℕ}
   (S : Setup (d + 1) F G Ctx) (h : Fin (d + 1)) (hg : IsGenerator F S.g)
   (A : Forger d π F G Ctx M) (Q N : ℕ)
 
+omit [Inhabited F] in
 /-- **An accepted KeyGen verification cached every proof check.** -/
 theorem kgVerify_ok (bc : Fin (d + 1) → Round1Msg (d + 1) F G)
     (st : SeedState (HDom d π F G Ctx M) F) :
@@ -36,6 +37,7 @@ theorem kgVerify_ok (bc : Fin (d + 1) → Round1Msg (d + 1) F G)
   simp only [decide_eq_true_eq] at hz1
   exact ⟨w₁.1, seedRO_bro_caches _ _ w₁ hw₁, hz1⟩
 
+omit [Inhabited F] in
 /-- **An accepted KeyGen round has valid proofs with logged targets** (for targets not cached
 before). -/
 theorem kg_valid_logged (hb : Round1Msg (d + 1) F G) {Qb : ℕ}
@@ -65,6 +67,7 @@ theorem kg_valid_logged (hb : Round1Msg (d + 1) F G) {Qb : ℕ}
     have := seedRO_log_length_le _ hQ _ _ hz
     simpa using this
 
+omit [Inhabited F] in
 /-- The main run of the KeyGen extraction is a lazy run. -/
 theorem kgExtract_main (c₁ : (HSpec d π F G Ctx M).QueryCache) (hb : Round1Msg (d + 1) F G) :
     (fun x => (x.1.1, x.1.2.1)) <$> kgExtract S h A c₁ hb Q N =ᵈ
@@ -77,6 +80,7 @@ theorem kgExtract_main (c₁ : (HSpec d π F G Ctx M).QueryCache) (hb : Round1Ms
   refine evalDist_bind_congr_of_support _ _ _ fun z _ => ?_
   exact OracleComp.evalDist_bind_const _ _
 
+omit [Field F] [AddCommGroup G] [Module F G] [Inhabited F] in
 /-- One hash query from the empty cache. -/
 theorem ro_empty (x : HDom d π F G Ctx M) :
     ∀ z ∈ support (((OracleSpec.randomOracle (spec := HSpec d π F G Ctx M)) x).run ∅),
@@ -87,6 +91,7 @@ theorem ro_empty (x : HDom d π F G Ctx M) :
   obtain ⟨v, -, rfl⟩ := hz
   rfl
 
+omit [Field F] [AddCommGroup G] [Module F G] [SampleableType F] [Inhabited F] in
 theorem not_collTP_single (x : HDom d π F G Ctx M) (hx : ¬IsTP x) (v : F) :
     ¬CollTP ((∅ : (HSpec d π F G Ctx M).QueryCache).cacheQuery x v) := by
   rintro ⟨y, z, hyz, hy, hz, w, hyw, hzw⟩
@@ -94,6 +99,8 @@ theorem not_collTP_single (x : HDom d π F G Ctx M) (hx : ¬IsTP x) (v : F) :
   · exact hx (hyx ▸ hy)
   · rw [QueryCache.cacheQuery_of_ne _ _ hyx] at hyw; simp at hyw
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq Ctx]
+  [DecidableEq M] [SampleableType F] [Inhabited F] in
 theorem csize_empty : csize (∅ : (HSpec d π F G Ctx M).QueryCache) = 0 := by
   simp [csize]
 
@@ -102,6 +109,7 @@ noncomputable def kgBadW [Fintype F] (qA : ℕ) : ℝ≥0∞ :=
   (qA + (d + 1) : ℕ) * collW (R := F) (1 + (qA + (d + 1) : ℕ) * 1) +
     d * (Q * (((N : ℝ≥0∞) + 1)⁻¹ + N * (Fintype.card F : ℝ≥0∞)⁻¹))
 
+omit [Inhabited F] in
 /-- **The KeyGen block** creates an extraction failure, a programming failure or an `H₃`
 collision with probability at most `kgBadW`. -/
 theorem extKG_bad_le [Fintype F] {qA : ℕ} (hA : A.Bounded qA) (hQ : qA + d + 1 ≤ Q) :

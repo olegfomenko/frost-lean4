@@ -52,7 +52,7 @@ def candW (X : G) (m m' den alt : F) : Option F :=
   if ((m - m') / den) • S.g = X then some ((m - m') / den)
   else if ((m - m') / alt) • S.g = X then some ((m - m') / alt) else none
 
-omit [DecidableEq F] in
+omit [DecidableEq F] [DecidableEq Ctx] [SampleableType F] in
 theorem candW_spec {X : G} {m m' den alt w : F} (hw : candW S X m m' den alt = some w) :
     w • S.g = X := by
   unfold candW at hw
@@ -87,10 +87,11 @@ def prepKeys (z b : PObs d π F G Ctx M A.St) (l : Fin (d + 1)) : Option (Fin π
     | some a, some b => some (a, b)
     | _, _ => none
 
-omit [DecidableEq F] in
+omit [DecidableEq F] [DecidableEq M] [DecidableEq Ctx] [SampleableType F] in
 theorem prepKeys_spec {z b : PObs d π F G Ctx M A.St} {l : Fin (d + 1)}
     {ks : Fin π → F × F} (hk : prepKeys S A z b l = some ks) (j : Fin π) :
     (ks j).1 • S.g = ((z.1.LJ l).1 j).A ∧ (ks j).2 • S.g = ((z.1.LJ l).1 j).B := by
+  classical
   have := optAll_spec hk j
   revert this
   split
@@ -116,12 +117,14 @@ def prepSecrets (z : PObs d π F G Ctx M A.St) (es : List (Option (PObs d π F G
   optAll fun l => if l = h then some fun _ => (0, 0) else
     (es[l.1]?).join.bind fun b => prepKeys S A z b l
 
+omit [DecidableEq F] [DecidableEq Ctx] [DecidableEq M] [SampleableType F] in
 /-- **Correctness by construction**: extracted keys are discrete logarithms of the corrupted
 participants' published VRF key commitments. -/
 theorem prepSecrets_spec {z : PObs d π F G Ctx M A.St}
     {es : List (Option (PObs d π F G Ctx M A.St))} {sec : Fin (d + 1) → Fin π → F × F}
     (hs : prepSecrets S h A z es = some sec) (l : Fin (d + 1)) (hl : l ≠ h) (j : Fin π) :
     (sec l j).1 • S.g = ((z.1.LJ l).1 j).A ∧ (sec l j).2 • S.g = ((z.1.LJ l).1 j).B := by
+  classical
   have := optAll_spec hs l
   simp only [hl, ite_false] at this
   obtain ⟨b, -, hb⟩ := Option.bind_eq_some_iff.1 this

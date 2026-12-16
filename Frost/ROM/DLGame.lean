@@ -45,6 +45,7 @@ def prepFinish (st : EState d π F G Ctx M) (r : Fin π → F × F × F × F) (c
         (x.2.getD fun _ _ => (0, 0)) i j) else st.2.vrf)
       fail := st.2.fail || (x.1.1.ok && x.2.isNone) }))
 
+omit [Inhabited F] in
 theorem extKG_eq (st : EState d π F G Ctx M) :
     extKG S h A Q N st = (do
       let a ← ($ᵗ (Fin (d + 1) → F) : ProbComp _)
@@ -54,6 +55,7 @@ theorem extKG_eq (st : EState d π F G Ctx M) :
       let x ← kgExtract S h A zc.2 (kgMsg S a k zc.1) Q N
       pure (kgFinish S h A st (kgHs st.1.1.1.2 a (kgMsg S a k zc.1)) x)) := rfl
 
+omit [Inhabited F] in
 theorem extPrep_eq (σ : A.St) (st : EState d π F G Ctx M) :
     extPrep S h A Q N σ st = (do
       let r ← ($ᵗ (Fin π → F × F × F × F) : ProbComp _)

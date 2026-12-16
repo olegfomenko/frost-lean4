@@ -107,8 +107,9 @@ import Frost.Sign.Binding
 import Frost.Sign.Simulation
 
 /-!
-  # FROST in Lean 4 — Phase 1 (distributed key generation), Phase 2 (signing), Phase 3 (ROM)
+  # FROST in Lean 4 — key generation, signing, and unforgeability in the random-oracle model
 
-  Root module: every module must be imported here, or the build does not check it.
+  Root module: every module must be imported here, directly or through another module, or the
+  build does not check it.
   See `README.md` for the checked claims and `docs/PaperMap.md` for the map from KG20 to Lean.
 -/

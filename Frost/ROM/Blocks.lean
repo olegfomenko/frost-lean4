@@ -28,17 +28,17 @@ inductive BQuery (St : Type)
 
 /-- The answers of the blocks: the forger's new state, and the honest shares (if the corrupted
 proofs were accepted) or whether the batch succeeded. -/
-@[reducible] def BQuery.Range (d : ℕ) (F G : Type) {St : Type} : BQuery St → Type
+@[reducible] def BQuery.Range (d : ℕ) (F : Type) {St : Type} : BQuery St → Type
   | .kg => St × Option (Fin (d + 1) → F)
   | .prep _ => St × Bool
 
 /-- The block oracle. -/
-abbrev BSpec (d : ℕ) (F G St : Type) : OracleSpec (BQuery St) :=
-  OracleSpec.ofFn (BQuery.Range d F G)
+abbrev BSpec (d : ℕ) (F St : Type) : OracleSpec (BQuery St) :=
+  OracleSpec.ofFn (BQuery.Range d F)
 
 /-- All interactions of the block form of the run. -/
 abbrev SpecB (d π : ℕ) (F G Ctx M St : Type) :=
-  HSpec d π F G Ctx M + (GSpec d π F G M + BSpec d F G St)
+  HSpec d π F G Ctx M + (GSpec d π F G M + BSpec d F St)
 
 variable (A : Forger d π F G Ctx M)
 
@@ -47,7 +47,7 @@ def gqB (x : GQuery d π F G M) : OracleComp (SpecB d π F G Ctx M A.St) (GQuery
   liftM ((SpecB d π F G Ctx M A.St).query (Sum.inr (Sum.inl x)))
 
 /-- A block query. -/
-def bq (b : BQuery A.St) : OracleComp (SpecB d π F G Ctx M A.St) (BQuery.Range d F G b) :=
+def bq (b : BQuery A.St) : OracleComp (SpecB d π F G Ctx M A.St) (BQuery.Range d F b) :=
   liftM ((SpecB d π F G Ctx M A.St).query (Sum.inr (Sum.inr b)))
 
 /-- A forger stage in the block form. -/
@@ -198,7 +198,7 @@ theorem simulateQ_toCompB (impl : QueryImpl (Spec d π F G Ctx M) (StateT σS Pr
     simp only [Forger.afterKG, simulateQ_bind, simulateQ_liftHB]
     congr 1; funext p
     rcases p with ⟨σ', cs⟩
-    simp only [simulateQ_bind, simulateQ_gqB]
+    simp only
     congr 1; funext ok
     split_ifs
     · exact simulateQ_loopB A impl _ _ _

@@ -39,12 +39,16 @@ def toCbar (st : XState d π F G Ctx M) : XState d π F G Ctx M :=
 def EmptyBeforeReady (hs : HState d π F G M) : Prop :=
   hs.ready = false → hs.slots = [] ∧ hs.pend = none ∧ hs.sessions = []
 
+omit [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
+  [SampleableType F] in
 theorem toCbarH_of_empty (hs : HState d π F G M) (hsl : hs.slots = []) (hp : hs.pend = none) :
     toCbarH hs = hs := by
   simp only [toCbarH, hsl, hp, List.map_nil, Option.map_none]
   rw [← hsl, ← hp]
 
 
+omit [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
+  [SampleableType F] in
 theorem sessionSlot_toCbarH (hs : HState d π F G M) (sid : ℕ) :
     sessionSlot (toCbarH hs) sid = (sessionSlot hs sid).map fun x =>
       (x.1, { x.2 with sec := toCbarSec hs.share x.2.sec }) := by
@@ -56,6 +60,7 @@ theorem sessionSlot_toCbarH (hs : HState d π F G M) (sid : ℕ) :
     simp only [Option.bind_some, List.getElem?_map]
     cases hs.slots[ss.slot]? <;> rfl
 
+omit [DecidableEq Ctx] in
 theorem realProg_toCbarH (q : GQuery d π F G M) (hq1 : q ≠ .prep1)
     (hq2 : ∀ sid ρ, q ≠ .sign2 sid ρ) (hq3 : ∀ m, q ≠ .sign1 m) (hs : HState d π F G M)
     (he : EmptyBeforeReady hs) :
@@ -73,7 +78,8 @@ theorem realProg_toCbarH (q : GQuery d π F G M) (hq1 : q ≠ .prep1)
       cases hp : hs.pend with
       | none => simp [toCbarH, hp]
       | some p =>
-        have : (toCbarH hs).pend = some { p with sec := fun j => toCbarSec hs.share (p.sec j) } := by
+        have : (toCbarH hs).pend =
+            some { p with sec := fun j => toCbarSec hs.share (p.sec j) } := by
           simp [toCbarH, hp]
         simp only [this, map_bind, map_pure]
         refine bind_congr fun Φ => ?_
@@ -83,7 +89,8 @@ theorem realProg_toCbarH (q : GQuery d π F G M) (hq1 : q ≠ .prep1)
       cases hp : hs.pend with
       | none => simp [toCbarH, hp]
       | some p =>
-        have : (toCbarH hs).pend = some { p with sec := fun j => toCbarSec hs.share (p.sec j) } := by
+        have : (toCbarH hs).pend =
+            some { p with sec := fun j => toCbarSec hs.share (p.sec j) } := by
           simp [toCbarH, hp]
         simp only [this, map_bind, map_pure]
         refine bind_congr fun ok => ?_
@@ -119,6 +126,8 @@ theorem realProg_toCbarH (q : GQuery d π F G M) (hq1 : q ≠ .prep1)
     | final m R z => simp [realProg, finalProg, hr, toCbarH_of_empty, hsl, hp]
 
 
+omit [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
+  [SampleableType F] in
 theorem toCbarH_slots_getElem? (hs : HState d π F G M) (j : ℕ) :
     (toCbarH hs).slots[j]? = hs.slots[j]?.map fun sl =>
       { sl with sec := toCbarSec hs.share sl.sec } := by
@@ -128,6 +137,7 @@ omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [Sampleab
 theorem magicRho_toCbar (s : F) (sl : Slot d F G) (hρ : F) :
     magicRho S h hg { sl with sec := toCbarSec s sl.sec } hρ = magicRho S h hg sl hρ := rfl
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F] in
 theorem sessPt_toCbar (Y : G) (m : M) (s : F) (sl : Slot d F G) (hρ : F) :
     sessPt (π := π) (Ctx := Ctx) S h hg Y m { sl with sec := toCbarSec s sl.sec } hρ =
       sessPt S h hg Y m sl hρ := rfl
@@ -179,6 +189,7 @@ def zbarToD (s : F) (p : (Fin π → F × F × F × F) × (Fin π → F)) :
     (Fin π → F × F × F × F) × (Fin π → F) :=
   (fun j => ((p.1 j).1 - p.2 j * s, (p.1 j).2), p.2)
 
+omit [DecidableEq F] [SampleableType F] in
 theorem zbarToD_bijective (s : F) : Function.Bijective (zbarToD (π := π) s) := by
   refine Function.bijective_iff_has_inverse.2
     ⟨fun p => (fun j => ((p.1 j).1 + p.2 j * s, (p.1 j).2), p.2), fun p => ?_, fun p => ?_⟩
@@ -232,6 +243,7 @@ theorem prep1_dom (st : XState d π F G Ctx M)
     simp [progStep, progWith, hr', hrd, toCbar]
 
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [SampleableType F] in
 /-- Verified corrupted `ρₗ` are the ones determined by the VRF keys. -/
 theorem rho_eq_magicRho (sl : Slot d F G) (hρ : F) (ρ : Fin (d + 1) → F)
     (hver : ∀ l, l ≠ h → RhoOk S.g (sl.pub l) hρ (ρ l)) :
@@ -244,6 +256,8 @@ theorem rho_eq_magicRho (sl : Slot d F G) (hρ : F) (ρ : Fin (d + 1) → F)
     apply hg.smul_gen_injective_iff.1
     rw [hver l hl, add_smul, mul_comm, mul_smul, hg.dlog_smul_gen, hg.dlog_smul_gen]
 
+omit [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
+  [SampleableType F] in
 theorem toCbarH_closeSession (hs : HState d π F G M) (sid : ℕ) (ss : Session F M) :
     toCbarH (closeSession hs sid ss) = closeSession (toCbarH hs) sid ss := rfl
 
@@ -307,8 +321,10 @@ theorem sign2_dom (sid : ℕ) (ρ : Fin (d + 1) → F) (st : XState d π F G Ctx
               obtain ⟨sl1, hsl1, hpt, hcache⟩ := hprog sid ss g hsi hg' hgp
               rw [hsl] at hsl1
               obtain rfl := Option.some.inj hsl1
-              have hx : HDom.two (groupCommit sl.pub (Function.update ρ h (sl.sec.a + sl.sec.b * ss.hρ)))
-                  st.1.2.Y ss.m = g.pt (d := d) (π := π) (F := F) (G := G) (Ctx := Ctx) (M := M) := by
+              have hx : HDom.two
+                  (groupCommit sl.pub (Function.update ρ h (sl.sec.a + sl.sec.b * ss.hρ)))
+                  st.1.2.Y ss.m =
+                      g.pt (d := d) (π := π) (F := F) (G := G) (Ctx := Ctx) (M := M) := by
                 rw [hpt, sessPt, rho_eq_magicRho S h hg sl ss.hρ ρ hv]
               have hro : ∀ (c : (HSpec d π F G Ctx M).QueryCache), c g.pt =
                   some (sl.sec.cbar / lam S h) →
@@ -335,6 +351,7 @@ theorem sign2_dom (sid : ℕ) (ρ : Fin (d + 1) → F) (st : XState d π F G Ctx
 /-- What a session contributes to the invariant: its tuple, message and binding hash. -/
 def Session.key (ss : Session F M) : ℕ × M × F := (ss.slot, ss.m, ss.hρ)
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F] in
 /-- **Frame lemma for the hop-(d) invariant**: a step that grows the cache, keeps the ghost and the
 KeyGen fields, keeps every session's key and only appends tuples preserves the invariant. -/
 theorem invD_frame (st : XState d π F G Ctx M) (hinv : InvD S h hg st)
@@ -411,6 +428,8 @@ def Frame (hs hs' : HState d π F G M) : Prop :=
     (∀ (j : ℕ) (sl : Slot d F G), hs.slots[j]? = some sl → hs'.slots[j]? = some sl) ∧
     (hs'.ready = false → hs'.slots = [] ∧ hs'.pend = none)
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
+  [SampleableType F] in
 theorem frame_refl (hs : HState d π F G M) (he : EmptyBeforeReady hs) : Frame hs hs :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, fun _ => rfl, fun _ _ h => h,
     fun hr => ⟨(he hr).1, (he hr).2.1⟩⟩
@@ -427,15 +446,19 @@ theorem invD_of_progStep {α : Type} (p : HState d π F G M →
   exact this
 
 
+omit [Field F] [AddCommGroup G] [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq M]
+  [SampleableType F] in
 theorem keys_closeSession (hs : HState d π F G M) (sid : ℕ) (ss : Session F M)
     (hss : hs.sessions[sid]? = some ss) (i : ℕ) :
-    ((closeSession hs sid ss).sessions[i]?).map Session.key = (hs.sessions[i]?).map Session.key := by
+    ((closeSession hs sid ss).sessions[i]?).map Session.key =
+        (hs.sessions[i]?).map Session.key := by
   simp only [closeSession, List.getElem?_set]
   split_ifs with h1 h2
   · subst h1; simp [hss, Session.key]
   · simp [List.getElem?_eq_none (by omega : hs.sessions.length ≤ i)] at h2 ⊢
   · rfl
 
+omit [DecidableEq Ctx] in
 /-- Frame facts for the simulator's programs other than KeyGen and signing round 1, once KeyGen
 has finished. -/
 theorem frame_simProg (q : GQuery d π F G M) (hq1 : ∀ m, q ≠ .sign1 m)
@@ -445,27 +468,45 @@ theorem frame_simProg (q : GQuery d π F G M) (hq1 : ∀ m, q ≠ .sign1 m)
   have he : EmptyBeforeReady hs := fun h' => by simp [hr] at h'
   intro w hw
   cases q with
-  | kg1 => simp [progWith, realProg, hr] at hw; subst hw; exact frame_refl hs he
-  | kg2 bc => simp [progWith, realProg, hr] at hw; subst hw; exact frame_refl hs he
-  | kg3 sh => simp [progWith, realProg, hr] at hw; subst hw; exact frame_refl hs he
+  | kg1 =>
+    simp only [progWith, realProg, hr, ↓reduceIte, MonadAttach.support_pure,
+        Set.mem_singleton_iff] at hw
+    subst hw
+    exact frame_refl hs he
+  | kg2 bc =>
+    simp only [progWith, realProg, hr, ↓reduceIte, MonadAttach.support_pure,
+        Set.mem_singleton_iff] at hw
+    subst hw
+    exact frame_refl hs he
+  | kg3 sh =>
+    simp only [progWith, realProg, hr, ↓reduceIte, MonadAttach.support_pure,
+        Set.mem_singleton_iff] at hw
+    subst hw
+    exact frame_refl hs he
   | prep1 =>
     simp only [progWith, hr, ite_true, simPrep1Prog, mem_support_bind_iff] at hw
     obtain ⟨_, _, _, _, _, _, _, _, hw⟩ := hw
-    simp at hw; subst hw
+    simp only [MonadAttach.support_pure, Set.mem_singleton_iff] at hw; subst hw
     exact ⟨by simp [hr], rfl, rfl, rfl, rfl, rfl, fun _ => rfl, fun _ _ h => h, by simp⟩
   | prep2 Ks =>
     simp only [progWith, realProg, hr, ite_true, prep2Prog] at hw
     cases hp : hs.pend with
-    | none => simp [hp] at hw; subst hw; exact frame_refl hs he
+    | none =>
+      simp only [hp, MonadAttach.support_pure, Set.mem_singleton_iff] at hw
+      subst hw
+      exact frame_refl hs he
     | some p =>
       simp only [hp, mem_support_bind_iff] at hw
       obtain ⟨_, _, _, _, hw⟩ := hw
-      simp at hw; subst hw
+      simp only [MonadAttach.support_pure, Set.mem_singleton_iff] at hw; subst hw
       exact ⟨by simp [hr], rfl, rfl, rfl, rfl, rfl, fun _ => rfl, fun _ _ h => h, by simp⟩
   | prep3 LJ =>
     simp only [progWith, realProg, hr, ite_true, prep3Prog] at hw
     cases hp : hs.pend with
-    | none => simp [hp] at hw; subst hw; exact frame_refl hs he
+    | none =>
+      simp only [hp, MonadAttach.support_pure, Set.mem_singleton_iff] at hw
+      subst hw
+      exact frame_refl hs he
     | some p =>
       simp only [hp, mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at hw
       obtain ⟨ok, _, rfl⟩ := hw
@@ -479,7 +520,10 @@ theorem frame_simProg (q : GQuery d π F G M) (hq1 : ∀ m, q ≠ .sign1 m)
   | sign2 sid ρ =>
     simp only [progWith, hr, ite_true, simSign2Prog] at hw
     cases hss : sessionSlot hs sid with
-    | none => simp [hss] at hw; subst hw; exact frame_refl hs he
+    | none =>
+      simp only [hss, MonadAttach.support_pure, Set.mem_singleton_iff] at hw
+      subst hw
+      exact frame_refl hs he
     | some x =>
       obtain ⟨ss, sl⟩ := x
       have hss0 : hs.sessions[sid]? = some ss := by
@@ -490,7 +534,9 @@ theorem frame_simProg (q : GQuery d π F G M) (hq1 : ∀ m, q ≠ .sign1 m)
           simp only [h0, Option.bind_some] at hss
           cases h1 : hs.slots[s0.slot]? with
           | none => simp [h1] at hss
-          | some s1 => simp [h1] at hss; rw [hss.1]
+          | some s1 =>
+            simp only [h1, Option.map_some, Option.some.injEq, Prod.mk.injEq] at hss
+            rw [hss.1]
       simp only [hss] at hw
       have hcl : Frame hs (closeSession hs sid ss) :=
         ⟨rfl, rfl, rfl, rfl, rfl, rfl, keys_closeSession hs sid ss hss0, fun _ _ h => h,
@@ -498,16 +544,22 @@ theorem frame_simProg (q : GQuery d π F G M) (hq1 : ∀ m, q ≠ .sign1 m)
       split_ifs at hw
       · simp only [mem_support_bind_iff] at hw
         obtain ⟨_, _, hw⟩ := hw
-        simp at hw; rw [hw]; exact hcl
-      · simp at hw; rw [hw]; exact hcl
-      · simp at hw; rw [hw]; exact frame_refl hs he
+        simp only [MonadAttach.support_pure, Set.mem_singleton_iff] at hw; rw [hw]; exact hcl
+      · simp only [MonadAttach.support_pure, Set.mem_singleton_iff] at hw; rw [hw]; exact hcl
+      · simp only [MonadAttach.support_pure, Set.mem_singleton_iff] at hw
+        rw [hw]
+        exact frame_refl hs he
   | final m R z =>
     simp only [progWith, realProg, finalProg] at hw
     split_ifs at hw
     · simp only [mem_support_bind_iff] at hw
       obtain ⟨_, _, hw⟩ := hw
-      simp at hw; rw [hw]; exact frame_refl hs he
-    · simp at hw; rw [hw]; exact frame_refl hs he
+      simp only [MonadAttach.support_pure, Set.mem_singleton_iff] at hw
+      rw [hw]
+      exact frame_refl hs he
+    · simp only [MonadAttach.support_pure, Set.mem_singleton_iff] at hw
+      rw [hw]
+      exact frame_refl hs he
 
 
 /-- KeyGen steps before KeyGen has finished preserve the invariant. -/
@@ -533,14 +585,14 @@ theorem invD_kg (q : GQuery d π F G M) (hq : q = .kg1 ∨ (∃ bc, q = .kg2 bc)
       mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at hw
     obtain ⟨a, _, k, _, c, _, hw⟩ := hw
     rw [(Prod.mk.inj hw).2]
-    exact ⟨hsl, hpn, hses, fun h' => by simp [hr] at h', rfl⟩
+    exact ⟨hsl, hpn, hses, fun h' => by simp at h', rfl⟩
   · simp only [progWith, realProg, hr, Bool.false_eq_true, ite_false, kg2Prog,
       mem_support_bind_iff] at hw
     obtain ⟨ok, _, hw⟩ := hw
     split_ifs at hw
     · simp only [support_pure, Set.mem_singleton_iff] at hw
       rw [(Prod.mk.inj hw).2]
-      exact ⟨hsl, hpn, hses, fun h' => by simp [hr] at h', by simpa using hK⟩
+      exact ⟨hsl, hpn, hses, fun h' => by simp at h', by simpa using hK⟩
     · simp only [support_pure, Set.mem_singleton_iff] at hw
       rw [(Prod.mk.inj hw).2]
       exact ⟨hsl, hpn, hses, fun h' => by simp [hr] at h', hK⟩
@@ -614,6 +666,7 @@ theorem invD_sign1 (m : M) (st : XState d π F G Ctx M) (hinv : InvD S h hg st)
   · simp only [support_pure, Set.mem_singleton_iff] at hz; subst hz; exact hinv
 
 
+omit [DecidableEq Ctx] in
 theorem frame_simProg_notReady (q : GQuery d π F G M) (hq1 : ∀ m, q ≠ .sign1 m)
     (hkg : q ≠ .kg1 ∧ (∀ bc, q ≠ .kg2 bc) ∧ ∀ sh, q ≠ .kg3 sh)
     (hs : HState d π F G M) (hr : hs.ready = false) (he : EmptyBeforeReady hs) :
@@ -627,8 +680,15 @@ theorem frame_simProg_notReady (q : GQuery d π F G M) (hq1 : ∀ m, q ≠ .sign
   | kg3 sh => exact absurd rfl (h3 sh)
   | sign1 m => exact absurd rfl (hq1 m)
   | final m R z =>
-    simp [progWith, realProg, finalProg, hr] at hw; rw [hw]; exact frame_refl hs he
-  | _ => simp [progWith, realProg, hr] at hw; rw [hw]; exact frame_refl hs he
+    simp only [progWith, realProg, finalProg, hr, Bool.false_eq_true, false_and, ↓reduceIte,
+        MonadAttach.support_pure, Set.mem_singleton_iff] at hw
+    rw [hw]
+    exact frame_refl hs he
+  | _ =>
+    simp only [progWith, hr, Bool.false_eq_true, ↓reduceIte, MonadAttach.support_pure,
+        Set.mem_singleton_iff, realProg] at hw
+    rw [hw]
+    exact frame_refl hs he
 
 /-- **The simulator preserves the hop-(d) invariant.** -/
 theorem invD_simImpl : QueryImpl.PreservesInv (simImpl S h hg)
@@ -679,11 +739,14 @@ theorem bad_simImpl : QueryImpl.PreservesInv (simImpl S h hg)
       rw [(progStep_support _ st hz).1]; exact hbad
 
 
-theorem progWith_sim_eq (q : GQuery d π F G M) (hq1 : q ≠ .prep1) (hq2 : ∀ sid ρ, q ≠ .sign2 sid ρ) :
+omit [DecidableEq Ctx] in
+theorem progWith_sim_eq (q : GQuery d π F G M) (hq1 : q ≠ .prep1)
+    (hq2 : ∀ sid ρ, q ≠ .sign2 sid ρ) :
     progWith (Ctx := Ctx) S h (simPrep1Prog S) (simSign2Prog S h) q = realProg S h q := by
   funext hs
   cases q <;> first | exact absurd rfl hq1 | exact absurd rfl (hq2 _ _) | rfl
 
+omit [AddCommGroup G] [Module F G] in
 theorem progStep_toCbar_comm {α : Type} (p : HState d π F G M →
       OracleComp (RSpec d π F G Ctx M) (α × HState d π F G M))
     (st : XState d π F G Ctx M) (hp : p (toCbarH st.1.2) = Prod.map id toCbarH <$> p st.1.2) :
@@ -746,9 +809,13 @@ variable {F G Ctx M : Type} [Field F] [AddCommGroup G] [Module F G] {d π : ℕ}
 /-- The initial analysis state. -/
 def XState.init : XState d π F G Ctx M := ((∅, HState.init), Ghost.init)
 
-theorem toCbar_init : toCbar (XState.init (d := d) (π := π) (F := F) (G := G) (Ctx := Ctx) (M := M)) =
+omit [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M]
+  [SampleableType F] in
+theorem toCbar_init : toCbar
+    (XState.init (d := d) (π := π) (F := F) (G := G) (Ctx := Ctx) (M := M)) =
     XState.init := rfl
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F] in
 theorem invD_init : InvD S h hg (XState.init (d := d) (π := π) (F := F) (G := G) (Ctx := Ctx)
     (M := M)) := by
   refine ⟨fun _ => ⟨rfl, rfl, rfl⟩, fun h' => by simp [XState.init, HState.init] at h', ?_, rfl,
@@ -757,6 +824,8 @@ theorem invD_init : InvD S h hg (XState.init (d := d) (π := π) (F := F) (G := 
   funext i
   simp [XState.init, HState.init, commit]
 
+omit [Module F G] [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M]
+  [SampleableType F] in
 theorem invC_init : InvC (XState.init (d := d) (π := π) (F := F) (G := G) (Ctx := Ctx) (M := M)) :=
   ⟨fun g hg => by simp [XState.init, Ghost.init] at hg, rfl, le_rfl⟩
 
@@ -765,10 +834,11 @@ FROST-Interactive game is at most the probability that, in the game in which the
 participant signs without its secret share (`simImpl`, KG20 Algorithm 4), the forger wins or a
 programming collision happens. (KeyGen is still the real one here; the corrupted participants'
 VRF keys are discrete logarithms in `simImpl`, see the module header of `SignSim`.) -/
-theorem realGame_le_sim [Fintype F] (A : Forger d π F G Ctx M) :
+theorem realGame_le_sim [Finite F] (A : Forger d π F G Ctx M) :
     Pr{let x ← realGame S h A}[x = true] ≤
       Pr{let z ← (simulateQ (simImpl S h hg) A.toComp).run XState.init}[
         z.1 = true ∨ z.2.2.bad = true] := by
+  have := Fintype.ofFinite F
   let : MeasurableSpace (Bool × Ghost d π F G Ctx M) := ⊤
   have hA : Pr{let x ← realGame S h A}[x = true] =
       Pr{let w ← (fun z => (z.1, z.2.2)) <$>

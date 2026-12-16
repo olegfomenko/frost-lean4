@@ -37,7 +37,7 @@ import VCVio.OracleComp.QueryTracking.RandomOracle.Simulation
   The forger wins (`realGame`) when KeyGen succeeded, its message was never submitted to signing
   round 1, and `z • g = R + H₂(R, Y, m) • Y`.
 
-  Checked claims: none yet (definitions only).
+  Checked claims: none (definitions only).
 -/
 
 open OracleComp OracleSpec
@@ -499,7 +499,8 @@ noncomputable def realProg (x : GQuery d π F G M) (s : HState d π F G M) :
   | .kg2 bc => if s.ready then pure (none, s) else kg2Prog S h bc s
   | .kg3 sh => if s.ready then pure (false, s) else kg3Prog S h sh s
   | .prep1 => if s.ready then prep1Prog S s else pure ((0 : F), s)
-  | .prep2 Ks => if s.ready then prep2Prog h Ks s else pure ((fun _ => ⟨0, 0, 0, 0⟩, fun _ => (0, 0)), s)
+  | .prep2 Ks =>
+    if s.ready then prep2Prog h Ks s else pure ((fun _ => ⟨0, 0, 0, 0⟩, fun _ => (0, 0)), s)
   | .prep3 LJ => if s.ready then prep3Prog S h LJ s else pure (false, s)
   | .sign1 m => if s.ready then sign1Prog m s else pure (none, s)
   | .sign2 sid ρ => if s.ready then sign2Prog S h sid ρ s else pure (none, s)
@@ -510,7 +511,8 @@ abbrev GState (d π : ℕ) (F G Ctx M : Type) := (HSpec d π F G Ctx M).QueryCac
 
 /-- Run an honest program on the game state: the random oracle on the cache (`romImpl`), the
 honest state passed through the program. -/
-def runProg {α : Type} (p : HState d π F G M → OracleComp (RSpec d π F G Ctx M) (α × HState d π F G M)) :
+def runProg {α : Type}
+    (p : HState d π F G M → OracleComp (RSpec d π F G Ctx M) (α × HState d π F G M)) :
     StateT (GState d π F G Ctx M) ProbComp α := fun st => do
   let z ← (simulateQ (OracleSpec.romImpl (HSpec d π F G Ctx M)) (p st.2)).run st.1
   pure (z.1.1, (z.2, z.1.2))

@@ -70,6 +70,7 @@ def KeysOk (st : EState d π F G Ctx M) : Prop :=
       (st.2.vrf[n] i).1 • S.g = (st.1.1.1.2.slots[n].pub i).A ∧
       (st.2.vrf[n] i).2 • S.g = (st.1.1.1.2.slots[n].pub i).B
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [SampleableType F] in
 theorem rhoK_eq_magicRho {ks : Fin (d + 1) → F × F} {sl : Slot d F G}
     (hks : ∀ i, i ≠ h → (ks i).1 • S.g = (sl.pub i).A ∧ (ks i).2 • S.g = (sl.pub i).B) (hρ : F) :
     rhoK h ks sl hρ = magicRho S h hg sl hρ := by
@@ -105,6 +106,7 @@ def StepKeys (st z : EState d π F G Ctx M) : Prop :=
     X.length = Y.length ∧ ∀ n (hn : n < Y.length) (hn' : n < X.length) i, i ≠ h →
       (Y[n] i).1 • S.g = (X[n].pub i).A ∧ (Y[n] i).2 • S.g = (X[n].pub i).B
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F] in
 theorem stepKeys_same {st z : EState d π F G Ctx M}
     (hs : z.1.1.1.2.slots = st.1.1.1.2.slots) (hv : z.2.vrf = st.2.vrf) : StepKeys S h st z :=
   Or.inr ⟨[], [], by simp [hs], by simp [hv], rfl, fun n hn => by simp at hn⟩
@@ -157,15 +159,15 @@ theorem ext_step_keys (t : (SpecB d π F G Ctx M A.St).Domain) (st : EState d π
       obtain ⟨r, _, cb, _, Kh, _, μ, _, x, hx, rfl⟩ := hz
       refine ⟨fun hf => by simp [hf], ?_⟩
       cases hok : x.1.1.ok
-      · exact stepKeys_same S h (by simp [prepUpd, hok]) (by simp [hok])
+      · exact stepKeys_same S h (by simp [prepUpd, hok]) (by simp)
       · cases hsec : x.2 with
-        | none => exact Or.inl (by simp [hok, hsec])
+        | none => exact Or.inl (by simp)
         | some sec =>
           right
           refine ⟨List.ofFn (fun j : Fin π => (⟨simSec r cb j, fun i => if i = h then
               simPub S st.1.1.1.2.Yh r cb j else (x.1.1.LJ i).1 j⟩ : Slot d F G)),
             List.ofFn (fun j : Fin π => fun i => sec i j), by simp [prepUpd, hok],
-            by simp [hok, hsec], by simp, fun n hn hn' i hi => ?_⟩
+            by simp, by simp, fun n hn hn' i hi => ?_⟩
           simp only [List.getElem_ofFn, hi, ite_false]
           simp only [prepExtract, mem_support_bind_iff, support_map, Set.mem_image, support_pure,
             Set.mem_singleton_iff] at hx
@@ -177,13 +179,14 @@ theorem ext_step_keys (t : (SpecB d π F G Ctx M A.St).Domain) (st : EState d π
       simp only [liftExt, StateT.run, mem_support_bind_iff, support_pure,
         Set.mem_singleton_iff] at hz
       obtain ⟨w, hw, rfl⟩ := hz
-      rw [if_neg hr] at hw
+      rw [ite_eq_right hr] at hw
       simp only [liftAux, StateT.run, mem_support_bind_iff, support_pure,
         Set.mem_singleton_iff] at hw
       obtain ⟨w', hw', rfl⟩ := hw
       exact ⟨id, stepKeys_same S h
         (prepSeg_slots_notReady S h hg A σ _ (by simpa using hr) w' hw') rfl⟩
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F] in
 theorem keysOk_of_append {st z : EState d π F G Ctx M} {X : List (Slot d F G)}
     {Y : List (Fin (d + 1) → F × F)} (hs : z.1.1.1.2.slots = st.1.1.1.2.slots ++ X)
     (hv : z.2.vrf = st.2.vrf ++ Y) (hXY : X.length = Y.length) (hz : KeysOk S h z) :
@@ -200,6 +203,7 @@ theorem keysOk_of_append {st z : EState d π F G Ctx M} {X : List (Slot d F G)}
     simp [hs, List.getElem_append_left hn']
   rwa [e1, e2] at this
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F] in
 theorem keysOk_append {st z : EState d π F G Ctx M} {X : List (Slot d F G)}
     {Y : List (Fin (d + 1) → F × F)} (hs : z.1.1.1.2.slots = st.1.1.1.2.slots ++ X)
     (hv : z.2.vrf = st.2.vrf ++ Y) (hXY : X.length = Y.length)
@@ -277,6 +281,7 @@ theorem ext_agree_extK :
       cases q <;> first | rfl | exact absurd rfl (hq _)
   · rfl
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq Ctx] [DecidableEq M] [SampleableType F] in
 theorem keysOk_init : KeysOk S h (EState.init (d := d) (π := π) (F := F) (G := G) (Ctx := Ctx)
     (M := M)) := ⟨rfl, fun n hn => by simp [EState.init, ExtRec.init] at hn⟩
 
